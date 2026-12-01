@@ -7,8 +7,9 @@ inspired by the capabilities and approachable user experience of
 StudioBinder.
 
 The product should support the real end-to-end workflow of a film
-production company: from an initial idea and screenplay through
-breakdown, storyboarding, shot planning, scheduling, call sheets, on-set
+production company, a marketing agency, a branded-content studio or a
+creator team: from an initial idea and script through breakdown,
+storyboarding, shot planning, scheduling, call sheets, on-set
 production and post-production.
 
 This is not a static dashboard, UI prototype or collection of
@@ -17,14 +18,19 @@ modules share the same projects, scenes, people, locations, assets,
 schedules and production data.
 
 The product should be suitable for: - Independent filmmakers. -
-Directors and assistant directors. - Producers and production
-managers. - Cinematographers and camera teams. - Art, costume, makeup,
-sound and other departments. - Production companies managing multiple
-projects. - Agencies producing commercials, music videos and branded
-content.
+Directors and assistant directors. - Screenwriters. - Producers and
+production managers. - Cinematographers and camera teams. - Art,
+costume, makeup, sound and other departments. - Production companies
+managing multiple projects. - Marketing and advertising agencies. -
+Branded-content and commercial producers. - Influencers, creators and
+creator-management teams. - Social, performance and content studios
+producing short-form video.
 
 Support feature films, short films, documentaries, episodic series,
-advertisements, music videos and other production formats.
+advertisements, commercials, music videos, branded content, corporate
+and explainer video, YouTube and long-form digital, influencer
+campaigns, and short-form social content (TikTok, Reels, Shorts,
+Stories and similar).
 
 ### Product philosophy
 
@@ -161,6 +167,8 @@ icons.
 
 Theme the metaphors to filmmaking and production work: - Screenplay:
 formatted script page, scene heading or typewriter-adjacent mark. -
+AV scripts: two-column video/audio page. - Short-form: vertical
+phone-frame beat list. -
 Breakdown: tagged scene strip or highlighted script excerpt. -
 Storyboards: framed sketch panel or storyboard grid. - Shot lists:
 camera with a numbered slate. - Moodboards: pinboard of stills. -
@@ -229,7 +237,7 @@ When a user opens a project, provide project-specific navigation:
 
 1.  Overview
 2.  Development
-3.  Screenplay
+3.  Scripts (Screenplay, AV Scripts, Short-form)
 4.  Breakdown
 5.  Storyboards
 6.  Shot Lists
@@ -250,6 +258,11 @@ When a user opens a project, provide project-specific navigation:
 Group related items logically if the navigation becomes too long. Do not
 overwhelm the user with every possible action at once.
 
+Under Scripts, use sub-navigation for Screenplay, AV Scripts and
+Short-form. Default the open tab from project type. For a
+short-form or influencer project, do not lead with stripboard and
+floor plans; keep those available but secondary.
+
 ------------------------------------------------------------------------
 
 ## 5. Main product modules and functional requirements
@@ -269,7 +282,9 @@ Department-level access where relevant.
 
 Suggested roles: - Organization Owner - Administrator - Producer -
 Production Manager - Director - Screenwriter - Assistant Director -
-Department Head - Crew Member - Read-only Collaborator
+Department Head - Agency Producer / Account Lead - Copywriter /
+Creative - Content Creator / Talent - Social Producer - Crew Member -
+Read-only Collaborator / Client Viewer
 
 Enforce authorization on the server for every protected operation.
 Hiding a button in the UI is not authorization.
@@ -278,12 +293,27 @@ Hiding a button in the UI is not authorization.
 
 Users must be able to: - Create, edit, archive and delete projects
 subject to permissions. - Choose project type. - Add title, logline,
-synopsis, genre, format, production company and project dates. - Upload
-a project poster or cover image. - Set project status. - Add
-collaborators and departments. - Configure project settings. - View
-project activity and recent changes.
+synopsis, genre, format, production company, client or brand, platform
+and project dates. - Upload a project poster or cover image. - Set
+project status. - Add collaborators and departments. - Configure
+project settings. - View project activity and recent changes.
 
-Support project templates where useful.
+Project types must include at least: Feature film. Short film.
+Documentary. Episodic series. Commercial / advertisement. Music
+video. Branded content. Corporate / explainer. YouTube / long-form
+digital. Influencer campaign. Short-form social. Event / live
+capture. Other.
+
+The chosen type should set a sensible default writing workspace:
+narrative types open the screenplay editor; commercials, corporate
+and branded jobs open AV scripts; influencer and short-form social
+jobs open the short-form script editor. Users can still add any
+script format to any project.
+
+Support project templates where useful, including templates for a
+30-second commercial, a 15-second social ad, a creator talking-head,
+a UGC product demo and a multi-platform campaign with several
+short-form cuts.
 
 ### 5.3 Project overview
 
@@ -430,9 +460,84 @@ the writing area with excessive panels.
 Do not silently overwrite a user's work. Handle concurrent edits and
 conflicts safely.
 
+A project may contain a narrative screenplay, AV scripts and
+short-form scripts together. Courier Prime 12pt and production
+screenplay margins apply only to the screenplay editor, its
+compare view and its PDF. AV and short-form editors use the
+product UI type in a production table or beat layout.
+
+### 5.5.1 AV scripts (two-column)
+
+Build a two-column audio/visual script editor for commercials,
+branded content, corporate video, music videos, YouTube and agency
+work. This is the format marketing teams, clients and VO artists
+actually use. It is not a screenplay with different labels.
+
+Layout: - Rows are timed beats or setups. - Columns include Video /
+visual, Audio / VO / dialogue / SFX / music, optional Duration,
+optional Reference image, optional Notes or super/on-screen text. -
+Users can show, hide and reorder extra columns without breaking
+existing rows. - Segments and banners group rows (open, product,
+proof, CTA). - Rows reorder by drag and drop. - Running duration
+and word count update live, including per segment.
+
+Required fields and behavior: - Visual description, shot size,
+camera move, graphics, product framing and talent action. - Audio
+as VO, dialogue, SFX or music, clearly labeled. - On-screen text /
+supers / lower thirds. - Target length (for example 6s, 15s, 30s,
+60s, 90s). - Client, brand, campaign and deliverable notes. -
+Reference stills from the media library. - Comments, client review
+and task assignment on a row or segment. - Version history. -
+Export PDF (full, VO-only, video-only) and CSV. - Optional talent
+view that shows only the audio column.
+
+Do not force Courier, sluglines or character-cue indents on AV
+scripts. Keep the table readable for clients who are not
+screenwriters.
+
+### 5.5.2 Short-form and creator scripts
+
+Build a short-form script workspace for influencers, creator teams
+and social agencies. One project can hold many scripts (hooks,
+variants, platform cuts, A/B lines).
+
+Each short-form script should capture: - Platform (TikTok, Instagram
+Reels, YouTube Shorts, Stories, paid social, other). - Aspect ratio
+(default 9:16; also 1:1 and 16:9). - Target duration. - Hook (first
+1–3 seconds). - Spoken script or talking-head lines. - Beat-by-beat
+visuals and B-roll. - On-screen text and captions. - CTA. - Music /
+trending audio notes. - Talent / creator on camera. - Product,
+offer, brand mentions and legal / disclosure notes (paid
+partnership, #ad). - Thumbnail or cover still. - Caption, hashtags
+and posting notes as metadata, not mixed into the spoken script
+unless the user wants that.
+
+Writing surface: a vertical beat list that feels like planning a
+15–60 second video, not a feature screenplay. Each beat has timing,
+visual, audio/spoken line, on-screen text and notes. Show a simple
+duration bar so the hook, body and CTA stay inside the target
+length.
+
+Required functionality: - Create, duplicate and version scripts. -
+Duplicate a script to another platform and keep the spoken line
+while changing duration and visual beats. - Templates: talking-head
+hook, UGC demo, before/after, listicle, skit, voiceover-over-B-roll,
+product unboxing, testimonial, ad variation. - Assign tasks from a
+beat (film B-roll, pull product, schedule post). - Link beats to
+shots, storyboard frames and media. - Comments for the creator,
+editor and brand. - Export a creator-facing one-pager and a
+production PDF. - Optional voice-to-sketch on a beat when AI is
+configured.
+
+Keep this workspace fast. A creator or agency producer should draft
+a 30-second script in a few minutes without film-production
+chrome they do not need. Hide stripboard-heavy tools for
+short-form project types unless the user opens them.
+
 ### 5.6 Script breakdown
 
-Allow a production team to break down the screenplay scene by scene.
+Allow a production team to break down a screenplay scene by scene, an
+AV script row by row, or a short-form beat by beat.
 
 Recognize and manage: - Cast. - Background actors / extras. - Props. -
 Set dressing. - Locations. - Costumes. - Hair and makeup. - Vehicles. -
@@ -654,14 +759,17 @@ document or shooting day.
 
 Assignment from the script: - From the screenplay editor, a
 director or screenwriter can select a scene or a span of action /
-dialogue and choose Assign task. - The new task inherits the
-project, scene number, slugline and a short excerpt. - The
-assignee picker shows project members, filtered by department. -
-The assigned person is notified in-app (and by email when
-configured). - The script's right rail has Comments and Tasks tabs
-on the current scene, matching the writing workspace. - Opening a
-task from My Tasks or the project board jumps back to the linked
-scene when one exists.
+dialogue and choose Assign task. - From an AV script, an agency
+producer, copywriter or director can assign a task on a row or
+segment. - From a short-form script, a creator, social producer or
+director can assign a task on a hook, beat or CTA. - The new task
+inherits the project and a short excerpt (slugline, AV row, or
+beat). - The assignee picker shows project members, filtered by
+department. - The assigned person is notified in-app (and by email
+when configured). - The script's right rail has Comments and Tasks
+tabs on the current scene, row or beat. - Opening a task from My
+Tasks or the project board jumps back to the linked script location
+when one exists.
 
 Required functionality: - Create, assign, reassign and complete
 tasks. - Filter by assignee, department, scene, due date and
@@ -861,6 +969,8 @@ film-production-platform/
 │   │   ├── organizations/
 │   │   ├── projects/
 │   │   ├── screenplay/
+│   │   ├── av-scripts/
+│   │   ├── short-form-scripts/
 │   │   ├── breakdown/
 │   │   ├── storyboards/
 │   │   ├── shot-lists/
@@ -1015,7 +1125,9 @@ constraints and appropriate deletion behavior.
 At minimum, plan entities for: - Users. - Sessions. - Organizations. -
 Organization memberships. - Invitations. - Roles and permissions. -
 Projects. - Project memberships. - Departments. - Project activity. -
-Screenplays. - Screenplay versions. - Scenes. - Characters. - Breakdown
+Screenplays. - Screenplay versions. - Scenes. - Characters. - AV
+scripts. - AV script rows and segments. - Short-form scripts. -
+Short-form beats. - Platforms and duration targets. - Breakdown
 items. - Storyboards. - Storyboard sequences. - Storyboard frames. -
 Drawing data or stored drawing assets. - Voice-to-sketch takes. -
 Speech transcripts. - Generated sketch candidates. - Shot lists. -
@@ -1137,7 +1249,9 @@ truly requires it.
 
 The product must behave as one connected production system.
 
-Examples: - A screenplay contains scenes. - A scene can have breakdown
+Examples: - A screenplay contains scenes. - An AV script contains
+timed video/audio rows. - A short-form script contains hook, beats
+and a CTA for a platform and duration. - A scene can have breakdown
 items. - A scene can have storyboard frames. - A scene can have a
 voice-to-sketch take, transcript and generated sketch candidates. -
 A storyboard frame can originate from a hand drawing, an upload or
@@ -1219,7 +1333,8 @@ Route Handlers. - End-to-end tests for critical workflows.
 
 Critical end-to-end workflows include: 1. Create an organization. 2.
 Invite a team member. 3. Create a project. 4. Add a screenplay. 5.
-Create and edit scenes in industry screenplay format. 6. Assign a
+Create and edit scenes in industry screenplay format. 5b. Create an
+AV commercial script and a short-form social script. 6. Assign a
 task on a scene to a teammate. 7. Break down a scene. 8. Create
 storyboard frames. 9. Dictate a scene description and accept a
 sketch-style image onto that scene. 10. Create a shot list. 11.
@@ -1262,9 +1377,12 @@ Cloudflare R2 storage adapter. - Project creation and management.
 Implement: - Project overview. - Project navigation. - Development
 documents. - Screenplay editor with Courier Prime 12pt, production
 margins and automatic scene / action / character / dialogue
-formatting. - Scene management. - Character management. - Autosave. -
-Revision history. - Comments and scene-linked task assignment from
-the script. - Import/export foundations.
+formatting. - AV two-column script editor for commercials and
+branded video. - Short-form / creator script editor with hook,
+beats, on-screen text, CTA, platform and duration. - Scene
+management. - Character management. - Autosave. - Revision history. -
+Comments and scene-linked task assignment from the script. -
+Import/export foundations.
 
 ### Phase 3 --- Script breakdown
 
