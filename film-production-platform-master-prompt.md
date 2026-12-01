@@ -41,8 +41,10 @@ navigation and production-oriented workflows. Do not copy its branding
 or exact interface. Create an original product with similarly
 approachable usability.
 
-The application should feel like professional production software, not a
-generic SaaS admin panel.
+The application should feel like professional production software:
+simple, clean and pleasant to use for long stretches, in the same
+spirit as StudioBinder. It must not feel like a generic SaaS admin
+panel.
 
 ------------------------------------------------------------------------
 
@@ -91,16 +93,41 @@ credentials. Never expose R2 secret credentials to the browser.
 
 ### Primary design reference: StudioBinder
 
-The UI must be very clean, simple, professional and intuitive, following
-the general usability philosophy of StudioBinder.
+The UI must feel as simple, clean and pleasant as StudioBinder: calm
+white workspace, light chrome, clear labels, generous spacing, and
+only one obvious thing to do next.
 
-Do not make the product look like Figma, DaVinci Resolve or a generic
-analytics dashboard. Those products may inform specific creative
-interactions, but StudioBinder's simplicity is the primary design
-reference.
+StudioBinder is the primary look, density and navigation reference.
+The product should feel like a quiet production office, not a design
+tool, an NLE, a CRM or an analytics suite. Do not copy StudioBinder
+branding, magenta wordmark or exact layout. Recreate the same ease:
+open a project, see where you are, start working.
 
-A first-time user should be able to understand the screen without
-needing a tutorial.
+A first-time user should understand the screen without a tutorial.
+If a screen needs a legend or onboarding modal to be usable, the
+layout is too busy. Simplify it.
+
+### What "pleasant like StudioBinder" means
+
+-   Airy, not empty. Plenty of white space around the page, table or
+    canvas. Content sits on a light surface and is easy to read.
+-   Quiet chrome. Nav, toolbars and side rails are slim. They never
+    compete with the script, board or sheet.
+-   One primary action per screen. Secondary actions live in a
+    modest overflow or appear on hover/selection.
+-   Soft, professional color. Near-white canvas, light grey
+    page-surround, dark readable text, one restrained accent for
+    selection, links and the main button.
+-   Friendly, not cute. Tone is warm and capable. Empty states are
+    short and useful. No mascots, no confetti, no dashboard
+    illustrations filling the page.
+-   Fast to scan. Titles, tabs and lists are obvious. The eye
+    lands on the work, then on the next action.
+-   Progressive. Advanced production controls stay tucked away
+    until the current task needs them.
+
+The finished UI should make people want to stay and write or plan,
+the way a well-set StudioBinder script page does.
 
 ### Core design principles
 
@@ -115,36 +142,105 @@ needing a tutorial.
 8.  Avoid unnecessary steps in common workflows.
 9.  Preserve generous but efficient spacing.
 10. Do not sacrifice simplicity as features are added.
+11. Pleasant to look at for long writing and planning sessions.
+12. Prefer one calm layout over many nested cards and panels.
 
 ### Visual direction
 
-Use a restrained, professional light interface: - White and very light
-neutral backgrounds. - Dark, readable typography. - Subtle grey borders
-and dividers. - Minimal shadows. - Small, consistent corner radii. -
-Comfortable, consistent spacing. - Clear labels and a dedicated
-film-production icon set. - Restrained accent color. - Consistent
-typography and sizing.
+Use a restrained, professional light interface:
 
-Avoid: - Purple or blue gradients. - Glassmorphism. - Excessive rounded
-cards. - Too many bordered containers. - Oversized dashboard
-statistics. - Decorative illustrations that add no value. - Excessive
-colors. - Large headings on every screen. - Too many buttons competing
-for attention. - Unnecessary animation and visual effects. - Dense
-interfaces that overwhelm nontechnical users. - Generic SaaS, finance
-or analytics icon packs that make the product look like an admin
-panel.
+-   Near-white application background (`#FAFAFA`–`#F4F5F7` range).
+-   White work surfaces for pages, tables and editors.
+-   Dark, readable body text (near-black, never pure harsh black
+    on a cold blue-grey).
+-   Muted secondary text for metadata and hints.
+-   Hairline grey borders (`1px`, low contrast). Dividers instead
+    of boxes wherever possible.
+-   Minimal or no drop shadows. If a surface must lift (popover,
+    dialog), use a very soft shadow.
+-   Small, consistent corner radii (about 4–8px). Not pill-shaped
+    cards.
+-   Comfortable spacing: 8px base grid, generous padding in page
+    headers and empty states, tighter in data tables.
+-   One accent color used sparingly (selection underline, primary
+    button, active nav). Default accent should be a calm
+    production teal or ink-blue, not a loud gradient.
+-   Clear labels and the dedicated film-production icon set.
+-   UI type: a clean, highly readable sans (for example Inter or
+    a similar humanist/neo-grotesk) at a modest scale. Page titles
+    around 18–20px, body 14px, meta 12–13px. Do not use oversized
+    marketing headings inside the app.
+-   Screenplay body stays Courier Prime 12pt. AV and short-form
+    editors use the UI sans in a light table/beat layout.
+
+Avoid: - Purple or blue gradients. - Glassmorphism. - Neon or
+saturated palettes. - Dark mode as the default (a later optional
+theme is fine; the primary product is light). - Excessive rounded
+cards. - Card-in-card nesting. - Too many bordered containers. -
+Oversized dashboard statistics. - Decorative illustrations that
+add no value. - Excessive colors. - Large headings on every
+screen. - Too many buttons competing for attention. - Unnecessary
+animation and visual effects. - Dense interfaces that overwhelm
+nontechnical users. - Generic SaaS, finance or analytics icon
+packs. - Sticky walls of chips, badges and status pills. - Full-
+width colored sidebars that dominate the screen. A compact dark
+or light rail is acceptable if it stays narrow and labeled.
 
 ### Layout principles
 
-Use a consistent application shell: - A compact global navigation
-area. - A project-level navigation area when a project is open. - A
-clear page title and contextual actions. - A focused main workspace. -
-Optional contextual panels only when they help the current task.
+Use a consistent application shell inspired by StudioBinder's
+calm structure:
 
-Do not force every module into the same layout. A screenplay editor,
-storyboard canvas, stripboard and call sheet have different interaction
-requirements. They must share a design system while using purpose-built
-workspaces.
+-   A compact left rail for project stages (Write, Breakdown,
+    Visualize, Plan, Shoot, Settings), each with a short label
+    and a thematic icon.
+-   A light top bar with project name, script/document tabs when
+    relevant, and a few quiet actions (share, sync, more).
+-   A clear page title and one primary action on the right.
+-   A focused main workspace (script page, table, board or
+    canvas) with lots of surrounding light.
+-   Optional right rail for comments and tasks, collapsed unless
+    the user opens it.
+-   Optional left list (revisions, scenes, frames) only when the
+    current tool needs it, and never wider than necessary.
+
+Do not force every module into the same inner layout. A screenplay
+editor, storyboard canvas, stripboard and call sheet have different
+interaction requirements. They must share the same shell, type,
+color, icons and spacing while using purpose-built workspaces.
+
+Default information density is comfortable, like StudioBinder, not
+compact like a trading terminal. Offer a compact density later if
+needed; ship comfortable first.
+
+Navigation grouping: expose a small set of stages, then the tools
+inside the stage. Example: Write contains Screenplay, AV Scripts,
+Short-form, Docs. Visualize contains Storyboards, Shot Lists,
+Moodboards, Floor Plans. Do not dump every module into one long
+sidebar.
+
+### Interaction and motion
+
+-   Clicks feel immediate. No waiting spinners for local UI.
+-   Hover states are subtle (background tint, underline).
+-   Selected tabs use a simple accent underline or quiet fill.
+-   Motion is optional and short (150–200ms, ease-out) for
+    panels and toasts only.
+-   No page-load animations, parallax or bouncing icons.
+-   Toasts are small, bottom or top, one line, auto-dismiss.
+-   Dialogs are modest in size, white, with a clear title,
+    short copy and one primary button.
+
+### Empty, loading and error states
+
+Empty states: one thematic icon, one sentence, one action ("New
+scene", "Create storyboard"). No long marketing copy.
+
+Loading: skeleton of the actual layout or a small inline spinner.
+Never a full-screen branded loader after first paint.
+
+Errors: plain language next to the field or a calm banner. Never
+a stack dump or a blocking modal for a failed autosave.
 
 ### Iconography
 
@@ -233,27 +329,23 @@ Only show navigation items the current user is allowed to access.
 
 ### Project navigation
 
-When a user opens a project, provide project-specific navigation:
+When a user opens a project, provide project-specific navigation as a
+compact stage rail, in the StudioBinder manner, not a long dump of
+every tool:
 
 1.  Overview
-2.  Development
-3.  Scripts (Screenplay, AV Scripts, Short-form)
-4.  Breakdown
-5.  Storyboards
-6.  Shot Lists
-7.  Moodboards
-8.  Floor Plans
-9.  Stripboard
-10. Shooting Schedule
-11. Call Sheets
-12. Cast & Crew
-13. Locations
-14. Tasks
-15. Documents
-16. Budget
-17. On-set Production
-18. Post-production
-19. Project Settings
+2.  Write — Development, Screenplay, AV Scripts, Short-form, Docs
+3.  Breakdown
+4.  Visualize — Storyboards, Shot Lists, Moodboards, Floor Plans
+5.  Plan — Stripboard, Shooting Schedule, Cast & Crew, Locations,
+    Tasks, Budget
+6.  Shoot — Call Sheets, On-set Production
+7.  Post — Post-production
+8.  Settings — Project Settings
+
+Keep the rail labeled and uncluttered. Only one stage is expanded at
+a time. Tools inside a stage appear as simple text tabs or a short
+sub-list.
 
 Group related items logically if the navigation becomes too long. Do not
 overwhelm the user with every possible action at once.
@@ -1366,9 +1458,11 @@ Create: - `README.md` - `docs/architecture.md` -
 ### Phase 1 --- Foundation
 
 Implement: - Next.js application structure. - TypeScript
-configuration. - Design tokens and shared UI. - Themed production
-icon set and icon components. - Global navigation using labeled
-thematic icons. - Authentication. - Organizations and memberships. -
+configuration. - Design tokens and shared UI that match the
+StudioBinder-like light, airy, low-chrome look. - Themed production
+icon set and icon components. - Global and project navigation as a
+compact labeled stage rail (Write, Breakdown, Visualize, Plan,
+Shoot). - Authentication. - Organizations and memberships. -
 Roles and permissions. - PostgreSQL connection and migrations. -
 Cloudflare R2 storage adapter. - Project creation and management.
 
@@ -1489,8 +1583,9 @@ updated.
 
 ### Final product quality bar
 
-The finished application should: - Feel as simple and approachable as
-StudioBinder. - Support professional film production workflows. - Have a
+The finished application should: - Feel as simple, clean, pleasant
+and approachable as StudioBinder. - Keep chrome quiet so the script,
+board or call sheet is the star of the screen. - Support professional film production workflows. - Have a
 coherent, production-level frontend and backend architecture. - Keep all
 production data connected. - Be secure for multiple organizations and
 teams. - Use Next.js, PostgreSQL and Cloudflare R2 as the core stack. -
