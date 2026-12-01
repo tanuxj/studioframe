@@ -268,8 +268,8 @@ user. - Role-based access control. - Project-level permissions. -
 Department-level access where relevant.
 
 Suggested roles: - Organization Owner - Administrator - Producer -
-Production Manager - Director - Assistant Director - Department Head -
-Crew Member - Read-only Collaborator
+Production Manager - Director - Screenwriter - Assistant Director -
+Department Head - Crew Member - Read-only Collaborator
 
 Enforce authorization on the server for every protected operation.
 Hiding a button in the UI is not authorization.
@@ -305,21 +305,123 @@ Allow users to organize and version documents.
 
 ### 5.5 Screenplay editor
 
-Build a professional screenplay editor.
+Build a professional screenplay editor that looks and behaves like
+production screenwriting software (Final Draft, WriterDuet, Fade In,
+StudioBinder Write): the writer types, and the page formats itself.
+
+The writing surface must read as a script page, not as a generic
+document or notes app. Use a centered white page on a quiet
+background. Keep chrome compact so the Courier page is the focus.
+
+#### Screenplay typography
+
+Industry screenplays are written in a 12-point monospaced Courier so
+that one page is roughly one minute of screen time. That timing is
+how producers, ADs and schedulers estimate runtime. Changing the
+font, size or margins breaks that contract.
+
+Default typeface: **Courier Prime** at **12pt** (10-pitch, ~55 lines
+per page). Courier Prime is the current production default in many
+apps because it is more readable on screens than Courier New and has
+a usable bold. License and self-host it from `public/fonts/`. Do not
+load it from a third-party CDN.
+
+Acceptable fallbacks, in order: Courier Prime, Courier Final Draft
+equivalent metrics, Courier, then Courier New. Never use a
+proportional UI font (Inter, Roboto, system sans, Georgia, Times)
+inside the script body, PDF preview or printed script.
+
+Rules: - Body text is 12pt only. Do not offer a size picker that
+changes page timing. - Line height matches Courier 12 on US Letter
+(~55 lines excluding the page number). - Ragged right. Never
+full-justify. - Scene headings may be bold (Courier Prime bold);
+do not use color, italics or underline as the default scene style. -
+The rest of the application (navigation, comments, tasks, buttons)
+keeps the product UI type. Only the script page, revision compare
+and script PDF use Courier Prime.
+
+#### Page geometry
+
+Match US Letter production margins so on-screen pages and exported
+PDFs agree:
+
+-   Paper: US Letter 8.5 × 11 in. Offer A4 as a project option
+    without changing Courier 12pt or element logic.
+-   Top / bottom: 1 in.
+-   Left: 1.5 in (binding / brads).
+-   Right: 1 in (0.5–1.25 in is the traditional tolerance; keep 1 in
+    as default).
+-   Page numbers: top right, 0.5 in from the top, from page 2.
+    Title page and page 1 are unnumbered.
+-   About 55 lines per page, excluding the page number.
+
+Element indents from the left edge of the page (standard production
+layout):
+
+-   Scene heading / slugline: 1.5 in, full measure, ALL CAPS.
+    Pattern: `INT./EXT. LOCATION - DAY/NIGHT`.
+-   Action: 1.5 in left, ~6 in measure, present tense.
+-   Character cue: 3.7 in left, ALL CAPS. Extensions such as
+    `(V.O.)`, `(O.S.)`, `(CONT'D)` sit beside the name.
+-   Parenthetical: 3.1 in left, short, lowercase.
+-   Dialogue: 2.5 in left, ~3.5 in wide.
+-   Transition: ~6 in left / right-aligned, ALL CAPS (`CUT TO:`).
+-   Shot / subheader: action margin, ALL CAPS, used sparingly.
+-   Dual dialogue: two character/dialogue columns on one line when
+    the writer requests it.
+
+Shooting-script scene numbers sit on both sides of the slugline
+(left ~0.75 in, right ~1 in from the page edge), as in locked
+production drafts. Spec drafts may hide numbers until the script is
+locked or the user turns numbering on.
+
+Do not let writers drag margins, shrink type or switch to a display
+font to "shorten" a script. Page count must stay honest.
+
+#### Writing scenes
+
+As the user types, apply screenplay elements automatically. The
+writer should not set fonts or indents by hand.
+
+-   Enter / Tab cycle through elements the way production apps do
+    (scene heading → action → character → dialogue →
+    parenthetical, with Shift+Tab reversing).
+-   Typing `INT.` or `EXT.` at the start of a line promotes it to a
+    scene heading and uppercases it.
+-   Character names autocomplete from the project character list.
+    A new cue can create a character record after confirmation.
+-   First appearance of a character in action is uppercased.
+    Sounds, key props and important production elements may be
+    uppercased in action.
+-   Action stays present tense; do not auto-rewrite prose, but
+    keep the layout as action.
+-   Keep scene headings on one line when possible.
+-   Show a live scene navigator from parsed sluglines.
+-   Show page number and approximate runtime (about 1 page = 1
+    minute) without turning the editor into a dashboard.
+-   Comments and tasks sit in a narrow right rail so they do not
+    cover the page. Selecting a scene heading, action or dialogue
+    can attach a comment or a task to that range.
 
 Support screenplay elements: - Scene headings / sluglines. - Action. -
 Character names. - Dialogue. - Parentheticals. - Transitions. - Shot
-descriptions where appropriate.
+descriptions where appropriate. - Dual dialogue. - Lyrics / montage /
+intercut blocks. - Title page.
 
-Required functionality: - Industry-style screenplay formatting. -
-Automatic formatting and keyboard shortcuts. - Scene numbering. - Page
-and approximate runtime indicators. - Scene navigator. - Character
-detection and character list. - Search and replace. - Undo and redo. -
-Autosave with visible save status. - Manual save where appropriate. -
-Version history. - Revision tracking. - Script locking or controlled
-editing where required. - Comments and notes. - Import and export
-through supported formats. - Print-friendly screenplay PDF. -
-Scene-level metadata. - Episode support for series projects.
+Required functionality: - Industry-standard screenplay formatting as
+specified above. - Automatic formatting and keyboard shortcuts. -
+Scene numbering for shooting scripts. - Page and approximate runtime
+indicators. - Scene navigator. - Character detection and character
+list. - Search and replace. - Undo and redo. - Autosave with visible
+save status. - Manual save where appropriate. - Version history. -
+Revision tracking with colored revision marks when a locked script
+changes. - Script locking or controlled editing where required. -
+Comments and notes on lines and scenes. - Assign tasks to teammates
+from a scene or a selected script range (see Tasks). - Import and
+export through Fountain, FDX and PDF at minimum. - Print-friendly
+screenplay PDF that uses the same Courier Prime metrics as the
+editor. - Scene-level metadata. - Episode support for series
+projects.
 
 Use a focused document-first interface. The screenplay page should be
 readable and resemble a properly formatted screenplay. Avoid surrounding
@@ -534,13 +636,42 @@ usable without a map provider.
 
 ### 5.16 Tasks and production workflow
 
-Provide task management for projects and departments.
+Provide task management for projects and departments so a director or
+screenwriter can turn a note on the page into work for the team.
 
-Support: - Task title and description. - Assignee. - Department. - Due
-date. - Priority. - Status. - Attachments. - Comments. - Dependencies
-where appropriate. - Activity history.
+Directors, screenwriters, producers, production managers, assistant
+directors and department heads must be able to assign tasks to
+project members. Crew members can complete, comment on and
+reassign tasks they are allowed to touch. Read-only collaborators
+cannot create or assign tasks.
 
-Provide list and board views. Keep the task experience straightforward.
+Support: - Task title and description. - Assignee (one person or
+several). - Watchers. - Department. - Due date. - Priority. -
+Status. - Attachments. - Comments. - Dependencies where
+appropriate. - Activity history. - Link to a scene, slugline,
+script range, breakdown item, shot, storyboard frame, location,
+document or shooting day.
+
+Assignment from the script: - From the screenplay editor, a
+director or screenwriter can select a scene or a span of action /
+dialogue and choose Assign task. - The new task inherits the
+project, scene number, slugline and a short excerpt. - The
+assignee picker shows project members, filtered by department. -
+The assigned person is notified in-app (and by email when
+configured). - The script's right rail has Comments and Tasks tabs
+on the current scene, matching the writing workspace. - Opening a
+task from My Tasks or the project board jumps back to the linked
+scene when one exists.
+
+Required functionality: - Create, assign, reassign and complete
+tasks. - Filter by assignee, department, scene, due date and
+status. - My Tasks across projects. - List and board views. -
+Mention teammates in comments. - Permission checks on the server
+for every assign and edit.
+
+Keep the task experience straightforward. Do not bury assignment
+behind a separate admin tool; it belongs in the writer's and
+director's normal workspace.
 
 ### 5.17 Documents and media library
 
@@ -695,7 +826,7 @@ film-production-platform/
 ├── public/
 │   ├── icons/          # product SVG icon set
 │   ├── images/
-│   └── fonts/
+│   └── fonts/          # Courier Prime for the screenplay page
 │
 ├── src/
 │   ├── app/
@@ -823,7 +954,9 @@ interfaces. Avoid circular dependencies.
 -   Use the shared production icon set for navigation, empty states
     and module actions.
 -   Build accessible forms and controls.
--   Use a consistent design token system.
+-   Use a consistent design token system. Keep product UI type
+    separate from screenplay type: Courier Prime 12pt only on the
+    script page, revision compare and script PDF.
 -   Handle loading, error, empty and success states.
 -   Avoid giant page components. Split complex screens into maintainable
     components.
@@ -889,7 +1022,8 @@ Speech transcripts. - Generated sketch candidates. - Shot lists. -
 Shots. -
 Moodboards. - Moodboard items. - Floor plans. - Floor plan elements. -
 Stripboards. - Shooting days. - Schedule entries. - Call sheets. - Call
-sheet recipients. - Cast and crew. - Locations. - Tasks. - Comments. -
+sheet recipients. - Cast and crew. - Locations. - Tasks. - Task
+assignees. - Task links to scenes and script ranges. - Comments. -
 Documents. - Media assets. - File versions. - Budget categories. -
 Expenses. - Post-production tasks. - Notifications. - Audit events.
 
@@ -1011,8 +1145,9 @@ an accepted sketch generation. - A scene can have shots. -
 A scene can be assigned to a shooting day. - A shooting day has schedule
 entries and a call sheet. - A scene references cast, locations and
 production requirements. - A call sheet is generated from schedule and
-project information. - A task can be linked to a scene, department,
-location or document. - A media asset can be linked to multiple relevant
+project information. - A task can be linked to a scene, script range,
+department, location or document, and assigned to a project
+member by a director, screenwriter or other authorized role. - A media asset can be linked to multiple relevant
 project entities through explicit associations. - A post-production task
 can reference an asset or deliverable.
 
@@ -1084,11 +1219,13 @@ Route Handlers. - End-to-end tests for critical workflows.
 
 Critical end-to-end workflows include: 1. Create an organization. 2.
 Invite a team member. 3. Create a project. 4. Add a screenplay. 5.
-Create and edit scenes. 6. Break down a scene. 7. Create storyboard
-frames. 8. Dictate a scene description and accept a sketch-style
-image onto that scene. 9. Create a shot list. 10. Schedule a scene.
-11. Generate a call sheet. 12. Upload and retrieve a project asset.
-13. Verify a user without permission cannot access protected data.
+Create and edit scenes in industry screenplay format. 6. Assign a
+task on a scene to a teammate. 7. Break down a scene. 8. Create
+storyboard frames. 9. Dictate a scene description and accept a
+sketch-style image onto that scene. 10. Create a shot list. 11.
+Schedule a scene. 12. Generate a call sheet. 13. Upload and retrieve
+a project asset. 14. Verify a user without permission cannot access
+protected data.
 
 ------------------------------------------------------------------------
 
@@ -1123,8 +1260,11 @@ Cloudflare R2 storage adapter. - Project creation and management.
 ### Phase 2 --- Project workspace and screenplay
 
 Implement: - Project overview. - Project navigation. - Development
-documents. - Screenplay editor. - Scene management. - Character
-management. - Autosave. - Revision history. - Import/export foundations.
+documents. - Screenplay editor with Courier Prime 12pt, production
+margins and automatic scene / action / character / dialogue
+formatting. - Scene management. - Character management. - Autosave. -
+Revision history. - Comments and scene-linked task assignment from
+the script. - Import/export foundations.
 
 ### Phase 3 --- Script breakdown
 
@@ -1159,7 +1299,9 @@ versions.
 
 ### Phase 7 --- Production management
 
-Implement: - Cast and crew. - Departments. - Locations. - Tasks. -
+Implement: - Cast and crew. - Departments. - Locations. - Full task
+board, My Tasks and assignment notifications (scene-linked
+assignment from the script should already exist in Phase 2). -
 Documents. - Media library. - Permissions and sharing.
 
 ### Phase 8 --- Call sheets and on-set tools
