@@ -1,0 +1,1242 @@
+# Film Production Management Platform --- Complete Product & Engineering Build Prompt
+
+## 1. Product vision
+
+Build a complete, production-ready film production management platform
+inspired by the capabilities and approachable user experience of
+StudioBinder.
+
+The product should support the real end-to-end workflow of a film
+production company: from an initial idea and screenplay through
+breakdown, storyboarding, shot planning, scheduling, call sheets, on-set
+production and post-production.
+
+This is not a static dashboard, UI prototype or collection of
+disconnected CRUD pages. Build a cohesive application in which all
+modules share the same projects, scenes, people, locations, assets,
+schedules and production data.
+
+The product should be suitable for: - Independent filmmakers. -
+Directors and assistant directors. - Producers and production
+managers. - Cinematographers and camera teams. - Art, costume, makeup,
+sound and other departments. - Production companies managing multiple
+projects. - Agencies producing commercials, music videos and branded
+content.
+
+Support feature films, short films, documentaries, episodic series,
+advertisements, music videos and other production formats.
+
+### Product philosophy
+
+**Powerful functionality underneath; simple workflows on the surface.**
+
+Use StudioBinder as the primary reference for simplicity, clarity,
+navigation and production-oriented workflows. Do not copy its branding
+or exact interface. Create an original product with similarly
+approachable usability.
+
+The application should feel like professional production software, not a
+generic SaaS admin panel.
+
+------------------------------------------------------------------------
+
+## 2. Mandatory technology choices
+
+Use the following core technology stack:
+
+-   **Frontend and application server:** Next.js with App Router and
+    TypeScript.
+-   **Database:** PostgreSQL.
+-   **File and media storage:** Cloudflare R2.
+
+Next.js should power the frontend and the application's server-side
+functionality. Use Next.js Server Components, Server Actions and Route
+Handlers where appropriate. Do not introduce a separate Express backend
+by default.
+
+PostgreSQL is the system of record for relational application data.
+
+Cloudflare R2 is the object storage layer for uploaded files and media.
+
+### Stack constraints
+
+-   Do not add Redis as a required infrastructure dependency.
+-   Do not add MongoDB, Firebase, Supabase or another database.
+-   Do not use AWS S3 as the storage provider.
+-   Do not introduce a separate Express API service.
+-   Do not use Prisma.
+-   Do not create unnecessary microservices.
+-   Do not add infrastructure simply because it is fashionable.
+
+Use well-maintained libraries where a feature genuinely requires them.
+Keep dependencies limited and document why significant libraries are
+used.
+
+Use a consistent PostgreSQL data-access layer. Prefer Sequelize for
+ORM/database access; do not use Prisma. Keep database queries and
+persistence logic out of UI components.
+
+For Cloudflare R2, use its S3-compatible API with server-side
+credentials. Never expose R2 secret credentials to the browser.
+
+------------------------------------------------------------------------
+
+## 3. Product-wide UI and UX direction
+
+### Primary design reference: StudioBinder
+
+The UI must be very clean, simple, professional and intuitive, following
+the general usability philosophy of StudioBinder.
+
+Do not make the product look like Figma, DaVinci Resolve or a generic
+analytics dashboard. Those products may inform specific creative
+interactions, but StudioBinder's simplicity is the primary design
+reference.
+
+A first-time user should be able to understand the screen without
+needing a tutorial.
+
+### Core design principles
+
+1.  Simplicity above decoration.
+2.  Clear hierarchy above visual complexity.
+3.  Functionality above unnecessary animation.
+4.  Familiar patterns and predictable navigation.
+5.  Keep common actions easy to find.
+6.  Reveal advanced controls progressively instead of showing everything
+    at once.
+7.  Use consistent interaction patterns across modules.
+8.  Avoid unnecessary steps in common workflows.
+9.  Preserve generous but efficient spacing.
+10. Do not sacrifice simplicity as features are added.
+
+### Visual direction
+
+Use a restrained, professional light interface: - White and very light
+neutral backgrounds. - Dark, readable typography. - Subtle grey borders
+and dividers. - Minimal shadows. - Small, consistent corner radii. -
+Comfortable, consistent spacing. - Clear labels and a dedicated
+film-production icon set. - Restrained accent color. - Consistent
+typography and sizing.
+
+Avoid: - Purple or blue gradients. - Glassmorphism. - Excessive rounded
+cards. - Too many bordered containers. - Oversized dashboard
+statistics. - Decorative illustrations that add no value. - Excessive
+colors. - Large headings on every screen. - Too many buttons competing
+for attention. - Unnecessary animation and visual effects. - Dense
+interfaces that overwhelm nontechnical users. - Generic SaaS, finance
+or analytics icon packs that make the product look like an admin
+panel.
+
+### Layout principles
+
+Use a consistent application shell: - A compact global navigation
+area. - A project-level navigation area when a project is open. - A
+clear page title and contextual actions. - A focused main workspace. -
+Optional contextual panels only when they help the current task.
+
+Do not force every module into the same layout. A screenplay editor,
+storyboard canvas, stripboard and call sheet have different interaction
+requirements. They must share a design system while using purpose-built
+workspaces.
+
+### Iconography
+
+Icons are part of the product identity. They must feel like production
+software, not a generic CRUD dashboard.
+
+Use one shared icon system across the application. Prefer a custom or
+carefully curated SVG set drawn for this product. If a maintained
+stroke-icon library is used as a base, extend it with film-specific
+glyphs rather than using the stock set unchanged.
+
+Visual rules: - Simple, clean line icons with a consistent stroke
+weight. - Optical alignment and the same viewBox, padding and corner
+treatment. - Monochrome by default, using the current text or muted
+foreground color. - Active, selected or accent states use the product
+accent color only. - Small, readable sizes in navigation and tables;
+slightly larger in empty states. - No filled cartoon glyphs, 3D icons,
+emoji, gradient icons or decorative illustrations as navigation
+icons.
+
+Theme the metaphors to filmmaking and production work: - Screenplay:
+formatted script page, scene heading or typewriter-adjacent mark. -
+Breakdown: tagged scene strip or highlighted script excerpt. -
+Storyboards: framed sketch panel or storyboard grid. - Shot lists:
+camera with a numbered slate. - Moodboards: pinboard of stills. -
+Floor plans: overhead blocking diagram. - Stripboard: colored
+production strips. - Schedule: shooting-day calendar. - Call sheets:
+printed call sheet / clipboard. - Cast and crew: talent slate or
+department badge. - Locations: location pin over a set plan. -
+Documents and media: film can, stills sleeve or production folder. -
+Budget: production ledger. - On-set: clapperboard. - Post-production:
+timeline or edit bin. - Voice-to-sketch: microphone over a sketch
+frame.
+
+Do not use interchangeable generic icons such as a house for Home, a
+gear for every settings surface, a generic sparkle for AI, a generic
+document for every file type, or the same people silhouette for every
+cast, crew and contacts view. Settings may use a restrained gear only
+when the label already says Settings. AI actions use a production
+metaphor (sketch frame, slate or microphone), never a rainbow sparkle.
+
+Pairing with text: - Navigation items always show a label with the
+icon. - Primary actions always show a text label; an icon may sit
+beside the label. - Icon-only controls are allowed only for compact
+toolbars (canvas tools, playback, zoom) and must have an accessible
+name and tooltip. - Empty states may use a single thematic icon plus
+a short explanation.
+
+Implementation: - Store icons as SVG components or an SVG sprite in
+the shared UI layer. - Name icons by production meaning, not by
+shape (`icon-storyboard-frame`, not `icon-grid`). - Keep one size
+scale (for example 16 / 20 / 24). - Do not mix two icon libraries on
+the same screen. - Dark-on-light contrast must meet accessibility
+requirements.
+
+### Usability requirements
+
+-   Use clear text labels; do not rely only on icons for important
+    actions.
+-   Add tooltips for less obvious controls.
+-   Prefer inline editing where practical.
+-   Use confirmation dialogs only for destructive or consequential
+    actions.
+-   Provide useful empty, loading, error and success states.
+-   Show clear save and upload status.
+-   Make keyboard navigation and accessibility a priority.
+-   Ensure forms have clear validation and helpful error messages.
+-   Keep mobile layouts usable, especially for call sheets, tasks,
+    contacts and on-set information.
+-   Optimize creative editing workspaces for desktop and tablet.
+-   Avoid horizontal overflow on standard mobile screens.
+
+------------------------------------------------------------------------
+
+## 4. Application information architecture
+
+### Global navigation
+
+Provide a simple global navigation: - Home - Projects - My Tasks -
+Calendar - Contacts - Media Library - Notifications - Organization
+Settings
+
+Only show navigation items the current user is allowed to access.
+
+### Project navigation
+
+When a user opens a project, provide project-specific navigation:
+
+1.  Overview
+2.  Development
+3.  Screenplay
+4.  Breakdown
+5.  Storyboards
+6.  Shot Lists
+7.  Moodboards
+8.  Floor Plans
+9.  Stripboard
+10. Shooting Schedule
+11. Call Sheets
+12. Cast & Crew
+13. Locations
+14. Tasks
+15. Documents
+16. Budget
+17. On-set Production
+18. Post-production
+19. Project Settings
+
+Group related items logically if the navigation becomes too long. Do not
+overwhelm the user with every possible action at once.
+
+------------------------------------------------------------------------
+
+## 5. Main product modules and functional requirements
+
+Every module must be implemented as a real workflow with persistent
+data, validation, permissions, loading states, error handling and tests.
+Do not create nonfunctional mock controls.
+
+### 5.1 Authentication, organizations and teams
+
+Implement: - Sign up, sign in and sign out. - Secure session
+management. - Password reset and email verification flows. - User
+profile and account settings. - Organization creation. - Organization
+invitations. - Organization membership. - Multiple organizations per
+user. - Role-based access control. - Project-level permissions. -
+Department-level access where relevant.
+
+Suggested roles: - Organization Owner - Administrator - Producer -
+Production Manager - Director - Assistant Director - Department Head -
+Crew Member - Read-only Collaborator
+
+Enforce authorization on the server for every protected operation.
+Hiding a button in the UI is not authorization.
+
+### 5.2 Projects
+
+Users must be able to: - Create, edit, archive and delete projects
+subject to permissions. - Choose project type. - Add title, logline,
+synopsis, genre, format, production company and project dates. - Upload
+a project poster or cover image. - Set project status. - Add
+collaborators and departments. - Configure project settings. - View
+project activity and recent changes.
+
+Support project templates where useful.
+
+### 5.3 Project overview
+
+Create a concise production overview showing: - Project title and
+status. - Project details. - Upcoming production dates. - Tasks
+requiring attention. - Recent activity. - Recent documents. - Team and
+department updates. - Progress indicators where meaningful.
+
+Do not turn this into a wall of statistics or cards. Prioritize useful
+information.
+
+### 5.4 Development and project documents
+
+Support development materials such as: - Logline. - Synopsis. -
+Treatment. - Pitch document. - Director's notes. - Research. -
+References. - Project attachments.
+
+Allow users to organize and version documents.
+
+### 5.5 Screenplay editor
+
+Build a professional screenplay editor.
+
+Support screenplay elements: - Scene headings / sluglines. - Action. -
+Character names. - Dialogue. - Parentheticals. - Transitions. - Shot
+descriptions where appropriate.
+
+Required functionality: - Industry-style screenplay formatting. -
+Automatic formatting and keyboard shortcuts. - Scene numbering. - Page
+and approximate runtime indicators. - Scene navigator. - Character
+detection and character list. - Search and replace. - Undo and redo. -
+Autosave with visible save status. - Manual save where appropriate. -
+Version history. - Revision tracking. - Script locking or controlled
+editing where required. - Comments and notes. - Import and export
+through supported formats. - Print-friendly screenplay PDF. -
+Scene-level metadata. - Episode support for series projects.
+
+Use a focused document-first interface. The screenplay page should be
+readable and resemble a properly formatted screenplay. Avoid surrounding
+the writing area with excessive panels.
+
+Do not silently overwrite a user's work. Handle concurrent edits and
+conflicts safely.
+
+### 5.6 Script breakdown
+
+Allow a production team to break down the screenplay scene by scene.
+
+Recognize and manage: - Cast. - Background actors / extras. - Props. -
+Set dressing. - Locations. - Costumes. - Hair and makeup. - Vehicles. -
+Animals. - Stunts. - Special effects. - Visual effects. - Sound. -
+Camera. - Lighting. - Production notes. - Other custom elements.
+
+Required functionality: - Parse screenplay scenes into breakdown
+records. - Allow manual correction of parsed scenes and elements. -
+Assign colors or categories consistently. - Add notes and department
+ownership. - Link breakdown items to scenes, people, locations and
+documents. - Filter by scene, department, category and status. -
+Generate breakdown reports. - Track changes when a screenplay revision
+affects a breakdown. - Preserve manual edits when reprocessing a script
+wherever possible.
+
+AI-based parsing may be added as an assistive feature, but users must be
+able to review and correct results.
+
+### 5.7 Storyboard and sketch studio
+
+Build a practical storyboard workspace for directors and
+cinematographers.
+
+Users must be able to: - Create sequences. - Add, duplicate, reorder and
+delete frames. - Draw directly on a canvas. - Use pencil, brush, eraser,
+line, rectangle, ellipse, arrow and text tools. - Upload reference
+images. - Add annotations and camera movement arrows. - Add shot
+descriptions. - Add frame numbers. - Set aspect ratio. - Zoom and pan. -
+Undo and redo. - Save and reopen work. - Export storyboards to PDF and
+image formats. - Link frames to screenplay scenes and shot-list entries.
+
+Use a large central canvas with a compact toolbar and simple frame
+navigation. Keep advanced controls contextual.
+
+Sketching must be genuinely interactive and persistent, not a static
+image placeholder.
+
+#### Voice-to-sketch scene frames
+
+Writers and directors must be able to describe a scene by voice and
+receive a sketch-style image they can attach to that scene.
+
+This is an assistive storyboard tool, not an automatic film renderer.
+The generated image should look like a production sketch or rough
+storyboard panel: pencil, graphite, ink or simple blocking lines.
+It must not default to photoreal cinematic stills.
+
+Entry points: - Storyboard canvas: "Describe this frame" voice
+control on a selected frame or empty frame. - Screenplay scene
+navigator and scene detail: generate or replace a scene sketch from
+a spoken description. - Shot list row: generate a sketch reference
+for a shot and link it to the matching storyboard frame.
+
+Required flow: 1. User chooses a scene, sequence or frame. 2. User
+holds or taps a microphone control and speaks the shot or scene
+description, or pastes/types the same description. 3. The product
+transcribes the audio and shows the transcript for review. 4. The
+user may edit the transcript before generating. 5. The product
+builds a generation prompt from the transcript plus available scene
+context: slugline, action lines, characters, location, time of day,
+shot size, camera movement and any locked visual notes. 6. A
+background job generates a sketch-style image. 7. The image appears
+as a reviewable candidate on the frame. 8. The user accepts,
+regenerates, discards or opens it on the drawing canvas for manual
+correction.
+
+Required functionality: - Push-to-talk and typed-description
+fallback. - Visible recording state, duration and cancellation. -
+Transcript review and edit before generation. - Sketch style
+presets: pencil storyboard, ink panel, rough blocking, value
+thumbnail. - Optional use of existing character, location or
+moodboard references when the user attaches them. - Regeneration
+with a refined voice or text note ("make it a close-up", "add rain",
+"move camera left"). - Accepting a result creates or updates a
+storyboard frame linked to the scene and, when relevant, a shot. -
+Accepted images are stored in Cloudflare R2 and remain editable on
+the canvas. - Rejected candidates can be discarded without changing
+the scene. - Generation status, retries and failures are visible. -
+Works without a microphone by using typed description only.
+
+Do not auto-replace an existing hand-drawn frame. Do not generate
+video, photoreal stills or finished concept art unless the user
+later chooses a separate, explicitly labeled action. Keep this
+module optional: if no speech or image provider is configured, hide
+generation and keep drawing, upload and annotation fully usable.
+
+### 5.8 Shot lists
+
+Create shot lists connected to scenes and storyboards.
+
+Suggested fields: - Shot number. - Scene. - Shot description. - Shot
+size / type. - Camera angle. - Camera movement. - Lens. - Camera body or
+setup. - Framing. - Estimated duration. - Equipment. - Lighting notes. -
+Audio notes. - Storyboard reference. - Priority. - Status. - Department
+notes.
+
+Required functionality: - Create, edit, duplicate and reorder shots. -
+Filter and sort. - Group by scene, sequence or shooting day. - Switch
+between table and visual views. - Link shots to storyboard frames. -
+Generate a sketch reference from a spoken or typed shot description
+when AI is configured. - Export shot lists. - Track completion status.
+
+Keep the default interface as a clean, readable table.
+
+### 5.9 Moodboards and lookbooks
+
+Provide a visual workspace for: - Reference images. - Color palettes. -
+Text notes. - Visual themes. - Locations. - Costume references. -
+Production design references. - Lighting references. - Camera
+references.
+
+Support image upload, placement, resizing, ordering, annotations and
+grouping. Allow moodboards to be shared with selected project members.
+
+### 5.10 Floor plans and camera blocking
+
+Build a simple diagram editor for planning scenes.
+
+Support: - Room or location layouts. - Walls, doors and windows. -
+Furniture and props. - Character positions. - Camera positions and
+directions. - Lighting positions. - Movement paths. - Labels and
+annotations. - Grid, zoom and pan. - Undo and redo. - Save and export.
+
+Allow users to link floor plans to scenes and shot lists.
+
+The interface should be approachable to users who are not professional
+CAD designers.
+
+### 5.11 Stripboard
+
+Build a production stripboard for scheduling scenes.
+
+Each strip should represent a scene and show relevant information: -
+Scene number. - Scene heading. - Day/night. - Interior/exterior. -
+Location. - Cast. - Estimated duration. - Page count. - Special
+requirements.
+
+Required functionality: - Drag and drop scene strips. - Create shooting
+days. - Reorder scenes. - Group by location or shooting day. - Add meal
+breaks and company moves. - Add schedule notes. - Calculate estimated
+day duration. - Display cast requirements. - Save schedule versions. -
+Prevent invalid or unauthorized changes. - Export stripboards.
+
+Keep the stripboard visually clear and easy to operate.
+
+### 5.12 Shooting schedule and calendar
+
+Support: - Shooting days. - Prep days. - Rehearsals. - Tech scouts. -
+Production meetings. - Company moves. - Holidays and unavailable
+dates. - Department events.
+
+Provide calendar and schedule views. Link schedule entries to stripboard
+scenes, locations and cast.
+
+Show scheduling conflicts and availability warnings. Do not silently
+change the schedule to resolve conflicts.
+
+### 5.13 Call sheets
+
+Generate call sheets from the shooting schedule.
+
+Support: - Production title and date. - Shooting day number. - General
+crew call. - Individual cast calls. - Scene schedule. - Locations and
+addresses. - Parking and transport details. - Weather information when
+an appropriate provider is configured. - Sunrise and sunset when
+available. - Meal and break information. - Safety and emergency
+contacts. - Production notes. - Department notes. - Attachments and
+special instructions.
+
+Required functionality: - Editable call sheet. - Live printable
+preview. - PDF export. - Version history. - Distribution to selected
+crew members. - Delivery status where supported. - Acknowledgement or
+confirmation workflow. - Access control for sensitive contact
+information.
+
+Call sheets must be readable on mobile devices.
+
+### 5.14 Cast and crew
+
+Build a project directory with: - Name. - Contact information. -
+Department. - Role. - Emergency contact where permission allows. -
+Availability. - Notes. - Attached documents. - Assigned scenes. -
+Assigned shooting days.
+
+Support: - Cast and crew categories. - Department grouping. - Search and
+filters. - Invitations. - Project assignments. - Availability
+management. - Contact export subject to permissions.
+
+Protect personal information through role-based access.
+
+### 5.15 Locations
+
+Support: - Location name. - Address. - Location type. - Contact
+person. - Photos. - Access instructions. - Parking. - Permits. -
+Restrictions. - Scout notes. - Linked scenes. - Linked shooting days. -
+Documents.
+
+Allow users to connect locations to scenes and schedules. Provide map
+integration only when configured; the core application must remain
+usable without a map provider.
+
+### 5.16 Tasks and production workflow
+
+Provide task management for projects and departments.
+
+Support: - Task title and description. - Assignee. - Department. - Due
+date. - Priority. - Status. - Attachments. - Comments. - Dependencies
+where appropriate. - Activity history.
+
+Provide list and board views. Keep the task experience straightforward.
+
+### 5.17 Documents and media library
+
+Create a centralized project media library.
+
+Support: - Images. - PDFs. - Video files. - Audio files. - Production
+documents. - Reference material. - Other allowed file types.
+
+Required functionality: - Upload and download. - Folder organization. -
+Search and filters. - File previews where supported. - Metadata. -
+Tags. - Project and module associations. - Access permissions. - File
+replacement and version tracking where appropriate. - Safe deletion and
+recovery strategy.
+
+Store file binaries in Cloudflare R2. Store metadata, ownership,
+permissions, associations and object keys in PostgreSQL.
+
+Never expose private R2 credentials or unrestricted bucket access to the
+browser.
+
+### 5.18 Budget and expenses
+
+Support: - Budget categories. - Planned amounts. - Actual expenses. -
+Vendors. - Expense dates. - Notes. - Receipts and attachments. -
+Department-level views. - Budget-versus-actual summaries.
+
+Use clear financial tables and simple summaries. Do not claim to provide
+accounting or tax compliance unless specifically implemented.
+
+### 5.19 On-set production workspace
+
+Provide a mobile-friendly production view for active shooting days.
+
+Support: - Today's schedule. - Scene progress. - Shot completion. -
+Delays. - Production notes. - Incidents and issue logs. - Updated call
+sheet. - Crew information. - Location information. - Relevant documents.
+
+Make important information easy to access quickly on a phone.
+
+### 5.20 Post-production
+
+Provide tracking for: - Editing. - VFX. - Sound. - Music. - Color
+grading. - Subtitles. - Deliverables. - Review and approval.
+
+Support: - Task status. - Assigned department or person. - File
+attachments. - Review comments. - Timecode-based feedback where
+supported. - Version history. - Approval status.
+
+Do not attempt to build a full nonlinear video editor in the initial
+product. Focus on production tracking and review workflows.
+
+### 5.21 AI assistance --- optional, modular
+
+AI should assist users rather than control their production workflow.
+
+Keep AI integrations modular and optional. The core product must work
+without a speech, language or image provider configured. When a
+provider is missing, hide generation actions and keep every non-AI
+workflow fully usable.
+
+AI output must be reviewable and editable. Never silently modify a
+screenplay, schedule, breakdown, call sheet or storyboard based on AI
+output.
+
+#### Voice-to-sketch for writers and directors
+
+This is the primary AI capability for creative planning.
+
+A writer or director should be able to speak a scene or shot
+description and receive a sketchy storyboard image for that scene.
+
+Example: the director opens Scene 12, holds the microphone and says
+"Night exterior alley, wet pavement, two figures under a single
+streetlamp, wide shot, camera slowly pushing in, rain in the
+backlight." The product transcribes the line, shows it for edit, then
+generates a pencil-style storyboard panel. The director accepts it
+onto the scene, redraws on the canvas, or speaks a refinement.
+
+Design intent: - Capture intent at speaking speed. - Produce a
+planning sketch, not a finished picture. - Stay attached to a real
+scene, shot or storyboard frame. - Leave the human in control of
+accepting, editing and discarding.
+
+Speech capture: - Browser microphone with explicit permission. -
+Push-to-talk and tap-to-toggle recording. - Clear recording,
+processing and error states. - Store the audio take in Cloudflare R2
+when the user keeps the generation, subject to project permissions. -
+Transcribe with a pluggable speech-to-text provider. - Always show
+the transcript and allow correction. - Typed description is a
+first-class equal path, not a degraded afterthought. - Support
+common production language: shot size, lens feel, camera move,
+blocking, time of day, weather, mood.
+
+Image generation: - Constrain the default look to storyboard
+sketching: graphite, pencil, ink line, rough value thumbnail or
+simple blocking. - Include a style instruction so results stay
+sketchy even if the underlying model can produce photoreal images. -
+Use scene context from the screenplay and breakdown when present:
+slugline, INT/EXT, day/night, characters, location, props and
+existing visual notes. - Allow optional reference stills from the
+scene, moodboard or uploaded sketch. - Generate one candidate by
+default; allow additional takes. - Do not invent cast likenesses of
+real people unless the user supplies an approved reference and
+explicitly asks to match it.
+
+Review and persistence: - Show the transcript, prompt summary, style
+and resulting sketch together. - Accept writes a storyboard frame
+image and links it to the scene and optional shot. - Reject leaves
+the scene unchanged. - Refine starts from the current transcript and
+sketch. - Accepted assets live in R2; metadata, prompt, transcript
+and links live in PostgreSQL. - Record the source as voice, text or
+mixed so teams can audit how a frame was created.
+
+Safety and product rules: - Treat this as an assist, never as
+auto-storyboard-the-whole-script. - Do not batch-generate an entire
+screenplay into images unless a user explicitly runs a later, gated
+action with progress and per-frame review. - Rate-limit generation
+endpoints. - Do not send other projects' media, secrets or full
+screenplays to a provider when only a scene excerpt is required. -
+Show when a provider is unavailable. - Keep drawing tools working if
+generation fails.
+
+#### Other optional AI capabilities
+
+Additional assistive capabilities, each independently optional: -
+Screenplay summaries. - Character and scene analysis. - Suggested
+breakdown elements. - Shot suggestions from a scene. - Production
+document search. - Schedule conflict explanations. - Call sheet
+drafting.
+
+Each of these must present a review step before any production record
+is created or changed.
+
+------------------------------------------------------------------------
+
+## 6. Production-level software architecture
+
+Build the application with clear separation of concerns. Avoid placing
+the entire product's business logic in React components or a handful of
+oversized route files.
+
+Use a modular monolith architecture initially. It is easier to develop,
+test and deploy than premature microservices, while still allowing
+modules to be separated later if scale genuinely requires it.
+
+### Recommended project structure
+
+Use a structure similar to:
+
+``` text
+film-production-platform/
+├── public/
+│   ├── icons/          # product SVG icon set
+│   ├── images/
+│   └── fonts/
+│
+├── src/
+│   ├── app/
+│   │   ├── (marketing)/
+│   │   ├── (auth)/
+│   │   ├── (app)/
+│   │   │   ├── home/
+│   │   │   ├── projects/
+│   │   │   ├── tasks/
+│   │   │   ├── calendar/
+│   │   │   ├── contacts/
+│   │   │   ├── media/
+│   │   │   └── settings/
+│   │   ├── api/
+│   │   ├── layout.tsx
+│   │   ├── error.tsx
+│   │   ├── not-found.tsx
+│   │   └── globals.css
+│   │
+│   ├── components/
+│   │   ├── ui/
+│   │   ├── icons/      # themed production icons
+│   │   ├── layout/
+│   │   ├── navigation/
+│   │   ├── forms/
+│   │   ├── tables/
+│   │   ├── dialogs/
+│   │   └── feedback/
+│   │
+│   ├── modules/
+│   │   ├── auth/
+│   │   ├── organizations/
+│   │   ├── projects/
+│   │   ├── screenplay/
+│   │   ├── breakdown/
+│   │   ├── storyboards/
+│   │   ├── shot-lists/
+│   │   ├── moodboards/
+│   │   ├── floor-plans/
+│   │   ├── stripboard/
+│   │   ├── scheduling/
+│   │   ├── call-sheets/
+│   │   ├── cast-crew/
+│   │   ├── locations/
+│   │   ├── tasks/
+│   │   ├── documents/
+│   │   ├── media/
+│   │   ├── budgets/
+│   │   ├── production/
+│   │   ├── post-production/
+│   │   └── ai-assist/
+│   │
+│   ├── server/
+│   │   ├── database/
+│   │   │   ├── connection.ts
+│   │   │   ├── models/
+│   │   │   ├── migrations/
+│   │   │   └── seeders/
+│   │   ├── auth/
+│   │   ├── permissions/
+│   │   ├── storage/
+│   │   │   └── r2/
+│   │   ├── ai/
+│   │   │   ├── speech.ts
+│   │   │   └── sketch-image.ts
+│   │   ├── services/
+│   │   ├── repositories/
+│   │   ├── validators/
+│   │   ├── jobs/
+│   │   ├── events/
+│   │   └── observability/
+│   │
+│   ├── lib/
+│   │   ├── utils/
+│   │   ├── constants/
+│   │   ├── formatters/
+│   │   └── shared/
+│   │
+│   ├── hooks/
+│   ├── types/
+│   └── config/
+│
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   └── e2e/
+│
+├── docs/
+│   ├── architecture.md
+│   ├── database-schema.md
+│   ├── permissions.md
+│   ├── storage.md
+│   ├── api-conventions.md
+│   └── development-roadmap.md
+│
+├── .env.example
+├── package.json
+├── tsconfig.json
+└── README.md
+```
+
+This is a recommended logical structure, not a requirement to create
+empty folders. Create files as real functionality is implemented. Keep
+module boundaries clear.
+
+### Module boundaries
+
+Each major module should own its: - UI components. - Types. - Validation
+schemas. - Business rules. - Service functions. - Repository/data
+access. - Tests.
+
+Modules may use other modules through clearly defined service
+interfaces. Avoid circular dependencies.
+
+### Frontend architecture
+
+-   Use Next.js App Router.
+-   Use TypeScript throughout.
+-   Prefer Server Components for data-driven pages that do not need
+    browser interaction.
+-   Use Client Components only for interactive interfaces such as
+    editors, canvases, drag-and-drop and local stateful controls.
+-   Keep business logic out of presentation components.
+-   Reuse shared UI components.
+-   Use the shared production icon set for navigation, empty states
+    and module actions.
+-   Build accessible forms and controls.
+-   Use a consistent design token system.
+-   Handle loading, error, empty and success states.
+-   Avoid giant page components. Split complex screens into maintainable
+    components.
+-   Keep state local when possible. Use shared state only when multiple
+    components genuinely need it.
+-   Avoid duplicating server data in multiple client stores.
+
+### Backend and application-server architecture
+
+Use Next.js server-side functionality as the backend layer.
+
+Organize server code into: - Route Handlers for HTTP endpoints and
+integrations. - Server Actions for appropriate application mutations. -
+Services for business logic. - Repositories for database operations. -
+Validators for input validation. - Authorization policies for access
+control. - Storage adapters for Cloudflare R2. - Optional adapters
+for speech-to-text and sketch image generation. - Domain events and
+job abstractions for operations that should not block a request.
+
+Speech and image providers must sit behind a narrow interface so they
+can be swapped or disabled without changing storyboard UI. Do not
+call a provider from a React component. Generation must run as a
+server-side job with authentication, permission checks, rate limits
+and stored transcripts.
+
+Do not place database queries, authorization rules or business logic
+directly in page components.
+
+Every server operation must: 1. Authenticate the user. 2. Validate the
+input. 3. Check organization and project membership. 4. Check the
+required permission. 5. Execute business logic. 6. Persist changes
+transactionally where needed. 7. Return a consistent response. 8. Log
+unexpected failures without exposing secrets.
+
+### API conventions
+
+-   Use predictable resource-oriented routes.
+-   Validate all external input.
+-   Return consistent success and error structures.
+-   Use correct HTTP status codes.
+-   Apply pagination to potentially large collections.
+-   Support filtering and sorting deliberately.
+-   Avoid exposing internal database errors.
+-   Document important endpoints.
+-   Enforce authorization at the server boundary.
+-   Never trust organization IDs, project IDs or user IDs supplied by
+    the browser without checking access.
+
+### Database architecture
+
+Use PostgreSQL as the primary relational database.
+
+Design a normalized schema with clear foreign keys, indexes, unique
+constraints and appropriate deletion behavior.
+
+At minimum, plan entities for: - Users. - Sessions. - Organizations. -
+Organization memberships. - Invitations. - Roles and permissions. -
+Projects. - Project memberships. - Departments. - Project activity. -
+Screenplays. - Screenplay versions. - Scenes. - Characters. - Breakdown
+items. - Storyboards. - Storyboard sequences. - Storyboard frames. -
+Drawing data or stored drawing assets. - Voice-to-sketch takes. -
+Speech transcripts. - Generated sketch candidates. - Shot lists. -
+Shots. -
+Moodboards. - Moodboard items. - Floor plans. - Floor plan elements. -
+Stripboards. - Shooting days. - Schedule entries. - Call sheets. - Call
+sheet recipients. - Cast and crew. - Locations. - Tasks. - Comments. -
+Documents. - Media assets. - File versions. - Budget categories. -
+Expenses. - Post-production tasks. - Notifications. - Audit events.
+
+Use UUIDs or another consistent identifier strategy. Define timestamps
+consistently, including created_at and updated_at where appropriate.
+
+Use database transactions for multi-step operations such as moving
+scenes between shooting days or publishing a call sheet.
+
+Add indexes for common lookups, filters and foreign-key relationships.
+Avoid loading entire project histories or media libraries without
+pagination.
+
+Create and maintain database migrations. Do not rely on manually
+changing production database schemas.
+
+### Multi-tenancy and authorization
+
+Treat organization and project boundaries as fundamental security
+boundaries.
+
+-   Every organization-owned record must be associated with an
+    organization.
+-   Project data must be scoped to the correct organization and project.
+-   Validate access in server-side services and repositories.
+-   Prevent insecure direct object references.
+-   Restrict sensitive cast and crew contact data.
+-   Restrict financial information to authorized roles.
+-   Keep an audit trail for important actions.
+-   Test that users cannot access another organization's records by
+    changing IDs in requests.
+
+### Cloudflare R2 storage architecture
+
+Use Cloudflare R2 for all uploaded binary assets.
+
+Implement a storage service abstraction with operations such as: -
+Create upload authorization. - Complete or confirm upload. - Retrieve a
+temporary download URL. - Delete an object. - Replace an object. - Check
+object metadata where supported.
+
+Recommended upload flow: 1. Browser requests an upload authorization
+from the application server. 2. Server authenticates the user and checks
+project permissions. 3. Server validates file type, size and
+destination. 4. Server creates a short-lived signed upload URL or
+controlled upload authorization. 5. Browser uploads directly to R2. 6.
+Browser confirms completion with the application server. 7. Server
+verifies and records the asset metadata in PostgreSQL.
+
+Store in PostgreSQL: - File ID. - Organization ID. - Project ID where
+applicable. - Original filename. - Object key. - MIME type. - File
+size. - Uploaded by. - Related module/entity. - Visibility and
+permissions. - Created and updated timestamps. - Version information
+where applicable.
+
+Voice-to-sketch assets follow the same storage rules. Store audio
+takes, generated sketch images and any derived thumbnails in R2.
+Store transcript text, prompt summary, style preset, provider name,
+job status and links to scene, shot and storyboard frame in
+PostgreSQL. Do not keep raw provider secrets in those records.
+
+Security requirements: - Never expose R2 secret keys in client-side
+code. - Use short-lived signed URLs. - Validate file types and sizes
+server-side. - Generate safe object keys; do not trust user-supplied
+paths. - Enforce project permissions before upload and download. - Do
+not make private project files publicly accessible by default. - Handle
+failed, abandoned and incomplete uploads. - Provide a cleanup strategy
+for orphaned objects. - Avoid storing binary file contents in
+PostgreSQL.
+
+### Background work
+
+Do not introduce Redis or a separate queue platform as a mandatory
+dependency.
+
+Create a small job abstraction for work such as PDF generation, large
+exports, media processing, speech transcription, sketch generation
+and notifications. Start with a PostgreSQL-backed job table or
+another simple reliable approach compatible with the chosen
+infrastructure.
+
+Jobs must support: - Pending, running, completed and failed states. -
+Retry policy. - Error details safe for internal diagnostics. -
+Idempotency where needed. - Execution status visible to the user when
+relevant.
+
+Do not pretend a background task is asynchronous if it is running in a
+request and may time out.
+
+### Real-time collaboration
+
+Design collaboration so it can be introduced without rewriting the
+application.
+
+Prioritize safe autosave and conflict handling first. For simultaneous
+screenplay editing or live canvas collaboration, use an appropriate
+collaboration protocol/library and a compatible persistence strategy.
+
+Requirements: - Never silently overwrite another user's changes. - Show
+who is editing where appropriate. - Handle reconnects. - Persist
+revisions. - Recover from interrupted sessions. - Keep permissions
+enforced for collaboration sessions.
+
+Do not add Redis solely to claim real-time support. Document any
+additional infrastructure only if a chosen collaboration implementation
+truly requires it.
+
+------------------------------------------------------------------------
+
+## 7. Data relationships and workflow integration
+
+The product must behave as one connected production system.
+
+Examples: - A screenplay contains scenes. - A scene can have breakdown
+items. - A scene can have storyboard frames. - A scene can have a
+voice-to-sketch take, transcript and generated sketch candidates. -
+A storyboard frame can originate from a hand drawing, an upload or
+an accepted sketch generation. - A scene can have shots. -
+A scene can be assigned to a shooting day. - A shooting day has schedule
+entries and a call sheet. - A scene references cast, locations and
+production requirements. - A call sheet is generated from schedule and
+project information. - A task can be linked to a scene, department,
+location or document. - A media asset can be linked to multiple relevant
+project entities through explicit associations. - A post-production task
+can reference an asset or deliverable.
+
+Avoid duplicated independent copies of the same data. Use shared
+relational records and clear associations.
+
+When source data changes, identify dependent data that may need review.
+For example, when a shooting schedule changes after a call sheet is
+prepared, flag the call sheet as potentially outdated rather than
+silently rewriting a distributed document.
+
+------------------------------------------------------------------------
+
+## 8. Reliability, security and quality requirements
+
+### Security
+
+-   Secure authentication and session handling.
+-   Server-side authorization on every protected operation.
+-   Input validation and output encoding.
+-   CSRF protection where applicable.
+-   Rate limiting for sensitive endpoints.
+-   Secure cookie settings.
+-   Safe file upload validation.
+-   No secrets in client bundles.
+-   No sensitive information in logs.
+-   Safe error messages.
+-   Audit important administrative and production actions.
+
+### Reliability
+
+-   Use database transactions for related mutations.
+-   Handle duplicate submissions safely.
+-   Design idempotent operations where appropriate.
+-   Provide recovery for failed uploads and exports.
+-   Avoid silent data loss.
+-   Use safe deletion and retention rules.
+-   Handle concurrent updates deliberately.
+
+### Performance
+
+-   Paginate large datasets.
+-   Add appropriate database indexes.
+-   Avoid N+1 database queries.
+-   Load heavy editors only when needed.
+-   Lazy-load large media previews.
+-   Optimize image thumbnails and previews.
+-   Avoid unnecessary client-side JavaScript.
+-   Keep project navigation responsive.
+-   Do not load every project module's data on the project overview
+    page.
+
+### Accessibility
+
+-   Keyboard-accessible navigation and controls.
+-   Visible focus states.
+-   Semantic HTML.
+-   Accessible labels.
+-   Sufficient contrast.
+-   Dialog focus management.
+-   Screen-reader-friendly form errors.
+
+### Testing
+
+Implement: - Unit tests for business rules and utility functions. -
+Integration tests for services and database operations. - Authorization
+tests for organization and project boundaries. - API tests for important
+Route Handlers. - End-to-end tests for critical workflows.
+
+Critical end-to-end workflows include: 1. Create an organization. 2.
+Invite a team member. 3. Create a project. 4. Add a screenplay. 5.
+Create and edit scenes. 6. Break down a scene. 7. Create storyboard
+frames. 8. Dictate a scene description and accept a sketch-style
+image onto that scene. 9. Create a shot list. 10. Schedule a scene.
+11. Generate a call sheet. 12. Upload and retrieve a project asset.
+13. Verify a user without permission cannot access protected data.
+
+------------------------------------------------------------------------
+
+## 9. Development process and implementation phases
+
+Do not attempt to build every module in one unstructured pass.
+
+Work incrementally. Each phase must produce working, tested
+functionality.
+
+### Phase 0 --- Repository and architecture inspection
+
+Before changing code: - Inspect the existing repository. - Identify the
+current framework, dependencies and conventions. - Identify existing
+working functionality. - Preserve useful code. - Identify architectural
+problems. - Propose the implementation plan. - Do not overwrite working
+functionality without a reason.
+
+Create: - `README.md` - `docs/architecture.md` -
+`docs/database-schema.md` - `docs/permissions.md` - `docs/storage.md` -
+`docs/development-roadmap.md` - `DEVELOPMENT_STATUS.md`
+
+### Phase 1 --- Foundation
+
+Implement: - Next.js application structure. - TypeScript
+configuration. - Design tokens and shared UI. - Themed production
+icon set and icon components. - Global navigation using labeled
+thematic icons. - Authentication. - Organizations and memberships. -
+Roles and permissions. - PostgreSQL connection and migrations. -
+Cloudflare R2 storage adapter. - Project creation and management.
+
+### Phase 2 --- Project workspace and screenplay
+
+Implement: - Project overview. - Project navigation. - Development
+documents. - Screenplay editor. - Scene management. - Character
+management. - Autosave. - Revision history. - Import/export foundations.
+
+### Phase 3 --- Script breakdown
+
+Implement: - Scene breakdown. - Production element categories. -
+Department assignments. - Notes and reports. - Links between scenes and
+breakdown records. - Script revision impact handling.
+
+### Phase 4 --- Creative planning
+
+Implement: - Storyboard sequences and frames. - Drawing canvas. -
+Sketch tools. - Undo/redo. - Image references. - Voice and text
+scene description capture. - Sketch-style image generation for
+scenes and frames, with transcript review and accept/reject. -
+Moodboards. - Floor plans and camera blocking.
+
+Voice-to-sketch may ship behind a provider configuration flag, but
+the capture UI, transcript review, job status and storage model
+should be in place with this phase. If no provider is configured,
+show a clear unavailable state and keep manual sketching working.
+
+### Phase 5 --- Shot planning
+
+Implement: - Shot lists. - Shot metadata. - Scene and storyboard
+connections. - Table and visual views. - Voice or text sketch
+generation from a shot description. - Export.
+
+### Phase 6 --- Scheduling
+
+Implement: - Stripboard. - Shooting days. - Drag-and-drop scheduling. -
+Schedule calendar. - Cast availability. - Conflict warnings. - Schedule
+versions.
+
+### Phase 7 --- Production management
+
+Implement: - Cast and crew. - Departments. - Locations. - Tasks. -
+Documents. - Media library. - Permissions and sharing.
+
+### Phase 8 --- Call sheets and on-set tools
+
+Implement: - Call sheet editor. - Schedule-based generation. - PDF
+export. - Distribution and acknowledgements. - Mobile-friendly on-set
+workspace.
+
+### Phase 9 --- Budget and post-production
+
+Implement: - Budget and expenses. - Post-production task tracking. -
+Reviews and approvals. - Timecode feedback where supported. -
+Deliverables.
+
+### Phase 10 --- Advanced capabilities and hardening
+
+Implement as justified: - Real-time collaboration. - Additional AI
+assistance beyond voice-to-sketch (summaries, breakdown suggestions,
+call sheet drafting). - Voice-to-sketch refinements: reference
+images, style presets, batch review. - Advanced reporting. -
+Notifications. - Subscription and billing integration if required. -
+Performance optimization. - Security review. - Backup and recovery
+procedures. - Production deployment documentation.
+
+------------------------------------------------------------------------
+
+## 10. Engineering rules for the coding agent
+
+Follow these rules throughout implementation:
+
+1.  Build real functionality, not static mockups.
+2.  Do not use hardcoded sample data as a substitute for database
+    integration.
+3.  Seed demo data only through explicit development seeders.
+4.  Every visible action must work or be clearly marked as not yet
+    available.
+5.  Do not leave dead buttons or fake interactions.
+6.  Persist user changes in PostgreSQL.
+7.  Store binary assets in Cloudflare R2.
+8.  Enforce authorization on the server.
+9.  Validate all inputs.
+10. Use database migrations.
+11. Keep business logic out of UI components.
+12. Keep modules maintainable and clearly separated.
+13. Reuse shared UI patterns without forcing identical layouts on
+    different tools. Use the themed production icon set; do not
+    drop in generic dashboard icons.
+14. Do not introduce additional infrastructure without explaining the
+    need.
+15. Do not replace the required stack with another stack.
+16. Do not use Prisma.
+17. Do not introduce Redis as a required dependency.
+18. Do not claim a feature is complete until it works and has been
+    tested.
+19. Update `DEVELOPMENT_STATUS.md` after each meaningful implementation
+    phase.
+20. Document important architectural decisions.
+
+### Definition of done for every module
+
+A module is complete only when: - Its main workflows work. - Data
+persists correctly. - Loading, empty, error and success states exist. -
+Permissions are enforced. - Validation is implemented. - Important edge
+cases are handled. - The UI follows the shared design system and
+themed icon set. - Tests cover important behavior. - Documentation is
+updated.
+
+### Final product quality bar
+
+The finished application should: - Feel as simple and approachable as
+StudioBinder. - Support professional film production workflows. - Have a
+coherent, production-level frontend and backend architecture. - Keep all
+production data connected. - Be secure for multiple organizations and
+teams. - Use Next.js, PostgreSQL and Cloudflare R2 as the core stack. -
+Be maintainable and extensible. - Work reliably rather than merely
+looking complete.
+
+Build this as a serious production product. Prioritize a small number of
+fully working, polished workflows over a large number of superficial
+modules.
