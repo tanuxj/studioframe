@@ -49,6 +49,16 @@ export function describeAudit(e: Pick<AuditView, "action" | "metadata">): string
       return `restored the project "${str(m.title)}"`;
     case "project.deleted":
       return `deleted the project "${str(m.title)}"`;
+    case "script.created":
+      return `added the script "${str(m.title)}"`;
+    case "script.restored":
+      return `restored an earlier version of "${str(m.title)}"`;
+    case "script.locked":
+      return `locked the script "${str(m.title)}"`;
+    case "script.unlocked":
+      return `unlocked the script "${str(m.title)}"`;
+    case "script.deleted":
+      return `deleted the script "${str(m.title)}"`;
     case "media.uploaded":
       return `uploaded ${str(m.fileName) || "a file"}`;
     case "media.deleted":

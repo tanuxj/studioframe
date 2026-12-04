@@ -63,7 +63,7 @@ const NO_AUTHORIZE = new Set([
 ]);
 
 describe("services", () => {
-  const services = ["modules/projects/service.ts", "modules/media/service.ts", "modules/organizations/service.ts"];
+  const services = ["modules/projects/service.ts", "modules/media/service.ts", "modules/organizations/service.ts", "modules/scripts/service.ts"];
 
   it.each(services)("%s: every exported async function that takes a user id authorizes", (file) => {
     const src = read(file);
@@ -77,9 +77,9 @@ describe("services", () => {
   });
 
   it("project and media queries are always scoped by organizationId", () => {
-    for (const file of ["modules/projects/service.ts", "modules/media/service.ts"]) {
+    for (const file of ["modules/projects/service.ts", "modules/media/service.ts", "modules/scripts/service.ts"]) {
       const src = read(file);
-      for (const m of src.matchAll(/(Project|MediaAsset|UploadIntent)\.(findOne|findAll|count)\(\{ where: \{([^}]*)\}/g)) {
+      for (const m of src.matchAll(/(Project|MediaAsset|UploadIntent|Script|ScriptRevision)\.(findOne|findAll|count)\(\{ where: \{([^}]*)\}/g)) {
         if (m[3].includes("Op.lt]: cutoff")) continue; // sweepExpiredIntents: a system job over all tenants, never user-triggered
         expect(m[3], `${file}: ${m[0]}`).toMatch(/organizationId/);
       }
