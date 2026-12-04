@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AppError } from "@/server/errors";
 import { clearSessionCookie, readSessionCookie, requestMeta, setSessionCookie } from "@/server/auth/session-cookie";
 import { requireUser } from "@/server/auth/current-user";
+import { safeNext } from "@/server/auth/redirect";
 import * as auth from "./service";
 
 export type FormState = { error?: string; fields?: Record<string, string>; notice?: string; values?: Record<string, string> } | undefined;
@@ -25,7 +26,7 @@ export async function signUpAction(_prev: FormState, form: FormData): Promise<Fo
   } catch (e) {
     return toState(e, values);
   }
-  redirect("/home");
+  redirect(safeNext(text(form, "next")));
 }
 
 export async function signInAction(_prev: FormState, form: FormData): Promise<FormState> {
@@ -36,7 +37,7 @@ export async function signInAction(_prev: FormState, form: FormData): Promise<Fo
   } catch (e) {
     return toState(e, values);
   }
-  redirect("/home");
+  redirect(safeNext(text(form, "next")));
 }
 
 export async function signOutAction(): Promise<void> {

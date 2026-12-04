@@ -21,10 +21,11 @@ function useAuthForm(action: Action) {
   return useActionState(action, undefined as FormState);
 }
 
-export function SignUpForm() {
+export function SignUpForm({ next }: { next?: string }) {
   const [state, formAction, pending] = useAuthForm(signUpAction);
   return (
     <form action={formAction} className={styles.form} noValidate>
+      {next && <input type="hidden" name="next" value={next} />}
       <FormMessage state={state} />
       <Field label="Your name" error={state?.fields?.name}>
         <Input name="name" autoComplete="name" defaultValue={state?.values?.name} required />
@@ -39,16 +40,17 @@ export function SignUpForm() {
         Create account
       </Button>
       <p className={styles.alt}>
-        Already have an account? <Link href="/sign-in">Sign in</Link>
+        Already have an account? <Link href={next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in"}>Sign in</Link>
       </p>
     </form>
   );
 }
 
-export function SignInForm({ resetDone = false }: { resetDone?: boolean }) {
+export function SignInForm({ resetDone = false, next }: { resetDone?: boolean; next?: string }) {
   const [state, formAction, pending] = useAuthForm(signInAction);
   return (
     <form action={formAction} className={styles.form} noValidate>
+      {next && <input type="hidden" name="next" value={next} />}
       {resetDone && !state && <Banner tone="success">Password updated. Sign in with your new password.</Banner>}
       <FormMessage state={state} />
       <Field label="Email" error={state?.fields?.email}>
@@ -64,7 +66,7 @@ export function SignInForm({ resetDone = false }: { resetDone?: boolean }) {
         <Link href="/forgot-password">Forgot your password?</Link>
       </p>
       <p className={styles.alt}>
-        New here? <Link href="/sign-up">Create an account</Link>
+        New here? <Link href={next ? `/sign-up?next=${encodeURIComponent(next)}` : "/sign-up"}>Create an account</Link>
       </p>
     </form>
   );

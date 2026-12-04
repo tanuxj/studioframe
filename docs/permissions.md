@@ -7,7 +7,7 @@ Server-side only. Hiding a button is cosmetic, not authorization.
 - A user has a **membership** in each organization with an **organization role**.
 - Within a project, a user may have a **project membership** with a **project role** and optional **department** scope.
 - Effective permission = organization role grants (Owner/Administrator: everything in the org) UNION project role grants, narrowed by department where the resource is department-scoped.
-- Permissions are strings `resource:action` (e.g. `project:create`, `script:edit`, `budget:view`, `contacts:view_sensitive`). Roles map to permission sets; defaults live in code at `src/server/permissions/defaults.ts` and are mirrored in `role_permissions`.
+- Permissions are strings `resource:action` (e.g. `project:create`, `script:edit`, `budget:view`, `contacts:view_sensitive`). Roles map to permission sets; defaults live in code at `src/server/permissions/defaults.ts` with the role key also guarded by a DB CHECK constraint (no `role_permissions` table yet; project-level roles arrive with projects).
 
 ## Roles (from the spec)
 
@@ -18,7 +18,7 @@ Sensitive scopes get their own permissions rather than being implied: cast/crew 
 ## Policy API
 
 ```ts
-await authorize(ctx, 'script:edit', { organizationId, projectId }); // throws Forbidden or NotFound
+const membership = await authorize(userId, 'members:invite', organizationId); // throws not_found (non-member / bad id) or forbidden
 ```
 
 `ctx` is built once per request from the session. Services call `authorize` before touching data; repositories take scoped IDs and never trust the caller.
@@ -30,3 +30,7 @@ Important actions (membership/role changes, project archive/delete, call sheet p
 ## Tests
 
 Each role has a table-driven test of allowed and denied actions. Cross-tenant ID substitution tests are mandatory (see database-schema.md).
+
+## Implemented (Phase 1 step 6)
+
+Permissions: org:view/update/delete, members:view/invite/update_role/remove, audit:view, project:create/view/update/archive/delete, script:view/edit, schedule:edit, budget:view/edit, contacts:view_sensitive, callsheet:publish, files:upload/delete. Owner has all; Administrator all except org:delete; Client Viewer only org:view, project:view, script:view. The organization id always comes from the server-side active selection, never a form field. Last owner cannot be demoted, removed or leave.

@@ -14,7 +14,7 @@ export const globalNav: NavItem[] = [
   { key: "contacts", label: "Contacts", icon: "contacts", href: "/contacts", available: false },
   { key: "media", label: "Media Library", icon: "mediaStrip", href: "/media", available: false },
   { key: "notifications", label: "Notifications", icon: "megaphone", href: "/notifications", available: false },
-  { key: "settings", label: "Settings", icon: "settings", href: "/settings", available: false },
+  { key: "settings", label: "Settings", icon: "settings", href: "/settings", available: true },
 ];
 
 export type ProjectTool = { key: string; label: string; icon: IconName; path: string; available: boolean };

@@ -83,3 +83,15 @@ Failed sign-ins, for throttling (5 per email or 30 per IP in 15 minutes). Cleare
 | email | citext | indexed with created_at |
 | ip | text null | indexed with created_at |
 | created_at | timestamptz | |
+
+### organizations (0004)
+id uuid pk, name, slug, created_by, timestamps.
+
+### organization_memberships (0004)
+id, organization_id, user_id, role (CHECK against the role list), joined_at. Unique (organization_id, user_id); index on user_id.
+
+### invitations (0004)
+id, organization_id, email, role (CHECK, never `owner`), token_hash (SHA-256), invited_by, expires_at (7 days), accepted_at, revoked_at. Partial unique index on (organization_id, email) while open, so a new invite replaces the old one.
+
+### audit_events (0004)
+id, organization_id, actor_id, action, target_type, target_id, metadata jsonb, created_at. Written in the same transaction as the change.

@@ -2,16 +2,17 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Banner } from "@/components/feedback/banner";
 import { Button } from "@/components/ui/button";
-import { requireUser } from "@/server/auth/current-user";
+import { requireActiveOrganization } from "@/server/auth/active-org";
 import { resendVerificationAction } from "@/modules/auth/actions";
 
 export const metadata = { title: "Home · StudioFrame" };
 
 async function HomeContent() {
-  const user = await requireUser();
+  // Signed in but no organization yet: send them to create one.
+  const { user, org } = await requireActiveOrganization();
   return (
     <>
-      <PageHeader title={`Welcome, ${user.name.split(" ")[0]}`} description="Your productions and what needs attention." />
+      <PageHeader title={`Welcome, ${user.name.split(" ")[0]}`} description={`${org.name}: your productions and what needs attention.`} />
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
         {!user.emailVerified && (
           <Banner
