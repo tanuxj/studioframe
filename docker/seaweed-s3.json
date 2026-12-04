@@ -1,0 +1,11 @@
+{
+  "identities": [
+    {
+      "name": "studioframe",
+      "credentials": [
+        { "accessKey": "studioframe", "secretKey": "studioframe-dev-secret" }
+      ],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

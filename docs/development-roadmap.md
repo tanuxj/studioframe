@@ -31,3 +31,8 @@ Each phase ends with working, tested functionality and an update to `DEVELOPMENT
 ## Dependency log
 
 Filled as libraries are added: name, why, alternatives considered.
+
+| Package | Why |
+|---|---|
+| next, react | required stack |
+| vitest | unit and integration tests; fast, TS-native |

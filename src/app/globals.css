@@ -1,0 +1,5 @@
+/* Design tokens and the base UI kit arrive in Phase 1, step 3. */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}

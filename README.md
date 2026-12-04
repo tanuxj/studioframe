@@ -24,4 +24,12 @@ Not allowed: Redis as a requirement, Prisma, a separate Express API, other datab
 
 ## Getting started
 
-Not runnable yet. Phase 1 creates the Next.js app, `.env.example` and the local Postgres setup. This section will be filled in then.
+Requires Node 22+, pnpm and Docker.
+
+```bash
+pnpm install
+cp .env.example .env
+pnpm db:up        # Postgres on :5433, S3-compatible store (R2 stand-in) on :9100
+pnpm dev          # http://localhost:3000, health check at /api/health
+pnpm typecheck && pnpm lint && pnpm test
+```

@@ -33,4 +33,4 @@ Only `src/server/storage/r2/*` imports the S3 client.
 
 ## Local development
 
-Either a real R2 dev bucket, or MinIO in Docker through the same S3 endpoint setting (`R2_ENDPOINT` override). Tests run the same adapter interface against MinIO.
+Either a real R2 dev bucket, or SeaweedFS (S3 gateway) in Docker through the same S3 endpoint setting (`R2_ENDPOINT` override; `pnpm db:up`). MinIO is not used because its images are no longer published on Docker Hub. Tests run the same adapter interface against it.
