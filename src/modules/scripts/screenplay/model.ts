@@ -28,7 +28,8 @@ export type Block = {
 export const TITLE_PAGE_KEYS = ["title", "credit", "author", "source", "draftDate", "contact"] as const;
 export type TitlePage = Partial<Record<(typeof TITLE_PAGE_KEYS)[number], string>>;
 
-export type ScreenplayDoc = { titlePage: TitlePage; blocks: Block[] };
+export type ScreenplaySettings = { sceneNumbers?: boolean };
+export type ScreenplayDoc = { titlePage: TitlePage; blocks: Block[]; settings?: ScreenplaySettings };
 
 export const emptyScreenplay = (): ScreenplayDoc => ({ titlePage: {}, blocks: [{ id: newId(), type: "scene_heading", text: "" }] });
 
@@ -50,7 +51,7 @@ const MAX_TEXT = 20000;
  */
 export function validateScreenplay(input: unknown): { ok: true; doc: ScreenplayDoc } | { ok: false; error: string } {
   if (typeof input !== "object" || input === null) return { ok: false, error: "The script is not valid." };
-  const raw = input as { titlePage?: unknown; blocks?: unknown };
+  const raw = input as { titlePage?: unknown; blocks?: unknown; settings?: unknown };
   if (!Array.isArray(raw.blocks)) return { ok: false, error: "The script has no blocks." };
   if (raw.blocks.length > MAX_BLOCKS) return { ok: false, error: "The script is too long." };
   const seen = new Set<string>();
@@ -79,5 +80,12 @@ export function validateScreenplay(input: unknown): { ok: true; doc: ScreenplayD
       titlePage[k] = v;
     }
   }
-  return { ok: true, doc: { titlePage, blocks } };
+  const settings: ScreenplaySettings = {};
+  if (raw.settings !== undefined) {
+    if (typeof raw.settings !== "object" || raw.settings === null) return { ok: false, error: "The script settings are not valid." };
+    const sn = (raw.settings as Record<string, unknown>).sceneNumbers;
+    if (sn !== undefined && typeof sn !== "boolean") return { ok: false, error: "The script settings are not valid." };
+    if (sn) settings.sceneNumbers = true;
+  }
+  return { ok: true, doc: Object.keys(settings).length ? { titlePage, blocks, settings } : { titlePage, blocks } };
 }

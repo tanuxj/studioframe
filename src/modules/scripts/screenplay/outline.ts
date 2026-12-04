@@ -63,3 +63,89 @@ export function wordCount(doc: ScreenplayDoc): number {
   for (const b of doc.blocks) n += b.text.trim() ? b.text.trim().split(/\s+/).length : 0;
   return n;
 }
+
+/** The next scene number after `prev`, for a scene inserted after a numbered one: "12" -> "12A", "12A" -> "12B". */
+export function nextRevisionNumber(prev: string, taken: Set<string>): string {
+  const m = /^(\d+)([A-Z]*)$/.exec(prev);
+  const base = m ? m[1] : prev;
+  let suffix = m ? m[2] : "";
+  for (let i = 0; i < 702; i++) {
+    suffix = bumpLetters(suffix);
+    if (!taken.has(base + suffix)) return base + suffix;
+  }
+  return base + "Z" + suffix;
+}
+function bumpLetters(s: string): string {
+  if (!s) return "A";
+  const chars = s.split("");
+  let i = chars.length - 1;
+  while (i >= 0) {
+    if (chars[i] === "Z") {
+      chars[i] = "A";
+      i--;
+    } else {
+      chars[i] = String.fromCharCode(chars[i].charCodeAt(0) + 1);
+      return chars.join("");
+    }
+  }
+  return "A" + chars.join("");
+}
+
+/**
+ * Give every scene heading a number. First time (nothing numbered): 1, 2, 3 in order. Afterwards existing numbers are
+ * kept, and a new scene takes the previous scene's number plus a letter (12A), so locked-script numbering never shifts.
+ */
+export function assignSceneNumbers(blocks: ScreenplayDoc["blocks"]): ScreenplayDoc["blocks"] {
+  const heads = blocks.filter((b) => b.type === "scene_heading" && b.text.trim());
+  if (heads.length === 0) return blocks;
+  const taken = new Set(heads.map((b) => b.sceneNumber).filter((x): x is string => !!x));
+  const fresh = taken.size === 0;
+  let n = 0;
+  let prev: string | null = null;
+  return blocks.map((b) => {
+    if (b.type !== "scene_heading" || !b.text.trim()) return b;
+    n++;
+    if (b.sceneNumber) {
+      prev = b.sceneNumber;
+      return b;
+    }
+    const num = fresh || prev === null ? String(n) : nextRevisionNumber(prev, taken);
+    taken.add(num);
+    prev = num;
+    return { ...b, sceneNumber: num };
+  });
+}
+
+export function clearSceneNumbers(blocks: ScreenplayDoc["blocks"]): ScreenplayDoc["blocks"] {
+  return blocks.map((b) => {
+    if (!b.sceneNumber) return b;
+    const { sceneNumber: _removed, ...rest } = b;
+    void _removed;
+    return rest;
+  });
+}
+
+/** Rename a character everywhere it is a cue, keeping any extension: "BOB (V.O.)" -> "ROBERT (V.O.)". Returns the count. */
+export function renameCharacter(blocks: ScreenplayDoc["blocks"], from: string, to: string): { blocks: ScreenplayDoc["blocks"]; count: number } {
+  const target = normalizeCue(from);
+  const name = to.trim().toUpperCase();
+  let count = 0;
+  const out = blocks.map((b) => {
+    if (b.type !== "character" || normalizeCue(b.text) !== target) return b;
+    count++;
+    const ext = /\s*\([^)]*\)\s*$/.exec(b.text.replace(/\^/g, ""));
+    return { ...b, text: name + (ext ? " " + ext[0].trim() : "") };
+  });
+  return { blocks: out, count };
+}
+
+/** Names to suggest while typing a cue: known characters whose name starts with the typed text, most used first. */
+export function suggestCharacters(known: { name: string; lines: number }[], typed: string, limit = 6): string[] {
+  const q = normalizeCue(typed);
+  if (!q) return [];
+  return known
+    .filter((c) => c.name.startsWith(q) && c.name !== q)
+    .sort((a, b) => b.lines - a.lines || a.name.localeCompare(b.name))
+    .slice(0, limit)
+    .map((c) => c.name);
+}

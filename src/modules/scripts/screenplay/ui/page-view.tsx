@@ -20,6 +20,7 @@ export const BlockView = memo(function BlockView({ block, editable }: { block: B
       ref={ref}
       data-block-id={block.id}
       data-type={block.type}
+      data-scene-number={block.type === "scene_heading" ? block.sceneNumber : undefined}
       className={cn(styles.block, styles[`t_${block.type}`], !editable && styles.readonly)}
       contentEditable={editable && block.type !== "page_break" ? "plaintext-only" : undefined}
       suppressContentEditableWarning

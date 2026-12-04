@@ -261,3 +261,46 @@ describe("validateScreenplay", () => {
     expect(r.ok && r.doc).toEqual({ titlePage: { title: "T" }, blocks: [{ id: "a", type: "action", text: "x" }] });
   });
 });
+
+import { assignSceneNumbers, clearSceneNumbers, nextRevisionNumber, renameCharacter, suggestCharacters } from "@/modules/scripts/screenplay/outline";
+
+describe("scene numbering", () => {
+  const heads = (bs: Block[]) => bs.filter((x) => x.type === "scene_heading").map((x) => x.sceneNumber ?? null);
+  it("numbers scenes 1..n the first time and skips blank headings", () => {
+    const bs = [block("scene_heading", "INT. A - DAY"), block("action", "x"), block("scene_heading", "INT. B - DAY"), block("scene_heading", "")];
+    expect(heads(assignSceneNumbers(bs))).toEqual(["1", "2", null]);
+  });
+  it("keeps existing numbers and gives inserted scenes a letter (12A, 12B) so numbering never shifts", () => {
+    const bs = [block("scene_heading", "A", { sceneNumber: "1" }), block("scene_heading", "NEW"), block("scene_heading", "NEWER"), block("scene_heading", "B", { sceneNumber: "2" })];
+    expect(heads(assignSceneNumbers(bs))).toEqual(["1", "1A", "1B", "2"]);
+  });
+  it("revision letters skip taken numbers and roll over after Z", () => {
+    expect(nextRevisionNumber("12", new Set(["12", "12A"]))).toBe("12B");
+    expect(nextRevisionNumber("12Z", new Set())).toBe("12AA");
+    expect(nextRevisionNumber("12A", new Set())).toBe("12B");
+  });
+  it("can be cleared", () => {
+    expect(heads(clearSceneNumbers(assignSceneNumbers([block("scene_heading", "A")])))).toEqual([null]);
+  });
+});
+
+describe("character tools", () => {
+  it("renames a character everywhere it is a cue, keeping extensions, leaving dialogue and action alone", () => {
+    const bs = [block("character", "BOB"), block("dialogue", "BOB is here."), block("character", "BOB (V.O.)"), block("action", "BOB sits."), block("character", "ANN")];
+    const r = renameCharacter(bs, "Bob", "Robert");
+    expect(r.count).toBe(2);
+    expect(r.blocks.map((x) => x.text)).toEqual(["ROBERT", "BOB is here.", "ROBERT (V.O.)", "BOB sits.", "ANN"]);
+  });
+  it("suggests known names by prefix, most used first, never the exact match", () => {
+    const known = [{ name: "BOB", lines: 5 }, { name: "BOBBY", lines: 9 }, { name: "ANN", lines: 3 }];
+    expect(suggestCharacters(known, "bo")).toEqual(["BOBBY", "BOB"]);
+    expect(suggestCharacters(known, "BOB")).toEqual(["BOBBY"]);
+    expect(suggestCharacters(known, "")).toEqual([]);
+    expect(suggestCharacters(known, "zz")).toEqual([]);
+  });
+  it("validateScreenplay accepts the scene-number setting and rejects junk", () => {
+    expect(validateScreenplay({ blocks: [], settings: { sceneNumbers: true } })).toMatchObject({ ok: true, doc: { settings: { sceneNumbers: true } } });
+    expect(validateScreenplay({ blocks: [], settings: { sceneNumbers: "yes" } }).ok).toBe(false);
+    expect(validateScreenplay({ blocks: [], settings: 5 }).ok).toBe(false);
+  });
+});

@@ -8,10 +8,10 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 import type { ScriptView } from "../../service";
 import {
-  applyTyping, cycleBlockType, History, insertPageBreak, mergeWithNext, mergeWithPrevious, pasteLines, setBlockType, splitBlock, type EditResult, type Focus,
+  applyTyping, cycleBlockType, findAll, History, replaceAll, insertPageBreak, mergeWithNext, mergeWithPrevious, pasteLines, setBlockType, splitBlock, type EditResult, type Focus,
 } from "../editing";
 import { ELEMENT_LABELS, ELEMENT_TYPES, TITLE_PAGE_KEYS, validateScreenplay, type Block, type ElementType, type ScreenplayDoc, type TitlePage } from "../model";
-import { extractScenes } from "../outline";
+import { assignSceneNumbers, clearSceneNumbers, extractCharacters, extractScenes, renameCharacter, suggestCharacters } from "../outline";
 import { paginate } from "../paginate";
 import { caretOnEdgeLine, getCaretOffset, isSelectionCollapsed, setCaretOffset } from "./dom";
 import { HistoryDialog } from "./history-dialog";
@@ -29,7 +29,7 @@ const SHORTCUT_TYPES: Record<string, ElementType> = { "1": "scene_heading", "2":
 
 function computeDerived(doc: ScreenplayDoc) {
   const pag = paginate(doc);
-  return { pag, scenes: extractScenes(doc), pageOf: new Map(pag.blocks.map((b) => [b.id, b.startPage])) };
+  return { pag, scenes: extractScenes(doc), characters: extractCharacters(doc), pageOf: new Map(pag.blocks.map((b) => [b.id, b.startPage])) };
 }
 
 type Props = {
@@ -57,8 +57,20 @@ export function ScreenplayEditor({ scriptId, initial, canEdit, canLock, archived
   const [versionBusy, setVersionBusy] = useState(false);
   const [derived, setDerived] = useState(() => computeDerived(initial.doc));
   const [historyKey, setHistoryKey] = useState(0);
+  const [sceneNumbers, setSceneNumbers] = useState(!!initial.doc.settings?.sceneNumbers);
+  const [navTab, setNavTab] = useState<"scenes" | "characters">("scenes");
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [findOpen, setFindOpen] = useState(false);
+  const [findText, setFindText] = useState("");
+  const [replaceText, setReplaceText] = useState("");
+  const [matchCase, setMatchCase] = useState(false);
+  const [findPos, setFindPos] = useState(0);
+  const [findNote, setFindNote] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [renameTo, setRenameTo] = useState("");
 
   const blocksRef = useRef(blocks);
+  const sceneNumbersRef = useRef(sceneNumbers);
   const titlePageRef = useRef(titlePage);
   const titleRef = useRef(title);
   const versionRef = useRef(initial.version);
@@ -84,7 +96,8 @@ export function ScreenplayEditor({ scriptId, initial, canEdit, canLock, archived
     if (derivedTimer.current) clearTimeout(derivedTimer.current);
     derivedTimer.current = setTimeout(() => {
       setBlocks(blocksRef.current); // let React catch up with what was typed
-      setDerived(computeDerived({ titlePage: titlePageRef.current, blocks: blocksRef.current }));
+      const d = computeDerived({ titlePage: titlePageRef.current, blocks: blocksRef.current });
+      setDerived(d);
     }, 250);
   }, []);
 
@@ -100,7 +113,7 @@ export function ScreenplayEditor({ scriptId, initial, canEdit, canLock, archived
       savingRef.current = true;
       setStatus("saving");
       const seq = dirtySeq.current;
-      const content = { titlePage: titlePageRef.current, blocks: blocksRef.current };
+      const content = { titlePage: titlePageRef.current, blocks: blocksRef.current, settings: sceneNumbersRef.current ? { sceneNumbers: true } : undefined };
       let ok = false;
       try {
         const r = await scriptApi.save(scriptId, { baseVersion: versionRef.current, title: titleRef.current, content, manual: opts.manual, label: opts.label }, opts.keepalive);
@@ -227,6 +240,14 @@ export function ScreenplayEditor({ scriptId, initial, canEdit, canLock, archived
     if (snap) replaceWhole(snap, activeId ?? undefined);
   }, [replaceWhole, activeId]);
 
+  /** Known characters matching what is typed in cue block `id`, read live from the model (not the debounced list). */
+  const suggestFor = (id: string): string[] => {
+    const cur = blocksRef.current.find((b) => b.id === id);
+    if (cur?.type !== "character") return [];
+    const others = blocksRef.current.filter((b) => b.id !== id);
+    return suggestCharacters(extractCharacters({ titlePage: {}, blocks: others }), cur.text);
+  };
+
   // ---------------------------------------------------------------- DOM events
   const blockOf = (t: EventTarget | null): HTMLElement | null => (t instanceof HTMLElement ? t.closest<HTMLElement>("[data-block-id]") : null);
 
@@ -259,6 +280,7 @@ export function ScreenplayEditor({ scriptId, initial, canEdit, canLock, archived
     history.current.push(blocksRef.current, coalesce);
     markDirty();
     scheduleDerived();
+    setSuggestions(suggestFor(id));
   };
 
   const moveCaret = (from: HTMLElement, dir: 1 | -1, x: number | null) => {
@@ -383,7 +405,9 @@ export function ScreenplayEditor({ scriptId, initial, canEdit, canLock, archived
 
   const onFocus = (e: React.FocusEvent<HTMLDivElement>) => {
     const el = blockOf(e.target);
-    if (el) setActiveId(el.dataset.blockId ?? null);
+    if (!el) return;
+    setActiveId(el.dataset.blockId ?? null);
+    setSuggestions(editable ? suggestFor(el.dataset.blockId as string) : []);
   };
 
   const onBlur = (e: React.FocusEvent<HTMLDivElement>) => {
@@ -407,6 +431,65 @@ export function ScreenplayEditor({ scriptId, initial, canEdit, canLock, archived
     if (!activeId) return;
     const r = setBlockType(blocksRef.current, activeId, type);
     if (r) apply(r);
+  };
+
+  const acceptSuggestion = (name: string) => {
+    if (!activeId || !editable) return;
+    const next = blocksRef.current.map((b) => (b.id === activeId ? { ...b, text: name } : b));
+    blocksRef.current = next;
+    history.current.push(next, false);
+    pendingFocus.current = { id: activeId, offset: name.length };
+    setBlocks(next);
+    setFocusTick((t) => t + 1);
+    setSuggestions([]);
+    markDirty();
+    scheduleDerived();
+  };
+
+  const toggleSceneNumbers = () => {
+    const on = !sceneNumbersRef.current;
+    sceneNumbersRef.current = on;
+    setSceneNumbers(on);
+    const next = on ? assignSceneNumbers(blocksRef.current) : clearSceneNumbers(blocksRef.current);
+    history.current.push(next, false);
+    replaceWhole(next, activeId ?? undefined);
+  };
+
+  const matches = useMemo(() => findAll(blocks, findText, matchCase), [blocks, findText, matchCase]);
+  const goToMatch = (pos: number) => {
+    if (matches.length === 0) return;
+    const i = ((pos % matches.length) + matches.length) % matches.length;
+    setFindPos(i);
+    const m = matches[i];
+    const el = sheetRef.current?.querySelector<HTMLElement>(`[data-block-id="${CSS.escape(m.blockId)}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: "center" });
+    const node = el.firstChild;
+    if (node && node.nodeType === Node.TEXT_NODE) {
+      const range = document.createRange();
+      range.setStart(node, m.index);
+      range.setEnd(node, Math.min(m.index + findText.length, (node.textContent ?? "").length));
+      const sel = window.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+    }
+  };
+  const doReplaceAll = () => {
+    const r = replaceAll(blocksRef.current, findText, replaceText, matchCase);
+    if (r.count === 0) return setFindNote("Nothing to replace.");
+    history.current.push(r.blocks, false);
+    replaceWhole(r.blocks, activeId ?? undefined);
+    setFindNote(`Replaced ${r.count}.`);
+  };
+
+  const confirmRename = () => {
+    if (!renaming || !renameTo.trim()) return;
+    const r = renameCharacter(blocksRef.current, renaming, renameTo);
+    if (r.count > 0) {
+      history.current.push(r.blocks, false);
+      replaceWhole(r.blocks, activeId ?? undefined);
+    }
+    setRenaming(null);
   };
 
   const manualSave = async () => {
@@ -463,7 +546,10 @@ export function ScreenplayEditor({ scriptId, initial, canEdit, canLock, archived
     setEpoch((n) => n + 1);
     setStatus("saved");
     setStatusMessage(null);
-    setDerived(computeDerived(parsed.doc));
+    sceneNumbersRef.current = !!parsed.doc.settings?.sceneNumbers;
+    setSceneNumbers(sceneNumbersRef.current);
+    const d = computeDerived(parsed.doc);
+    setDerived(d);
   };
 
   const jumpToScene = (blockId: string) => {
@@ -493,8 +579,43 @@ export function ScreenplayEditor({ scriptId, initial, canEdit, canLock, archived
   return (
     <div className={styles.workspace}>
       <nav className={styles.nav} aria-label="Scenes">
-        <h2>Scenes ({derived.scenes.length})</h2>
-        {derived.scenes.length === 0 ? (
+        <div className={styles.navTabs} role="tablist" aria-label="Navigator">
+          <button type="button" role="tab" aria-selected={navTab === "scenes"} className={cn(styles.navTab, navTab === "scenes" && styles.navTabActive)} onClick={() => setNavTab("scenes")}>
+            Scenes ({derived.scenes.length})
+          </button>
+          <button type="button" role="tab" aria-selected={navTab === "characters"} className={cn(styles.navTab, navTab === "characters" && styles.navTabActive)} onClick={() => setNavTab("characters")}>
+            Characters ({derived.characters.length})
+          </button>
+        </div>
+        {navTab === "characters" ? (
+          derived.characters.length === 0 ? (
+            <p className={styles.empty}>Characters appear here as you write dialogue.</p>
+          ) : (
+            <ul className={styles.navList} data-testid="characters">
+              {derived.characters.map((c) => (
+                <li key={c.name} className={styles.charRow}>
+                  <span>{c.name}</span>
+                  <span className={styles.navPage} title={`${c.lines} speeches`}>
+                    {c.lines}
+                  </span>
+                  {editable ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRenaming(c.name);
+                        setRenameTo(c.name);
+                      }}
+                    >
+                      Rename
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                </li>
+              ))}
+            </ul>
+          )
+        ) : derived.scenes.length === 0 ? (
           <p className={styles.empty}>Scenes appear here as you write scene headings.</p>
         ) : (
           <ul className={styles.navList}>
@@ -553,6 +674,10 @@ export function ScreenplayEditor({ scriptId, initial, canEdit, canLock, archived
             >
               History
             </Button>
+            <Button onClick={() => setFindOpen((o) => !o)} aria-expanded={findOpen}>
+              Find
+            </Button>
+            {editable && <Button onClick={toggleSceneNumbers}>{sceneNumbers ? "Remove scene numbers" : "Number scenes"}</Button>}
             {editable && <Button onClick={() => setVersionOpen(true)}>Save version</Button>}
             {canLock && !archived && <Button onClick={toggleLock}>{locked ? "Unlock" : "Lock script"}</Button>}
           </div>
@@ -571,6 +696,58 @@ export function ScreenplayEditor({ scriptId, initial, canEdit, canLock, archived
         {status === "error" && statusMessage && !conflict && (
           <div className={styles.banner}>
             <Banner tone="error">{statusMessage}</Banner>
+          </div>
+        )}
+
+        {findOpen && (
+          <div className={styles.findBar} role="search" data-testid="find-bar">
+            <Input
+              type="text"
+              aria-label="Find"
+              placeholder="Find"
+              value={findText}
+              onChange={(e) => {
+                setFindText(e.target.value);
+                setFindPos(0);
+                setFindNote(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  goToMatch(e.shiftKey ? findPos - 1 : findPos + 1);
+                }
+              }}
+            />
+            {editable && <Input type="text" aria-label="Replace with" placeholder="Replace with" value={replaceText} onChange={(e) => setReplaceText(e.target.value)} />}
+            <label>
+              <input type="checkbox" checked={matchCase} onChange={(e) => setMatchCase(e.target.checked)} /> Match case
+            </label>
+            <span data-testid="find-count" aria-live="polite">
+              {findText ? (matches.length ? `${Math.min(findPos, matches.length - 1) + 1} of ${matches.length}` : "No matches") : ""}
+            </span>
+            <Button onClick={() => goToMatch(findPos - 1)} disabled={matches.length === 0}>
+              Previous
+            </Button>
+            <Button onClick={() => goToMatch(findPos + 1)} disabled={matches.length === 0}>
+              Next
+            </Button>
+            {editable && (
+              <Button onClick={doReplaceAll} disabled={matches.length === 0}>
+                Replace all
+              </Button>
+            )}
+            {findNote && <span role="status">{findNote}</span>}
+          </div>
+        )}
+
+        {suggestions.length > 0 && editable && (
+          <div className={styles.suggest} data-testid="suggestions">
+            <span>Characters:</span>
+            {suggestions.map((n) => (
+              <button key={n} type="button" className={styles.chip} onMouseDown={(e) => e.preventDefault()} onClick={() => acceptSuggestion(n)}>
+                {n}
+              </button>
+            ))}
           </div>
         )}
 
@@ -642,6 +819,24 @@ export function ScreenplayEditor({ scriptId, initial, canEdit, canLock, archived
       </div>
 
       <HistoryDialog key={historyKey} scriptId={scriptId} open={historyOpen} onClose={() => setHistoryOpen(false)} canRestore={canEdit && !locked && !archived} onRestored={adoptRemote} />
+      <Dialog
+        open={renaming !== null}
+        onClose={() => setRenaming(null)}
+        title={`Rename ${renaming ?? "character"}`}
+        actions={
+          <>
+            <Button onClick={() => setRenaming(null)}>Cancel</Button>
+            <Button variant="primary" onClick={confirmRename} disabled={!renameTo.trim()}>
+              Rename everywhere
+            </Button>
+          </>
+        }
+      >
+        <p>Changes every character cue for this character. Dialogue and action text are not touched.</p>
+        <Field label="New name">
+          <Input value={renameTo} maxLength={60} onChange={(e) => setRenameTo(e.target.value)} />
+        </Field>
+      </Dialog>
       <Dialog
         open={versionOpen}
         onClose={() => setVersionOpen(false)}
