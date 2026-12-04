@@ -28,8 +28,8 @@ Session.init(
     createdAt: DataTypes.DATE,
     updatedAt: DataTypes.DATE,
   },
-  { sequelize: getSequelize(), tableName: "sessions" },
+  { sequelize: getSequelize(), modelName: "Session", tableName: "sessions" },
 );
 
-Session.belongsTo(User, { foreignKey: "userId" });
-User.hasMany(Session, { foreignKey: "userId", onDelete: "CASCADE" });
+Session.belongsTo(User, { foreignKey: "userId", as: "user" });
+User.hasMany(Session, { foreignKey: "userId", as: "sessions", onDelete: "CASCADE" });

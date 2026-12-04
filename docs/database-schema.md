@@ -16,7 +16,7 @@ PostgreSQL, Sequelize models, migrations in `src/server/database/migrations`. Pr
 
 | Group | Tables (planned) | Phase |
 |---|---|---|
-| Identity | users, sessions, email_verifications, password_resets | 1 |
+| Identity | users, sessions, auth_tokens (verify email + reset password), login_attempts | 1 |
 | Tenancy | organizations, organization_memberships, invitations, roles, role_permissions | 1 |
 | Projects | projects, project_memberships, departments, project_activity | 1 |
 | Files | media_assets, file_versions, upload_intents | 1 |
@@ -62,3 +62,24 @@ Migrations: `src/server/database/migrations`, tracked in `schema_migrations`.
 | last_seen_at | timestamptz not null | |
 | revoked_at | timestamptz null | sign-out / revoke |
 | created_at, updated_at | timestamptz not null | |
+
+### auth_tokens (0003)
+Single-use email links. Only a SHA-256 hash of the token is stored.
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| user_id | uuid FK users(id) ON DELETE CASCADE | indexed with purpose |
+| purpose | text | check: `verify_email` or `reset_password` |
+| token_hash | text, unique | |
+| expires_at | timestamptz | 24h for verification, 1h for reset |
+| used_at | timestamptz null | set atomically on first use |
+| created_at | timestamptz | |
+
+### login_attempts (0003)
+Failed sign-ins, for throttling (5 per email or 30 per IP in 15 minutes). Cleared for an email on successful sign-in or password reset.
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| email | citext | indexed with created_at |
+| ip | text null | indexed with created_at |
+| created_at | timestamptz | |

@@ -63,3 +63,14 @@ Significant dependencies and the reason for each are recorded in `docs/developme
 ## UI kit
 
 Plain CSS Modules plus CSS variables (tokens in `src/app/globals.css`); no CSS framework. Shared components live in `src/components/{ui,forms,dialogs,tables,feedback,layout}`. Components are server-compatible unless they need browser state (`Field`, `Dialog` are client components). Style guide: run `pnpm dev` and open `/dev/ui-kit` (development only).
+
+## Authentication
+
+- Passwords: Argon2id (`@node-rs/argon2`, library defaults = OWASP parameters). Minimum 10 characters, maximum 128, no composition rules.
+- Sessions: 256-bit random token in an httpOnly, SameSite=Lax cookie (`sf_session`, Secure in production), 30-day absolute expiry. The database stores only the SHA-256 of the token. Sign-out revokes the row; a password reset revokes all of the user's sessions.
+- Email links (verify, reset): single-use, hashed, expiring; consumed with one atomic `UPDATE ... RETURNING`. Confirmation and reset happen on a button/form POST, never on a GET, so link scanners cannot burn a token.
+- Sign-in: identical error for unknown email and wrong password, a dummy hash check to equalise timing, and a Postgres-backed throttle (5 failures per email or 30 per IP per 15 minutes).
+- Password-reset requests always return the same message. Sign-up does reveal that an email is already registered (a deliberate usability trade-off; the throttle and generic sign-in error limit what this leaks).
+- Protection: every page in `src/app/(app)` renders behind `requireUser()` in the layout; pages and actions that touch data call it again (layouts do not re-run on client navigation).
+- Server Actions carry Next.js's built-in same-origin check, which is the CSRF defence for the form posts.
+- Email: `src/server/email/mailer.ts` has a console transport for development (links are printed in the server log). A real provider plugs in via `setMailer`.

@@ -23,5 +23,5 @@ User.init(
     createdAt: DataTypes.DATE,
     updatedAt: DataTypes.DATE,
   },
-  { sequelize: getSequelize(), tableName: "users" },
+  { sequelize: getSequelize(), modelName: "User", tableName: "users" },
 );

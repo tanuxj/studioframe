@@ -1,0 +1,205 @@
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { getSequelize } from "@/server/database/connection";
+import { Session } from "@/server/database/models/session";
+import { AuthToken } from "@/server/database/models/auth-token";
+import { User } from "@/server/database/models/user";
+import { setMailer, type Mail } from "@/server/email/mailer";
+import { hashToken } from "@/server/auth/crypto";
+import { AppError } from "@/server/errors";
+import * as auth from "@/modules/auth/service";
+
+const sequelize = getSequelize();
+const meta = { ip: "203.0.113.5", userAgent: "vitest" };
+const good = { name: "Ada Lovelace", email: "ada@example.com", password: "correct horse battery" };
+
+let outbox: Mail[] = [];
+const tokenFrom = (mail: Mail) => new URL(mail.text.match(/https?:\/\/\S+/)![0]).searchParams.get("token")!;
+const rejects = async (p: Promise<unknown>) => {
+  try {
+    await p;
+  } catch (e) {
+    return e as AppError;
+  }
+  throw new Error("expected rejection");
+};
+
+beforeEach(async () => {
+  outbox = [];
+  setMailer({ send: async (m) => void outbox.push(m) });
+  await sequelize.query("TRUNCATE users, login_attempts CASCADE");
+});
+afterAll(() => sequelize.close());
+
+describe("sign up", () => {
+  it("creates the user, a session, and sends a verification email", async () => {
+    const r = await auth.signUp(good, meta);
+    expect(r.user).toMatchObject({ email: "ada@example.com", name: "Ada Lovelace", emailVerified: false });
+    expect(outbox).toHaveLength(1);
+    expect(outbox[0].to).toBe("ada@example.com");
+    expect((await auth.getSessionUser(r.sessionToken))?.email).toBe("ada@example.com");
+  });
+
+  it("stores an argon2id hash, never the password or the raw tokens", async () => {
+    const r = await auth.signUp(good, meta);
+    const u = (await User.findOne())!;
+    expect(u.passwordHash).toMatch(/^\$argon2id\$/);
+    expect(u.passwordHash).not.toContain(good.password);
+    const s = (await Session.findOne())!;
+    expect(s.tokenHash).toBe(hashToken(r.sessionToken));
+    expect(s.tokenHash).not.toBe(r.sessionToken);
+    const t = (await AuthToken.findOne())!;
+    expect(t.tokenHash).toBe(hashToken(tokenFrom(outbox[0])));
+  });
+
+  it("rejects duplicate emails regardless of case", async () => {
+    await auth.signUp(good, meta);
+    const e = await rejects(auth.signUp({ ...good, email: "ADA@Example.com" }, meta));
+    expect(e.code).toBe("conflict");
+    expect(e.fields?.email).toBeTruthy();
+  });
+
+  it.each([
+    [{ ...good, password: "short" }, "password"],
+    [{ ...good, email: "not-an-email" }, "email"],
+    [{ ...good, name: "  " }, "name"],
+    [{ ...good, password: "x".repeat(129) }, "password"],
+  ])("validates input %#", async (input, field) => {
+    const e = await rejects(auth.signUp(input, meta));
+    expect(e.code).toBe("validation");
+    expect(e.fields).toHaveProperty(field);
+  });
+});
+
+describe("sign in", () => {
+  beforeEach(async () => {
+    await auth.signUp(good, meta);
+  });
+
+  it("signs in with the right password and any email casing", async () => {
+    const r = await auth.signIn({ email: " Ada@Example.com ", password: good.password }, meta);
+    expect(r.user.email).toBe("ada@example.com");
+    expect(await Session.count()).toBe(2);
+  });
+
+  it("gives the same error for a wrong password and an unknown email", async () => {
+    const a = await rejects(auth.signIn({ email: good.email, password: "wrong-password-1" }, meta));
+    const b = await rejects(auth.signIn({ email: "nobody@example.com", password: "wrong-password-1" }, meta));
+    expect(a.code).toBe("unauthenticated");
+    expect(b.message).toBe(a.message);
+  });
+
+  it("locks an email after 5 failures, even for the right password", async () => {
+    for (let i = 0; i < 5; i++) await rejects(auth.signIn({ email: good.email, password: "wrong-password-1" }, meta));
+    const e = await rejects(auth.signIn({ email: good.email, password: good.password }, meta));
+    expect(e.code).toBe("rate_limited");
+  });
+
+  it("clears the failure count after a successful sign in", async () => {
+    for (let i = 0; i < 4; i++) await rejects(auth.signIn({ email: good.email, password: "wrong-password-1" }, meta));
+    await auth.signIn({ email: good.email, password: good.password }, meta);
+    for (let i = 0; i < 4; i++) await rejects(auth.signIn({ email: good.email, password: "wrong-password-1" }, meta));
+    await auth.signIn({ email: good.email, password: good.password }, meta);
+  });
+
+  it("refuses disabled users", async () => {
+    await User.update({ disabledAt: new Date() }, { where: {} });
+    expect((await rejects(auth.signIn(good, meta))).code).toBe("unauthenticated");
+  });
+});
+
+describe("sessions", () => {
+  it("end on sign out", async () => {
+    const r = await auth.signUp(good, meta);
+    await auth.signOut(r.sessionToken);
+    expect(await auth.getSessionUser(r.sessionToken)).toBeNull();
+  });
+
+  it("end when expired, and for unknown tokens", async () => {
+    const r = await auth.signUp(good, meta);
+    await Session.update({ expiresAt: new Date(Date.now() - 1000) }, { where: {} });
+    expect(await auth.getSessionUser(r.sessionToken)).toBeNull();
+    expect(await auth.getSessionUser("nope")).toBeNull();
+    expect(await auth.getSessionUser(undefined)).toBeNull();
+  });
+
+  it("end when the user is disabled", async () => {
+    const r = await auth.signUp(good, meta);
+    await User.update({ disabledAt: new Date() }, { where: {} });
+    expect(await auth.getSessionUser(r.sessionToken)).toBeNull();
+  });
+});
+
+describe("email verification", () => {
+  it("verifies once; the link cannot be reused", async () => {
+    const r = await auth.signUp(good, meta);
+    const token = tokenFrom(outbox[0]);
+    await auth.verifyEmail(token);
+    expect((await auth.getSessionUser(r.sessionToken))?.emailVerified).toBe(true);
+    expect((await rejects(auth.verifyEmail(token))).code).toBe("validation");
+  });
+
+  it("rejects expired and unknown links", async () => {
+    await auth.signUp(good, meta);
+    const token = tokenFrom(outbox[0]);
+    await AuthToken.update({ expiresAt: new Date(Date.now() - 1000) }, { where: {} });
+    await rejects(auth.verifyEmail(token));
+    await rejects(auth.verifyEmail("garbage"));
+  });
+
+  it("a resend replaces the earlier link", async () => {
+    const r = await auth.signUp(good, meta);
+    const first = tokenFrom(outbox[0]);
+    const user = (await auth.getSessionUser(r.sessionToken))!;
+    await auth.resendVerification(user.id);
+    expect(outbox).toHaveLength(2);
+    await rejects(auth.verifyEmail(first));
+    await auth.verifyEmail(tokenFrom(outbox[1]));
+  });
+
+  it("two simultaneous uses of one link: exactly one wins", async () => {
+    await auth.signUp(good, meta);
+    const token = tokenFrom(outbox[0]);
+    const results = await Promise.allSettled([auth.verifyEmail(token), auth.verifyEmail(token)]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+  });
+});
+
+describe("password reset", () => {
+  it("does not reveal whether the email has an account", async () => {
+    await auth.signUp(good, meta);
+    outbox = [];
+    await auth.requestPasswordReset({ email: "nobody@example.com" });
+    expect(outbox).toHaveLength(0);
+    await auth.requestPasswordReset({ email: good.email });
+    expect(outbox).toHaveLength(1);
+  });
+
+  it("sets a new password, signs out all sessions, and works only once", async () => {
+    const r = await auth.signUp(good, meta);
+    outbox = [];
+    await auth.requestPasswordReset({ email: good.email });
+    const token = tokenFrom(outbox[0]);
+
+    await auth.resetPassword({ token, password: "a brand new passphrase" });
+    expect(await auth.getSessionUser(r.sessionToken)).toBeNull();
+    expect((await rejects(auth.signIn(good, meta))).code).toBe("unauthenticated");
+    await auth.signIn({ email: good.email, password: "a brand new passphrase" }, meta);
+    expect((await rejects(auth.resetPassword({ token, password: "another passphrase 1" }))).code).toBe("validation");
+  });
+
+  it("enforces the password rules and rejects expired links", async () => {
+    await auth.signUp(good, meta);
+    outbox = [];
+    await auth.requestPasswordReset({ email: good.email });
+    const token = tokenFrom(outbox[0]);
+    expect((await rejects(auth.resetPassword({ token, password: "short" }))).fields).toHaveProperty("password");
+    await AuthToken.update({ expiresAt: new Date(Date.now() - 1000) }, { where: {} });
+    await rejects(auth.resetPassword({ token, password: "a brand new passphrase" }));
+  });
+
+  it("a verify-email link cannot be used as a reset link", async () => {
+    await auth.signUp(good, meta);
+    const verifyToken = tokenFrom(outbox[0]);
+    await rejects(auth.resetPassword({ token: verifyToken, password: "a brand new passphrase" }));
+  });
+});

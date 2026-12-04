@@ -21,7 +21,7 @@ describe("migrations", () => {
   it("are all applied and none pending", async () => {
     const migrator = createMigrator(sequelize);
     expect((await migrator.pending()).length).toBe(0);
-    expect((await migrator.executed()).map((m) => m.name)).toEqual(["0001_users.ts", "0002_sessions.ts"]);
+    expect((await migrator.executed()).map((m) => m.name)).toEqual(["0001_users.ts", "0002_sessions.ts", "0003_auth_tokens_and_attempts.ts"]);
   });
 });
 

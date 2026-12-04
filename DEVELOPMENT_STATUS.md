@@ -4,7 +4,7 @@ Updated: 2026-12-04
 
 ## Current phase
 
-Phase 0 complete. Phase 1 in progress: steps 1-4 of 9 done.
+Phase 0 complete. Phase 1 in progress: steps 1-5 of 9 done.
 
 ## Built and verified
 
@@ -13,18 +13,23 @@ Phase 0 complete. Phase 1 in progress: steps 1-4 of 9 done.
 - Step 2: Sequelize connection (one pool per process), Umzug migration runner (`pnpm db:migrate | db:rollback | db:status`), migrations 0001 users and 0002 sessions, User/Session models. 7 tests (5 integration against a separate `studioframe_test` database that is rebuilt from migrations each run, covering rollback, case-insensitive unique email, FK and cascade delete).
 - Step 3: design tokens and global CSS (`src/app/globals.css`), Inter via next/font, UI kit: Button, Field/Input/Textarea/Select, Dialog (native modal), Table primitives, Banner, EmptyState, Spinner, Skeleton, PageHeader. Dev-only style guide at `/dev/ui-kit` (404 in production, verified). 15 tests total (8 new component tests: label/hint/error wiring, loading blocks clicks, dialog open/close, table semantics, alert vs status roles). Visually checked in Chrome at 1280px and 375px (no horizontal overflow, no console errors).
 - Step 4: 25 custom production icons (`src/components/icons`, one 24 grid, 1.5 stroke, named by meaning), nav config (`src/components/navigation/nav-config.ts`), top-bar global navigation, project stage rail (Overview, Write, Breakdown, Visualize, Plan, Shoot, Post, Settings; only the active stage expands), AppShell + ProjectLayout, `/home` page, `/` redirects to `/home`. Items for unbuilt pages render disabled with a Soon title and screen-reader text, never as links. Dev preview at `/dev/shell` (404 in production). 23 tests total (8 new). Checked in Chrome at 1280px and 390px; fixed a mobile overflow caused by sr-only text escaping the scroll strip.
+- Step 5: authentication. Sign up, sign in, sign out, forgot/reset password, email verification (resend from Home). Argon2id, hashed session tokens in an httpOnly SameSite=Lax cookie, 30-day sessions, Postgres-backed sign-in throttle, single-use hashed email tokens consumed atomically, identical sign-in errors for unknown email vs wrong password. Route guard on every (app) page. Migration 0003 (auth_tokens, login_attempts). 59 tests (36 new: 23 service/integration, 9 form, 3 cookie, 4 model guard). Browser-verified on the production build: 19/19 checks (guard, validation, cookie flags, verify link once-only, sign out, reset flow, new-password sign-in).
+
+Bugs found only by running the production build, now fixed and guarded: (1) Sequelize derived model names from class names, which production minification changes, silently breaking the session lookup, so every model now sets modelName (test enforces it); (2) Next 16 Cache Components forbids clock reads in prefetch renders and Sequelize reads Date.now() on each query, so the user lookup is marked request-time with connection().
 
 ## Next
 
-Phase 1, step 5: authentication (sign up / in / out, sessions, password reset, email verification) and route protection for the (app) group.
+Phase 1, step 6: organizations, memberships, invitations, roles, permission policies and audit events.
 
 ## Open decisions
 
-- Auth is planned as an in-house implementation (argon2id, DB sessions). Confirm, or choose a library.
-- Email provider for verification, reset and invitations is not chosen.
+- Auth is in-house (argon2id, DB sessions). Say so if you would rather move to a library later.
+- Email provider is not chosen: emails print to the server log (console transport). Reset and verification cannot work for real users until one is plugged in via setMailer.
+- Not built: change password / change email while signed in, active-sessions list, a job to prune old login_attempts rows (repo.pruneAttempts exists), account deletion.
+- Sign-up reveals that an email is already registered (documented trade-off).
+- Dev Postgres runs with fsync off for speed (docker-compose.yml). Never copy those flags to production.
 - Local object store for dev: SeaweedFS in Docker for now (MinIO images are gone from Docker Hub); switch to a real R2 dev bucket by changing `R2_ENDPOINT` and keys. Browser-direct upload CORS is not yet verified against it.
 - Next.js 16 has Cache Components enabled by default; dynamic routes must opt out of prerendering (see `/api/health`).
 - Toast component is not built yet (the spec wants small auto-dismiss toasts); it will be added with the first feature that needs one.
 - Dialog focus trapping relies on the native <dialog>; verified in Chrome only so far.
-- `/home` and the app shell are not protected yet; step 5 adds the session guard.
 - Project stage rail exists as a component but is not mounted on a route until projects exist (step 8). All nav `available` flags are false except Home; flip them as modules ship.

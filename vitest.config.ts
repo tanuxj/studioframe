@@ -11,5 +11,7 @@ export default defineConfig({
     globalSetup: ["tests/global-setup.ts"],
     env: { DATABASE_URL: testDb },
     fileParallelism: false, // integration tests share one database
+    testTimeout: 30_000, // argon2 + a shared dev machine can be slow
+    hookTimeout: 30_000,
   },
 });

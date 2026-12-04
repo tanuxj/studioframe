@@ -40,3 +40,6 @@ Filled as libraries are added: name, why, alternatives considered.
 | umzug | migration runner for Sequelize; lets migrations be TypeScript (sequelize-cli is JS-only and awkward with TS) |
 | tsx | runs the migration script and future scripts in TypeScript without a build step |
 | @testing-library/react, user-event, jest-dom, jsdom | component tests that assert accessible behaviour (roles, labels) rather than implementation |
+| zod | one validation schema shared by server and forms |
+| @node-rs/argon2 | Argon2id password hashing with prebuilt binaries (no node-gyp toolchain needed on Windows) |
+| pg-hstore | required by Sequelize's Postgres dialect |
