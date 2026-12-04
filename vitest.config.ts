@@ -7,7 +7,7 @@ const testDb =
 export default defineConfig({
   resolve: { alias: { "@": path.resolve(__dirname, "src") } },
   test: {
-    include: ["tests/**/*.test.ts"],
+    include: ["tests/**/*.test.{ts,tsx}"],
     globalSetup: ["tests/global-setup.ts"],
     env: { DATABASE_URL: testDb },
     fileParallelism: false, // integration tests share one database

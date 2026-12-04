@@ -1,5 +1,144 @@
-/* Design tokens and the base UI kit arrive in Phase 1, step 3. */
+/*
+  Design tokens. Light, airy, low-chrome (see master prompt section 3).
+  One accent colour, hairline borders, 8px grid, almost no shadow.
+*/
+:root {
+  /* surfaces */
+  --color-canvas: #f6f7f8; /* page surround */
+  --color-surface: #ffffff; /* pages, tables, editors */
+  --color-surface-hover: #f3f4f6;
+  --color-surface-selected: #eaf5f4;
+
+  /* text */
+  --color-text: #1c1f23;
+  --color-text-muted: #66707a;
+  --color-text-on-accent: #ffffff;
+
+  /* lines */
+  --color-border: #e4e6ea;
+  --color-border-strong: #cdd1d7;
+
+  /* the one accent: calm production teal */
+  --color-accent: #0f766e;
+  --color-accent-hover: #0c5f59;
+  --color-accent-soft: #e3f2f0;
+
+  /* feedback */
+  --color-danger: #b42318;
+  --color-danger-soft: #fdeceb;
+  --color-success: #1a7f4b;
+  --color-success-soft: #e7f5ee;
+  --color-warning: #8a5a00;
+  --color-warning-soft: #fdf3dc;
+
+  /* type */
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-script: "Courier Prime", "Courier New", monospace; /* screenplay page only */
+  --text-title: 1.25rem; /* 20px page titles */
+  --text-heading: 1rem; /* 16px section headings */
+  --text-body: 0.875rem; /* 14px */
+  --text-meta: 0.8125rem; /* 13px */
+  --leading-body: 1.5;
+
+  /* spacing: 8px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* shape */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* the only shadow: for things that float (dialog, popover, toast) */
+  --shadow-float: 0 8px 28px rgba(16, 24, 40, 0.12);
+
+  --control-height: 36px;
+  --focus-ring: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-accent);
+
+  --motion: 160ms ease-out;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.3;
+}
+h1 {
+  font-size: var(--text-title);
+}
+h2 {
+  font-size: var(--text-heading);
+}
+h3 {
+  font-size: var(--text-body);
+}
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+::selection {
+  background: var(--color-accent-soft);
+}
+
+/* Shared helper for screen-reader-only text */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -59,3 +59,7 @@ Rules:
 | Auth | In-house: argon2id password hashing, opaque server-side sessions in Postgres, httpOnly cookie | no extra service (open decision, see DEVELOPMENT_STATUS.md) |
 
 Significant dependencies and the reason for each are recorded in `docs/development-roadmap.md`.
+
+## UI kit
+
+Plain CSS Modules plus CSS variables (tokens in `src/app/globals.css`); no CSS framework. Shared components live in `src/components/{ui,forms,dialogs,tables,feedback,layout}`. Components are server-compatible unless they need browser state (`Field`, `Dialog` are client components). Style guide: run `pnpm dev` and open `/dev/ui-kit` (development only).
