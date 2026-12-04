@@ -35,7 +35,7 @@ export const projectStages: ProjectStage[] = [
     tools: [
       { key: "development", label: "Development", icon: "documents", path: "/development", available: false },
       { key: "screenplay", label: "Screenplay", icon: "screenplay", path: "/screenplay", available: true },
-      { key: "av-scripts", label: "AV Scripts", icon: "avScript", path: "/av-scripts", available: false },
+      { key: "av-scripts", label: "AV Scripts", icon: "avScript", path: "/av-scripts", available: true },
       { key: "short-form", label: "Short-form", icon: "shortForm", path: "/short-form", available: false },
       { key: "docs", label: "Docs", icon: "documents", path: "/docs", available: false },
     ],

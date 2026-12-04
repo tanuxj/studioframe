@@ -37,9 +37,13 @@ Bugs found only by running the production build, now fixed and guarded: (1) Sequ
 - Step 4: characters and scenes in the editor. Cue autocomplete (type part of a name in a character block, pick a known character, most-used first). Navigator tabs Scenes / Characters; the character list shows speeches per character and "Rename" changes every cue (extensions like (V.O.) kept; dialogue and action untouched). "Number scenes" numbers headings 1, 2, 3 and prints the number in both margins; renumbering keeps existing numbers and gives inserted scenes a letter (12A, 12B) so locked numbering never shifts; "Remove scene numbers" clears them. The setting is stored in the script (`settings.sceneNumbers`, validated server side). Find bar: case-insensitive/matching-case search, match count, previous/next with the match selected on the page, replace all (all undoable). 7 more unit tests (254 total); browser-verified on the production build (14 checks).
   - Known gaps: dual dialogue is still stored but not drawn side by side; single-match replace and scene metadata (notes, status) are not built.
 
+- Step 5: AV two-column script editor. Route `/projects/:id/av-scripts` (empty state / list / straight into the only script) and `/av-scripts/:scriptId`. Stored in the same `scripts` table as kind `av` (validated server side: rows, text and duration limits, target length). Rows of Video | Audio | Time with growing text cells; add after, move up/down, delete (never leaves zero rows); per-row time is typed (`30`, `0:30`, `1m15s`) or estimated from the audio text (about 150 words a minute, shown grey as `~Ns`); running total against an optional target length with an "over by" warning; client/brand field. Same autosave, conflict handling, named versions, history (two-column preview and restore) and lock as the screenplay (the history dialog now takes a script kind). Create form and action are generic (`createScriptAction`). Commercial, music video, branded, explainer and event projects point to this workspace from the overview; "AV Scripts" is now live in the rail. 6 unit tests, 1 integration test, 19-check browser run on the production build. 260 tests total.
+  - Found by the browser run: a `key`-ed `<table>` re-created itself on every keystroke and left the old copies in the page (one table per character typed). The key was unnecessary (cells are controlled) and was removed; worth remembering if a keyed table or similar is ever reintroduced.
+  - Known gaps: no cue autocomplete or scene numbers in AV (not needed); import/export (CSV/PDF) comes in step 8.
+
 ## Next
 
-Phase 2 step 5: AV two-column script editor.
+Phase 2 step 6: short-form / creator script editor with templates.
 
 ## Open decisions
 

@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/formatters/date";
 import { cn } from "@/lib/utils/cn";
 import type { RevisionSummary, ScriptView } from "../../service";
+import { formatDuration, rowSeconds, validateAv, type AvDoc } from "../../av/model";
+import avStyles from "../../av/ui/av.module.css";
 import { validateScreenplay, type ScreenplayDoc } from "../model";
 import { paginate } from "../paginate";
 import { PageView } from "./page-view";
@@ -17,10 +19,11 @@ import styles from "./screenplay.module.css";
 const KIND_LABEL: Record<string, string> = { initial: "Created", autosave: "Autosave", manual: "Saved version", conflict: "Unsaved changes (conflict)", restore: "Restore", lock: "Lock" };
 
 /** Version history: pick a snapshot, see it exactly as it was written, restore it as a new version. The parent remounts this (via `key`) on every open so state starts fresh. */
-export function HistoryDialog({ scriptId, open, onClose, canRestore, onRestored }: { scriptId: string; open: boolean; onClose: () => void; canRestore: boolean; onRestored: (v: ScriptView) => void }) {
+export function HistoryDialog({ kind = "screenplay", scriptId, open, onClose, canRestore, onRestored }: { kind?: "screenplay" | "av"; scriptId: string; open: boolean; onClose: () => void; canRestore: boolean; onRestored: (v: ScriptView) => void }) {
   const [list, setList] = useState<RevisionSummary[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [doc, setDoc] = useState<ScreenplayDoc | null>(null);
+  const [avDoc, setAvDoc] = useState<AvDoc | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -41,8 +44,14 @@ export function HistoryDialog({ scriptId, open, onClose, canRestore, onRestored 
     let live = true;
     scriptApi.revision(scriptId, selected).then(
       (r) => {
-        const v = validateScreenplay(r.content);
         if (!live) return;
+        if (kind === "av") {
+          const a = validateAv(r.content);
+          if (a.ok) setAvDoc(a.doc);
+          else setError(a.error);
+          return;
+        }
+        const v = validateScreenplay(r.content);
         if (v.ok) setDoc(v.doc);
         else setError(v.error);
       },
@@ -51,7 +60,7 @@ export function HistoryDialog({ scriptId, open, onClose, canRestore, onRestored 
     return () => {
       live = false;
     };
-  }, [selected, scriptId]);
+  }, [selected, scriptId, kind]);
 
   const pages = useMemo(() => (doc ? new Map(paginate(doc).blocks.map((b) => [b.id, b.startPage])) : undefined), [doc]);
 
@@ -78,7 +87,7 @@ export function HistoryDialog({ scriptId, open, onClose, canRestore, onRestored 
         <>
           <Button onClick={onClose}>Close</Button>
           {canRestore && (
-            <Button variant="primary" disabled={!selected || !doc} loading={busy} onClick={restore}>
+            <Button variant="primary" disabled={!selected || !(doc || avDoc)} loading={busy} onClick={restore}>
               Restore this version
             </Button>
           )}
@@ -93,6 +102,7 @@ export function HistoryDialog({ scriptId, open, onClose, canRestore, onRestored 
               <li key={r.id}>
                 <button type="button" className={cn(styles.historyItem, selected === r.id && styles.historyItemActive)} aria-pressed={selected === r.id} onClick={() => {
                     setDoc(null);
+                    setAvDoc(null);
                     setError(null);
                     setSelected(r.id);
                   }}>
@@ -109,8 +119,30 @@ export function HistoryDialog({ scriptId, open, onClose, canRestore, onRestored 
         <div className={styles.historyPreview}>
           {error && <Banner tone="error">{error}</Banner>}
           {!selected && !error && <p className={styles.empty}>Choose a version to preview it. Restoring keeps everything: your current script is saved in the history first.</p>}
-          {selected && !doc && !error && <Spinner label="Loading version" />}
+          {selected && !doc && !avDoc && !error && <Spinner label="Loading version" />}
           {doc && <PageView doc={doc} pages={pages} />}
+          {avDoc && (
+            <table className={avStyles.preview}>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Video</th>
+                  <th>Audio</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                {avDoc.rows.map((r, i) => (
+                  <tr key={r.id}>
+                    <td>{i + 1}</td>
+                    <td>{r.video}</td>
+                    <td>{r.audio}</td>
+                    <td>{rowSeconds(r).seconds ? formatDuration(rowSeconds(r).seconds) : ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
     </Dialog>

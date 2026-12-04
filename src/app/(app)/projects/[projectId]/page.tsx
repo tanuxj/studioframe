@@ -75,8 +75,17 @@ async function Overview({ params }: { params: Promise<{ projectId: string }> }) 
           )}
           <p className={styles.muted}>
             Default writing workspace: {WORKSPACE_LABEL[defaultWorkspace(project.type)]}.{" "}
-            {defaultWorkspace(project.type) === "screenplay" ? <Link href={`/projects/${project.id}/screenplay`}>Open the screenplay</Link> : "That editor is coming soon."}{" "}
-            {defaultWorkspace(project.type) !== "screenplay" && <Link href={`/projects/${project.id}/screenplay`}>Write a screenplay instead</Link>}
+            {defaultWorkspace(project.type) === "screenplay" && <Link href={`/projects/${project.id}/screenplay`}>Open the screenplay</Link>}
+            {defaultWorkspace(project.type) === "av-scripts" && (
+              <>
+                <Link href={`/projects/${project.id}/av-scripts`}>Open the AV script</Link> or <Link href={`/projects/${project.id}/screenplay`}>write a screenplay instead</Link>.
+              </>
+            )}
+            {defaultWorkspace(project.type) === "short-form" && (
+              <>
+                That editor is coming soon. <Link href={`/projects/${project.id}/screenplay`}>Write a screenplay instead</Link>.
+              </>
+            )}
           </p>
         </div>
         <aside aria-labelledby="activity">

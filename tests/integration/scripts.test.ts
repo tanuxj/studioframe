@@ -49,7 +49,7 @@ describe("create and read", () => {
 
   it("rejects unknown kinds, kinds not built yet, and bad titles", async () => {
     expect((await err(scripts.createScript(ownerId, orgId, projectId, { kind: "novel", title: "x" }))).code).toBe("validation");
-    expect((await err(scripts.createScript(ownerId, orgId, projectId, { kind: "av", title: "x" }))).code).toBe("validation");
+    expect((await err(scripts.createScript(ownerId, orgId, projectId, { kind: "short_form", title: "x" }))).code).toBe("validation");
     expect((await err(scripts.createScript(ownerId, orgId, projectId, { kind: "screenplay", title: "  " }))).code).toBe("validation");
     expect(await Script.count()).toBe(0);
   });
@@ -237,5 +237,19 @@ describe("tenancy", () => {
     for (const id of ["x", "../etc", "' OR 1=1 --", "00000000-0000-0000-0000-000000000000"]) {
       expect((await err(scripts.getScript(ownerId, orgId, id))).code).toBe("not_found");
     }
+  });
+});
+
+describe("AV scripts", () => {
+  it("creates an empty two-column script, saves rows with timing, and refuses malformed content", async () => {
+    const s = await scripts.createScript(ownerId, orgId, projectId, { kind: "av", title: "Spot" });
+    expect((await scripts.getScript(ownerId, orgId, s.id)).content).toMatchObject({ meta: {}, rows: [{ video: "", audio: "" }] });
+    const good = { meta: { client: "Acme", targetSeconds: 30 }, rows: [{ id: "r1", video: "Sunrise", audio: "VO: Hi", seconds: 5 }] };
+    const r = await scripts.saveScript(ownerId, orgId, s.id, { baseVersion: 1, content: good });
+    expect(r.version).toBe(2);
+    expect((await scripts.getScript(ownerId, orgId, s.id)).content).toEqual(good);
+    expect((await err(scripts.saveScript(ownerId, orgId, s.id, { baseVersion: 2, content: { rows: [{ id: "a", video: 1, audio: "" }] } }))).code).toBe("validation");
+    // a screenplay document is not a valid AV document
+    expect((await err(scripts.saveScript(ownerId, orgId, s.id, { baseVersion: 2, content: doc("hello") }))).code).toBe("validation");
   });
 });

@@ -8,6 +8,7 @@ import { authorize, isUuid } from "@/server/permissions/authorize";
 import { Project } from "@/server/database/models/project";
 import { Script, ScriptRevision, type RevisionKind, type ScriptKind } from "@/server/database/models/script";
 import { User } from "@/server/database/models/user";
+import { emptyAv, validateAv } from "./av/model";
 import { emptyScreenplay, validateScreenplay } from "./screenplay/model";
 import type { Transaction } from "sequelize";
 
@@ -25,8 +26,9 @@ const notFound = () => new AppError("not_found", "Script not found.");
 /** Per-kind content validators. AV and short-form arrive in later steps; until then they cannot be created. */
 const VALIDATORS: Partial<Record<ScriptKind, (c: unknown) => { ok: true; doc: unknown } | { ok: false; error: string }>> = {
   screenplay: (c) => validateScreenplay(c),
+  av: (c) => validateAv(c),
 };
-const EMPTY: Partial<Record<ScriptKind, () => unknown>> = { screenplay: emptyScreenplay };
+const EMPTY: Partial<Record<ScriptKind, () => unknown>> = { screenplay: emptyScreenplay, av: emptyAv };
 
 function validateContent(kind: ScriptKind, content: unknown): unknown {
   const validator = VALIDATORS[kind];

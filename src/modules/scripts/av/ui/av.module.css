@@ -1,0 +1,154 @@
+/* AV script: product UI type, two readable columns. No screenplay font here. */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.titleInput {
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md, 8px);
+  padding: var(--space-1) var(--space-2);
+  background: transparent;
+  flex: 1 1 14rem;
+  min-width: 0;
+  color: var(--color-text);
+}
+.titleInput:hover:not(:disabled),
+.titleInput:focus {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+}
+.meta,
+.status {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+.statusError {
+  color: var(--color-danger, #b3261e);
+}
+.tools {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+  flex: 1 1 100%;
+}
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 20rem));
+  gap: var(--space-4);
+  margin: var(--space-3) 0 var(--space-4);
+}
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 8px);
+}
+.table th {
+  text-align: left;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+.table td {
+  vertical-align: top;
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+.numCol {
+  width: 2.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  text-align: right;
+}
+.secCol {
+  width: 5.5rem;
+}
+.actCol {
+  width: 7.5rem;
+  white-space: nowrap;
+}
+.actCol button {
+  font: inherit;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--color-text);
+  margin-right: 2px;
+}
+.actCol button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.actCol button:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+.cell {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  line-height: 1.5;
+  resize: none;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: var(--space-1) var(--space-2);
+  background: transparent;
+  color: var(--color-text);
+  min-height: 3.25rem;
+}
+.cell:hover:not(:disabled) {
+  border-color: var(--color-border);
+}
+.cell:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  background: var(--color-surface);
+}
+.secInput {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.secInput::placeholder {
+  color: var(--color-text-muted);
+}
+.hint {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+.preview {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+.preview th,
+.preview td {
+  text-align: left;
+  vertical-align: top;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  white-space: pre-wrap;
+}

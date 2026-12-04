@@ -17,17 +17,20 @@ async function context() {
   return { user, org: active };
 }
 
-export async function createScreenplayAction(_prev: FormState, form: FormData): Promise<FormState> {
+const CREATABLE = { screenplay: "screenplay", av: "av-scripts" } as const;
+
+export async function createScriptAction(_prev: FormState, form: FormData): Promise<FormState> {
   const { user, org } = await context();
   const projectId = text(form, "projectId");
+  const kind = text(form, "kind") === "av" ? "av" : "screenplay";
   const values = { title: text(form, "title") };
   let id: string;
   try {
-    id = (await scripts.createScript(user.id, org.id, projectId, { kind: "screenplay", title: values.title })).id;
+    id = (await scripts.createScript(user.id, org.id, projectId, { kind, title: values.title })).id;
   } catch (e) {
     if (e instanceof AppError) return { error: e.message, fields: e.fields, values };
     console.error("create screenplay failed", e);
     return { error: "Something went wrong. Please try again.", values };
   }
-  redirect(`/projects/${projectId}/screenplay/${id}`);
+  redirect(`/projects/${projectId}/${CREATABLE[kind]}/${id}`);
 }
