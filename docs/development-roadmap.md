@@ -1,0 +1,33 @@
+# Development roadmap
+
+Each phase ends with working, tested functionality and an update to `DEVELOPMENT_STATUS.md`. Phase details are in section 9 of the master prompt.
+
+| Phase | Scope | Exit criteria |
+|---|---|---|
+| 0 | Docs and architecture | docs reviewed |
+| 1 | Foundation: Next.js app, design tokens + UI kit, icon set, stage-rail navigation, auth, orgs/memberships/roles, Postgres + migrations, R2 adapter, projects | sign up -> create org -> create project -> upload cover to R2; cross-tenant tests pass |
+| 2 | Project workspace, screenplay, AV and short-form editors, scenes, characters, autosave, revisions, comments, scene-linked tasks, import/export base | write, reload, see revisions |
+| 3 | Breakdown | |
+| 4 | Storyboards, drawing, moodboards, floor plans, voice-to-sketch (flagged) | |
+| 5 | Shot lists | |
+| 6 | Stripboard and scheduling | |
+| 7 | Cast/crew, locations, tasks, documents, media library | |
+| 8 | Call sheets, PDF, on-set | |
+| 9 | Budget, post-production | |
+| 10 | Collaboration, extra AI, hardening, deployment docs | |
+
+## Phase 1 breakdown (one step at a time, each verified before the next)
+
+1. Scaffold Next.js + TypeScript + lint + test runner; `.env.example`; local Postgres via Docker compose
+2. Database connection, Sequelize setup, migration runner, first migrations (users, sessions)
+3. Design tokens, global CSS, base UI kit (button, input, dialog, table, empty/loading/error states)
+4. Themed icon set, stage-rail project navigation, global navigation shell
+5. Auth: sign up / in / out, sessions, password reset, email verification
+6. Organizations, memberships, invitations, roles, permission policies, audit events
+7. R2 storage adapter, upload intents, media assets
+8. Projects: create/edit/archive/delete, type defaults, cover upload, activity
+9. Tenancy and permission integration tests; docs and status update
+
+## Dependency log
+
+Filled as libraries are added: name, why, alternatives considered.

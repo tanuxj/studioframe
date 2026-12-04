@@ -1,0 +1,37 @@
+# Database schema
+
+PostgreSQL, Sequelize models, migrations in `src/server/database/migrations`. Production schema is never changed by hand.
+
+## Conventions
+
+- Primary key `id uuid`. Timestamps `created_at`, `updated_at timestamptz not null`.
+- Table names plural snake_case; columns snake_case.
+- Every org-owned row has `organization_id not null` with a foreign key. Project-owned rows also have `project_id`. Repositories require both as arguments.
+- Foreign keys are explicit with deliberate `ON DELETE` (cascade for owned children, restrict for shared references).
+- Index every foreign key and every common filter; unique constraints for natural keys (e.g. `(organization_id, user_id)` on memberships).
+- No binary data in Postgres; files are R2 objects referenced by `media_assets`.
+- Money as integer minor units plus a currency code.
+
+## Entity groups
+
+| Group | Tables (planned) | Phase |
+|---|---|---|
+| Identity | users, sessions, email_verifications, password_resets | 1 |
+| Tenancy | organizations, organization_memberships, invitations, roles, role_permissions | 1 |
+| Projects | projects, project_memberships, departments, project_activity | 1 |
+| Files | media_assets, file_versions, upload_intents | 1 |
+| Jobs / audit | jobs, audit_events, notifications | 1 (jobs, audit), 7/10 (notifications) |
+| Writing | screenplays, screenplay_versions, scenes, characters, av_scripts, av_script_rows, short_form_scripts, short_form_beats, platform_targets, comments | 2 |
+| Breakdown | breakdown_items (+ categories, scene links) | 3 |
+| Visualize | storyboards, storyboard_sequences, storyboard_frames, drawing data/assets, voice_takes, speech_transcripts, sketch_candidates, moodboards, moodboard_items, floor_plans, floor_plan_elements | 4 |
+| Shots | shot_lists, shots | 5 |
+| Schedule | stripboards, shooting_days, schedule_entries, schedule_versions | 6 |
+| Production | cast_crew, locations, tasks, task_assignees, task_links, documents | 7 |
+| Shoot | call_sheets, call_sheet_recipients | 8 |
+| Money / post | budget_categories, expenses, post_tasks | 9 |
+
+Column-level definitions are added to this file in the same change that adds each migration.
+
+## Tenancy test requirement
+
+For every repository there is an integration test that, with a valid session for org A, requests org B's record by ID and must get "not found".
