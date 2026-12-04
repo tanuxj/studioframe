@@ -4,7 +4,7 @@ Updated: 2026-12-04
 
 ## Current phase
 
-Phase 0 complete. Phase 1 in progress: steps 1-8 of 9 done.
+Phases 0 and 1 complete. Phase 2 (project workspace, screenplay and script editors) is next.
 
 ## Built and verified
 
@@ -21,12 +21,15 @@ Phase 0 complete. Phase 1 in progress: steps 1-8 of 9 done.
   - The SDK must not add an empty-body CRC32 to presigned URLs (`requestChecksumCalculation: WHEN_REQUIRED`), otherwise storage answers BadDigest.
 - Step 8: projects. Create, edit, archive/restore and permanently delete (retype the title; cover file removed too), 13 project types (each maps to a default writing workspace: narrative -> screenplay, commercial/corporate/branded/music video/event -> AV scripts, influencer/short-form/YouTube -> short-form), 6 statuses, details (logline, synopsis, genre, format, production company, client/brand, platform, dates), cover image through the step 7 upload path (replacing or removing deletes the old file), per-project activity from audit events with plain-language wording. Archived projects are read-only until restored. Pages: `/projects` (cards, Active/Archived), `/projects/new`, `/projects/:id` (overview + recent activity, stage rail mounted), `/projects/:id/settings`; Home lists recent projects. Rail items Overview and Settings are live, the rest stay disabled. Migration 0006. 26 new integration tests (full role x operation matrix over all 14 roles, cross-tenant and IDOR on every operation, cover asset ownership/purpose/deleted checks, DB CHECK lists vs code, audit trail). Browser-verified on the production build with two organizations (22 checks), including the rival getting 404 on the project and its cover image.
   - Not built yet from spec 5.2: project templates (30s commercial, creator talking-head and so on), project-level collaborators and departments (access is by organization role for now), project dates feeding the overview's "upcoming production dates".
+- Step 9: tenancy and permission tests plus the Phase 1 exit check. `tests/unit/tenancy-guards.test.ts` fails if an API route skips `orgRoute`, a server action skips authentication or reads an organization id from form data, a service function that takes a user id skips `authorize()` (explicit allow-list with reasons), or a project/media query is not scoped by `organizationId`. `tests/integration/phase1-exit.test.ts` runs sign up -> create organization -> create project -> upload cover to real object storage -> read it back -> a second tenant gets 404 on everything. Behavioural tenancy tests live with each module (organizations, media, projects: every operation, swapped ids, malformed ids, full 14-role matrix). 157 tests total.
+
+**Phase 1 exit criteria met:** sign up, create an organization, create a project, upload a cover to object storage; cross-tenant tests pass.
 
 Bugs found only by running the production build, now fixed and guarded: (1) Sequelize derived model names from class names, which production minification changes, silently breaking the session lookup, so every model now sets modelName (test enforces it); (2) Next 16 Cache Components forbids clock reads in prefetch renders and Sequelize reads Date.now() on each query, so the user lookup is marked request-time with connection().
 
 ## Next
 
-Phase 1, step 9: tenancy and permission integration tests across every module, docs, then the Phase 1 exit check (sign up, create org, create project, upload cover to storage). Then Phase 2.
+Phase 2: project workspace, screenplay editor, AV and short-form script editors, scenes and characters, autosave, revisions, comments, scene-linked tasks, import/export base. Exit: write, reload, see revisions.
 
 ## Open decisions
 
