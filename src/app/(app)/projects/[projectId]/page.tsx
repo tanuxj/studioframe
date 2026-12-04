@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/feedback/empty-state";
@@ -73,7 +74,9 @@ async function Overview({ params }: { params: Promise<{ projectId: string }> }) 
             </section>
           )}
           <p className={styles.muted}>
-            Default writing workspace: {WORKSPACE_LABEL[defaultWorkspace(project.type)]}. The editors arrive in the next phase.
+            Default writing workspace: {WORKSPACE_LABEL[defaultWorkspace(project.type)]}.{" "}
+            {defaultWorkspace(project.type) === "screenplay" ? <Link href={`/projects/${project.id}/screenplay`}>Open the screenplay</Link> : "That editor is coming soon."}{" "}
+            {defaultWorkspace(project.type) !== "screenplay" && <Link href={`/projects/${project.id}/screenplay`}>Write a screenplay instead</Link>}
           </p>
         </div>
         <aside aria-labelledby="activity">
