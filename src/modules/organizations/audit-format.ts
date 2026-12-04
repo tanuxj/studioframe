@@ -1,5 +1,12 @@
 import { ROLE_LABELS, isRole } from "@/server/permissions/defaults";
+import { projectStatusLabel } from "@/modules/projects/types";
 import type { AuditView } from "./service";
+
+const FIELD_LABELS: Record<string, string> = {
+  title: "title", type: "type", status: "status", logline: "logline", synopsis: "synopsis", genre: "genre", format: "format",
+  productionCompany: "production company", clientBrand: "client or brand", platform: "platform", startDate: "start date", endDate: "end date",
+};
+const fieldLabel = (f: string) => FIELD_LABELS[f] ?? f;
 
 const roleLabel = (v: unknown) => (isRole(v) ? ROLE_LABELS[v] : String(v ?? "unknown role"));
 const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -24,6 +31,28 @@ export function describeAudit(e: Pick<AuditView, "action" | "metadata">): string
       return `removed a member (${roleLabel(m.role)})`;
     case "member.left":
       return `left the organization (${roleLabel(m.role)})`;
+    case "project.created":
+      return `created the project "${str(m.title)}"`;
+    case "project.updated": {
+      const fields = Array.isArray(m.fields) ? (m.fields as string[]) : [];
+      const st = m.status as { from?: unknown; to?: unknown } | undefined;
+      if (st && fields.length === 1) return `changed the status from ${projectStatusLabel(String(st.from))} to ${projectStatusLabel(String(st.to))}`;
+      return fields.length ? `updated the project details (${fields.map(fieldLabel).join(", ")})` : "updated the project";
+    }
+    case "project.cover_set":
+      return "set the project cover image";
+    case "project.cover_removed":
+      return "removed the project cover image";
+    case "project.archived":
+      return `archived the project "${str(m.title)}"`;
+    case "project.restored":
+      return `restored the project "${str(m.title)}"`;
+    case "project.deleted":
+      return `deleted the project "${str(m.title)}"`;
+    case "media.uploaded":
+      return `uploaded ${str(m.fileName) || "a file"}`;
+    case "media.deleted":
+      return `deleted ${str(m.fileName) || "a file"}`;
     default:
       return e.action;
   }

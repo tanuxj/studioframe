@@ -101,3 +101,6 @@ id, organization_id, user_id, purpose, object_key (unique, server-generated), fi
 
 ### media_assets (0005)
 id, organization_id, uploaded_by, purpose, object_key (unique), file_name, content_type, size_bytes, created_at, deleted_at (soft delete; the object is removed). `project_id` and versions come with projects (step 8) and the media library (phase 7).
+
+### projects (0006)
+id, organization_id (FK, cascade), title, type (CHECK, 13 values), status (CHECK, 6 values), logline, synopsis, genre, format, production_company, client_brand, platform, start_date/end_date (DATE, CHECK end >= start), cover_asset_id (FK media_assets, set null), archived_at, created_by, timestamps. Index (organization_id, archived_at, updated_at). Also adds `audit_events_target_idx` on (target_type, target_id, created_at) for per-project activity.

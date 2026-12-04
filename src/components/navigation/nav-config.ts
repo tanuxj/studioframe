@@ -8,7 +8,7 @@ export type NavItem = { key: string; label: string; icon: IconName; href: string
 
 export const globalNav: NavItem[] = [
   { key: "home", label: "Home", icon: "studio", href: "/home", available: true },
-  { key: "projects", label: "Projects", icon: "reel", href: "/projects", available: false },
+  { key: "projects", label: "Projects", icon: "reel", href: "/projects", available: true },
   { key: "tasks", label: "My Tasks", icon: "taskSlate", href: "/tasks", available: false },
   { key: "calendar", label: "Calendar", icon: "schedule", href: "/calendar", available: false },
   { key: "contacts", label: "Contacts", icon: "contacts", href: "/contacts", available: false },
@@ -26,7 +26,7 @@ export const projectStages: ProjectStage[] = [
     key: "overview",
     label: "Overview",
     icon: "reel",
-    tools: [{ key: "overview", label: "Overview", icon: "reel", path: "", available: false }],
+    tools: [{ key: "overview", label: "Overview", icon: "reel", path: "", available: true }],
   },
   {
     key: "write",
@@ -89,7 +89,7 @@ export const projectStages: ProjectStage[] = [
     key: "settings",
     label: "Settings",
     icon: "settings",
-    tools: [{ key: "settings", label: "Project Settings", icon: "settings", path: "/settings", available: false }],
+    tools: [{ key: "settings", label: "Project Settings", icon: "settings", path: "/settings", available: true }],
   },
 ];
 
