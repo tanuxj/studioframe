@@ -4,7 +4,7 @@ Updated: 2026-12-04
 
 ## Current phase
 
-Phases 0 and 1 complete. Phase 2 (project workspace, screenplay and script editors) is next.
+Phases 0 and 1 complete. Phase 2 (project workspace, screenplay and script editors) in progress: step 1 of 8 done (see docs/development-roadmap.md).
 
 ## Built and verified
 
@@ -26,6 +26,10 @@ Phases 0 and 1 complete. Phase 2 (project workspace, screenplay and script edito
 **Phase 1 exit criteria met:** sign up, create an organization, create a project, upload a cover to object storage; cross-tenant tests pass.
 
 Bugs found only by running the production build, now fixed and guarded: (1) Sequelize derived model names from class names, which production minification changes, silently breaking the session lookup, so every model now sets modelName (test enforces it); (2) Next 16 Cache Components forbids clock reads in prefetch renders and Sequelize reads Date.now() on each query, so the user lookup is marked request-time with connection().
+
+## Phase 2
+
+- Step 1: screenplay document model in `src/modules/scripts/screenplay/` (pure code, no I/O). Element types, strict validation of untrusted documents, Fountain parse and serialize (title page, forced elements, scene numbers, dual dialogue, lyrics, page breaks, notes/boneyard stripped, round-trips), production pagination (55 lines/page, element measures, keep-with-next for headings and cues, splitting long action/dialogue, forced page breaks, runtime), scene navigator and character extraction, slugline parsing (for breakdown later), editing rules (INT./EXT. promotion, Enter flow, Tab cycle). Courier Prime (OFL) self-hosted in `public/fonts/` with its licence. 31 unit tests.
 
 ## Next
 

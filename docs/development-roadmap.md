@@ -28,6 +28,17 @@ Each phase ends with working, tested functionality and an update to `DEVELOPMENT
 8. Projects: create/edit/archive/delete, type defaults, cover upload, activity
 9. Tenancy and permission integration tests; docs and status update
 
+## Phase 2 breakdown (one step at a time, each verified before the next)
+
+1. Script document model (pure code, unit-tested): element types, Fountain parse/serialize, pagination and runtime, scene and character extraction
+2. Script persistence: scripts + revisions tables, versioned autosave with conflict detection (never silently overwrite), revision history and restore, permissions, tenancy tests
+3. Screenplay editor UI: self-hosted Courier Prime, production page geometry, auto-formatting and Enter/Tab cycling, scene navigator, page and runtime, save status
+4. Characters and scenes: character records, cue autocomplete, scene metadata, scene numbering, search and replace
+5. AV two-column script editor
+6. Short-form / creator script editor with templates
+7. Comments and scene-linked tasks from the script
+8. Development documents, import/export (Fountain, FDX, PDF), phase exit check
+
 ## Dependency log
 
 Filled as libraries are added: name, why, alternatives considered.
