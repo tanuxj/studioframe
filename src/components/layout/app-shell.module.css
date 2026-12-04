@@ -1,0 +1,75 @@
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  height: 52px;
+  padding: 0 var(--space-5);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+.brand {
+  font-weight: 700;
+  font-size: var(--text-heading);
+  color: var(--color-text);
+  letter-spacing: -0.01em;
+  flex: none;
+}
+.brand:hover {
+  text-decoration: none;
+}
+.topbar nav {
+  flex: 1;
+  min-width: 0;
+}
+.user {
+  flex: none;
+}
+.main {
+  flex: 1;
+  padding: var(--space-6) var(--space-5);
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.skip {
+  position: absolute;
+  left: -9999px;
+  top: var(--space-2);
+  background: var(--color-surface);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  z-index: 10;
+}
+.skip:focus {
+  left: var(--space-2);
+}
+
+.project {
+  min-width: 0;
+  display: flex;
+  gap: var(--space-6);
+  align-items: flex-start;
+}
+.work {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 800px) {
+  .project {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-4);
+  }
+  .topbar {
+    gap: var(--space-3);
+    padding: 0 var(--space-3);
+  }
+  .main {
+    padding: var(--space-4) var(--space-3);
+  }
+}

@@ -1,0 +1,119 @@
+/* global top navigation */
+.globalNav ul,
+.rail ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.globalNav ul {
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.globalLink {
+  position: relative; /* contains sr-only text so the scroll strip clips it */
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background var(--motion), color var(--motion);
+}
+a.globalLink:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.active {
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+a.active:hover {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+.soon {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* project stage rail */
+.rail {
+  width: 176px;
+  flex: none;
+}
+.rail > ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 40px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font-weight: 500;
+  border-left: 2px solid transparent;
+}
+a.stage:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.stage.active {
+  color: var(--color-accent);
+  background: transparent;
+  border-left-color: var(--color-accent);
+}
+.tools {
+  display: flex;
+  flex-direction: column;
+  margin: 2px 0 var(--space-2) 0;
+  padding-left: calc(var(--space-3) + 20px + var(--space-3)) !important;
+}
+.tool {
+  position: relative;
+  display: block;
+  padding: 4px 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-meta);
+}
+a.tool:hover {
+  color: var(--color-text);
+  text-decoration: none;
+}
+.toolActive {
+  color: var(--color-accent);
+  font-weight: 500;
+}
+
+@media (max-width: 800px) {
+  .rail {
+    width: 100%;
+    min-width: 0;
+  }
+  .rail > ul {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  .stage {
+    flex: none;
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+  }
+  .stage.active {
+    border-bottom-color: var(--color-accent);
+  }
+  .tools {
+    display: none;
+  }
+}
