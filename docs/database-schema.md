@@ -35,3 +35,30 @@ Column-level definitions are added to this file in the same change that adds eac
 ## Tenancy test requirement
 
 For every repository there is an integration test that, with a valid session for org A, requests org B's record by ID and must get "not found".
+
+## Implemented tables
+
+Migrations: `src/server/database/migrations`, tracked in `schema_migrations`.
+
+### users (0001)
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | `gen_random_uuid()` |
+| email | citext, unique, not null | case-insensitive uniqueness |
+| password_hash | text, not null | argon2id (added in step 5) |
+| name | text, not null | |
+| email_verified_at | timestamptz null | |
+| disabled_at | timestamptz null | disabled users cannot sign in |
+| created_at, updated_at | timestamptz not null | default `now()` |
+
+### sessions (0002)
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| user_id | uuid FK users(id) ON DELETE CASCADE, indexed | |
+| token_hash | text, unique | only a hash of the cookie token is stored |
+| user_agent, ip | text null | for the active-sessions list |
+| expires_at | timestamptz not null, indexed | |
+| last_seen_at | timestamptz not null | |
+| revoked_at | timestamptz null | sign-out / revoke |
+| created_at, updated_at | timestamptz not null | |

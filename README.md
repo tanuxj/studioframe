@@ -30,6 +30,7 @@ Requires Node 22+, pnpm and Docker.
 pnpm install
 cp .env.example .env
 pnpm db:up        # Postgres on :5433, S3-compatible store (R2 stand-in) on :9100
+pnpm db:migrate   # apply migrations to the dev database
 pnpm dev          # http://localhost:3000, health check at /api/health
 pnpm typecheck && pnpm lint && pnpm test
 ```

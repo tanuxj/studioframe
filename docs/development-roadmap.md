@@ -36,3 +36,6 @@ Filled as libraries are added: name, why, alternatives considered.
 |---|---|
 | next, react | required stack |
 | vitest | unit and integration tests; fast, TS-native |
+| sequelize, pg | required ORM and driver (spec: Sequelize, no Prisma) |
+| umzug | migration runner for Sequelize; lets migrations be TypeScript (sequelize-cli is JS-only and awkward with TS) |
+| tsx | runs the migration script and future scripts in TypeScript without a build step |
