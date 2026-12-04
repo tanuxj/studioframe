@@ -95,3 +95,9 @@ id, organization_id, email, role (CHECK, never `owner`), token_hash (SHA-256), i
 
 ### audit_events (0004)
 id, organization_id, actor_id, action, target_type, target_id, metadata jsonb, created_at. Written in the same transaction as the change.
+
+### upload_intents (0005)
+id, organization_id, user_id, purpose, object_key (unique, server-generated), file_name (metadata only), content_type, size_bytes, status (pending/completed/expired, CHECK), expires_at. Index on (status, expires_at) for the sweep.
+
+### media_assets (0005)
+id, organization_id, uploaded_by, purpose, object_key (unique), file_name, content_type, size_bytes, created_at, deleted_at (soft delete; the object is removed). `project_id` and versions come with projects (step 8) and the media library (phase 7).
