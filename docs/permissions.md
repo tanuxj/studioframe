@@ -34,3 +34,7 @@ Each role has a table-driven test of allowed and denied actions. Cross-tenant ID
 ## Implemented (Phase 1 step 6)
 
 Permissions: org:view/update/delete, members:view/invite/update_role/remove, audit:view, project:create/view/update/archive/delete, script:view/edit, schedule:edit, budget:view/edit, contacts:view_sensitive, callsheet:publish, files:upload/delete. Owner has all; Administrator all except org:delete; Client Viewer only org:view, project:view, script:view. The organization id always comes from the server-side active selection, never a form field. Last owner cannot be demoted, removed or leave.
+
+## Implemented (Phase 3 step 1)
+
+Added `breakdown:view` (every role that can open a project except Client Viewer, who sees scripts but not production planning) and `breakdown:edit` (Owner, Administrator, Producer, Production Manager, Director, Assistant Director, Department Head, Agency Producer). Archived projects are read-only for the breakdown; locked scripts are not, because the breakdown is what you keep working on after a lock.

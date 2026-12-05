@@ -44,7 +44,7 @@ export const projectStages: ProjectStage[] = [
     key: "breakdown",
     label: "Breakdown",
     icon: "breakdown",
-    tools: [{ key: "breakdown", label: "Breakdown", icon: "breakdown", path: "/breakdown", available: false }],
+    tools: [{ key: "breakdown", label: "Breakdown", icon: "breakdown", path: "/breakdown", available: true }],
   },
   {
     key: "visualize",

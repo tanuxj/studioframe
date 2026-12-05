@@ -41,9 +41,21 @@ Bugs found only by running the production build, now fixed and guarded: (1) Sequ
   - Found by the browser run: a `key`-ed `<table>` re-created itself on every keystroke and left the old copies in the page (one table per character typed). The key was unnecessary (cells are controlled) and was removed; worth remembering if a keyed table or similar is ever reintroduced.
   - Known gaps: no cue autocomplete or scene numbers in AV (not needed); import/export (CSV/PDF) comes in step 8.
 
+
+## Phase 3 (started before Phase 2 steps 6-8, at the user's request)
+
+- Steps 1 and 2: script breakdown for screenplays. Migration 0008 (`breakdown_elements`, `breakdown_items`, `breakdown_scenes`). An element (prop, cast member, location...) is one record per project and category (case/spacing-insensitive identity), reused in any number of scenes with a quantity and a note per scene. Scenes are identified by the scene heading's stable block id, so editing the script never detaches the breakdown. Categories: cast, background actors, props, set dressing, locations, costumes, hair and makeup, vehicles, animals, stunts, special effects, visual effects, sound, camera, lighting, production notes, other; each with a colour and a default department; element status needed / sourced / confirmed; scene status not started / in progress / done and scene notes.
+  - Suggestions are read from the script (speaking characters, locations from headings, ALL-CAPS words in action as props, keyword hints for vehicles, animals, stunts and effects) and are only ever proposals: the user ticks the ones to add, or adds all suggested cast and locations. Accepting is idempotent and manual edits are never touched when the script changes.
+  - Script revision impact: after the script is edited, a scene whose heading changed is flagged ("Keep items" confirms the new heading) and a deleted scene's items are flagged with "Move to scene" or "Remove items". Nothing is changed automatically.
+  - Permissions `breakdown:view` / `breakdown:edit` (see docs/permissions.md). Archived projects are read-only; locked scripts are not. Audit events for element and suggestion changes.
+  - Workspace at `/projects/:id/breakdown[/:scriptId]` ("Breakdown" is now live in the rail): scene list with item counts and status dots, per-scene panel with colour-grouped items, quantity, remove, add (any category, reusing existing elements), suggestions, status, notes.
+  - 8 + 13 unit and integration tests (vocabulary, suggestions, CRUD, validation, impact, archived/locked, cross-tenant and cross-project id substitution, full 14-role matrix), tenancy guard extended to the breakdown service and routes, 25-check browser run on the production build. 291 tests total.
+  - Not yet built (steps 3-4 of Phase 3): element catalogue with filters and editing, department ownership views, links to people/locations/documents, breakdown reports and exports, breakdown for AV and short-form scripts.
+  - Heads-up: migration 0008 must be applied (`pnpm db:migrate`) wherever this is deployed.
+
 ## Next
 
-Phase 2 step 6: short-form / creator script editor with templates.
+Phase 3 step 3: element catalogue, filters (scene, department, category, status) and department views. Phase 2 steps 6-8 (short-form editor, comments and scene tasks, import/export) are still open.
 
 ## Open decisions
 

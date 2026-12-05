@@ -81,9 +81,9 @@ describe("StageRailView", () => {
     expect(within(rail).queryByRole("link", { name: /Breakdown/ })).toBeNull();
   });
 
-  it("only links stages that have a built tool (Overview, Write and Settings today)", () => {
+  it("only links stages that have a built tool (Overview, Write, Breakdown and Settings today)", () => {
     render(<StageRailView projectId="p1" pathname="/projects/p1" />);
     const links = within(screen.getByRole("navigation", { name: "Project" })).queryAllByRole("link");
-    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/projects/p1", "/projects/p1/screenplay", "/projects/p1/settings"]);
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/projects/p1", "/projects/p1/screenplay", "/projects/p1/breakdown", "/projects/p1/settings"]);
   });
 });

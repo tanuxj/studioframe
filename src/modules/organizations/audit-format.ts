@@ -59,6 +59,14 @@ export function describeAudit(e: Pick<AuditView, "action" | "metadata">): string
       return `unlocked the script "${str(m.title)}"`;
     case "script.deleted":
       return `deleted the script "${str(m.title)}"`;
+    case "breakdown.element_created":
+      return `added "${str(m.name)}" to the breakdown`;
+    case "breakdown.element_updated":
+      return `updated "${str(m.name)}" in the breakdown`;
+    case "breakdown.element_deleted":
+      return `removed "${str(m.name)}" from the breakdown`;
+    case "breakdown.suggestions_accepted":
+      return `accepted ${typeof m.added === "number" ? m.added : "some"} breakdown suggestions`;
     case "media.uploaded":
       return `uploaded ${str(m.fileName) || "a file"}`;
     case "media.deleted":

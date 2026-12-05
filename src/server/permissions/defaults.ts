@@ -55,6 +55,8 @@ export const PERMISSIONS = [
   "script:view",
   "script:edit",
   "script:lock",
+  "breakdown:view",
+  "breakdown:edit",
   "schedule:edit",
   "budget:view",
   "budget:edit",
@@ -66,18 +68,18 @@ export const PERMISSIONS = [
 export type Permission = (typeof PERMISSIONS)[number];
 
 const PROJECT_MANAGE: Permission[] = ["project:create", "project:view", "project:update", "project:archive"];
-const BASE: Permission[] = ["org:view", "members:view", "project:view", "script:view"];
+const BASE: Permission[] = ["org:view", "members:view", "project:view", "script:view", "breakdown:view"];
 
 const grants: Record<Role, Permission[]> = {
   owner: [...PERMISSIONS],
   administrator: PERMISSIONS.filter((p) => p !== "org:delete"),
-  producer: [...BASE, ...PROJECT_MANAGE, "script:edit", "script:lock", "schedule:edit", "budget:view", "budget:edit", "contacts:view_sensitive", "callsheet:publish", "files:upload", "files:delete"],
-  production_manager: [...BASE, ...PROJECT_MANAGE, "script:lock", "schedule:edit", "budget:view", "budget:edit", "contacts:view_sensitive", "callsheet:publish", "files:upload", "files:delete"],
-  director: [...BASE, "project:update", "script:edit", "script:lock", "files:upload"],
+  producer: [...BASE, "breakdown:edit", ...PROJECT_MANAGE, "script:edit", "script:lock", "schedule:edit", "budget:view", "budget:edit", "contacts:view_sensitive", "callsheet:publish", "files:upload", "files:delete"],
+  production_manager: [...BASE, "breakdown:edit", ...PROJECT_MANAGE, "script:lock", "schedule:edit", "budget:view", "budget:edit", "contacts:view_sensitive", "callsheet:publish", "files:upload", "files:delete"],
+  director: [...BASE, "breakdown:edit", "project:update", "script:edit", "script:lock", "files:upload"],
   screenwriter: [...BASE, "script:edit", "files:upload"],
-  assistant_director: [...BASE, "schedule:edit", "contacts:view_sensitive", "callsheet:publish", "files:upload"],
-  department_head: [...BASE, "files:upload"],
-  agency_producer: [...BASE, ...PROJECT_MANAGE, "script:edit", "schedule:edit", "budget:view", "files:upload"],
+  assistant_director: [...BASE, "breakdown:edit", "schedule:edit", "contacts:view_sensitive", "callsheet:publish", "files:upload"],
+  department_head: [...BASE, "breakdown:edit", "files:upload"],
+  agency_producer: [...BASE, "breakdown:edit", ...PROJECT_MANAGE, "script:edit", "schedule:edit", "budget:view", "files:upload"],
   copywriter_creative: [...BASE, "script:edit", "files:upload"],
   content_creator: [...BASE, "script:edit", "files:upload"],
   social_producer: [...BASE, "project:create", "project:update", "script:edit", "files:upload"],
