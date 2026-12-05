@@ -211,6 +211,59 @@ describe("tenancy", () => {
   });
 });
 
+describe("catalogue: merge and bulk edit", () => {
+  const mk = (name: string, category = "props") => bd.createElement(ownerId, orgId, projectId, { category, name });
+  const place = (elementId: string, i: number, quantity?: number) => bd.addItem(ownerId, orgId, projectId, scriptId, { sceneBlockId: sceneIds()[i], elementId, quantity });
+
+  it("merges a duplicate into another: items move, shared scenes add their quantities, the duplicate disappears", async () => {
+    const a = await mk("Umbrella");
+    const b = await mk("Red umbrella");
+    await place(a.id, 0, 2);
+    await place(a.id, 1);
+    await place(b.id, 0, 3);
+    const r = await bd.mergeElements(ownerId, orgId, projectId, { fromId: a.id, intoId: b.id });
+    expect(r.moved).toBe(2);
+    expect(await BreakdownElement.findByPk(a.id)).toBeNull();
+    const items = await BreakdownItem.findAll({ where: { elementId: b.id }, order: [["sceneBlockId", "ASC"]] });
+    expect(items).toHaveLength(2);
+    expect(items.find((i) => i.sceneBlockId === sceneIds()[0])!.quantity).toBe(5);
+    expect(r.merged.sceneCount).toBe(2);
+  });
+  it("only merges real, distinct elements of the same category", async () => {
+    const a = await mk("Lamp");
+    const c = await mk("Lamp", "set_dressing");
+    expect((await err(bd.mergeElements(ownerId, orgId, projectId, { fromId: a.id, intoId: a.id }))).code).toBe("validation");
+    expect((await err(bd.mergeElements(ownerId, orgId, projectId, { fromId: a.id, intoId: c.id }))).code).toBe("validation");
+    expect((await err(bd.mergeElements(ownerId, orgId, projectId, { fromId: a.id, intoId: "nope" }))).code).toBe("not_found");
+    expect(await BreakdownElement.findByPk(a.id)).not.toBeNull();
+  });
+  it("bulk-sets department and status, all or nothing", async () => {
+    const a = await mk("Chair");
+    const b = await mk("Table");
+    expect(await bd.bulkUpdateElements(ownerId, orgId, projectId, { ids: [a.id, b.id], department: "Art", status: "sourced" })).toEqual({ updated: 2 });
+    for (const id of [a.id, b.id]) expect(await BreakdownElement.findByPk(id)).toMatchObject({ department: "Art", status: "sourced" });
+    const p2 = (await projects.createProject(ownerId, orgId, { title: "Other", type: "short_film" })).id;
+    const foreign = await bd.createElement(ownerId, orgId, p2, { category: "props", name: "Vase" });
+    expect((await err(bd.bulkUpdateElements(ownerId, orgId, projectId, { ids: [a.id, foreign.id], status: "confirmed" }))).code).toBe("not_found");
+    expect((await BreakdownElement.findByPk(a.id))!.status).toBe("sourced");
+    expect((await err(bd.bulkUpdateElements(ownerId, orgId, projectId, { ids: [a.id] }))).code).toBe("validation");
+    expect((await err(bd.bulkUpdateElements(ownerId, orgId, projectId, { ids: [a.id], department: "Nope" }))).code).toBe("validation");
+  });
+  it("is refused for other organizations, view-only roles and archived projects", async () => {
+    const a = await mk("Rug");
+    const b = await mk("Mat");
+    expect((await err(bd.mergeElements(otherOwnerId, otherOrgId, projectId, { fromId: a.id, intoId: b.id }))).code).toBe("not_found");
+    expect((await err(bd.bulkUpdateElements(otherOwnerId, otherOrgId, projectId, { ids: [a.id], status: "sourced" }))).code).toBe("not_found");
+    const v = await mkUser("viewer");
+    await addMember(orgId, v.id, "client_viewer");
+    expect((await err(bd.mergeElements(v.id, orgId, projectId, { fromId: a.id, intoId: b.id }))).code).toBe("forbidden");
+    expect((await err(bd.bulkUpdateElements(v.id, orgId, projectId, { ids: [a.id], status: "sourced" }))).code).toBe("forbidden");
+    await projects.archiveProject(ownerId, orgId, projectId);
+    expect((await err(bd.mergeElements(ownerId, orgId, projectId, { fromId: a.id, intoId: b.id }))).code).toBe("conflict");
+    expect((await err(bd.bulkUpdateElements(ownerId, orgId, projectId, { ids: [a.id], status: "sourced" }))).code).toBe("conflict");
+  });
+});
+
 describe("permissions", () => {
   it("only the right roles can edit; client viewers cannot even view; everyone else views", async () => {
     expect(PERMISSIONS).toContain("breakdown:edit");

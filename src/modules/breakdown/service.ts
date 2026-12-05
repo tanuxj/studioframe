@@ -203,6 +203,70 @@ export async function deleteElement(userId: string, organizationId: string, proj
   });
 }
 
+const mergeSchema = z.object({ fromId: z.string(), intoId: z.string() });
+const bulkSchema = z
+  .object({
+    ids: z.array(z.string()).min(1, "Choose at least one element.").max(200, "Change at most 200 elements at a time."),
+    department: departmentSchema.optional(),
+    status: z.enum(ELEMENT_STATUSES).optional(),
+  })
+  .refine((v) => v.department !== undefined || v.status !== undefined, { message: "Choose a department or a status." });
+
+/** Fold a duplicate element into another of the same category. Its scene items move across; where both were already in a scene the quantities add up. */
+export async function mergeElements(userId: string, organizationId: string, projectId: string, input: unknown): Promise<{ moved: number; merged: ElementView }> {
+  await authorize(userId, "breakdown:edit", organizationId);
+  const data = parse(mergeSchema, input);
+  if (data.fromId === data.intoId) throw new AppError("validation", "Choose two different elements.");
+  return getSequelize().transaction(async (t) => {
+    await writableProject(organizationId, projectId, t);
+    const from = await elementFor(organizationId, projectId, data.fromId, t);
+    const into = await elementFor(organizationId, projectId, data.intoId, t);
+    if (from.category !== into.category) throw new AppError("validation", "Only elements in the same category can be merged.");
+    const mine = await BreakdownItem.findAll({ where: { organizationId, projectId, elementId: from.id }, transaction: t });
+    const theirs = await BreakdownItem.findAll({ where: { organizationId, projectId, elementId: into.id }, transaction: t });
+    const at = new Map(theirs.map((i) => [`${i.scriptId}|${i.sceneBlockId}`, i]));
+    let moved = 0;
+    for (const i of mine) {
+      const same = at.get(`${i.scriptId}|${i.sceneBlockId}`);
+      if (same) {
+        same.quantity = Math.min(999, same.quantity + i.quantity);
+        if (i.notes) same.notes = [same.notes, i.notes].filter(Boolean).join(" / ").slice(0, 2000);
+        await same.save({ transaction: t });
+        await i.destroy({ transaction: t });
+      } else {
+        i.elementId = into.id;
+        await i.save({ transaction: t });
+      }
+      moved++;
+    }
+    if (from.notes) into.notes = [into.notes, from.notes].filter(Boolean).join(" / ").slice(0, 2000);
+    into.updatedBy = userId;
+    await into.save({ transaction: t });
+    await from.destroy({ transaction: t });
+    await recordAudit({ organizationId, actorUserId: userId, action: "breakdown.elements_merged", targetType: "project", targetId: projectId, metadata: { from: from.name, into: into.name, category: into.category, moved } }, t);
+    return { moved, merged: elementView(into, await BreakdownItem.count({ where: { elementId: into.id, organizationId }, transaction: t })) };
+  });
+}
+
+/** Set the owning department and/or status of several elements at once. */
+export async function bulkUpdateElements(userId: string, organizationId: string, projectId: string, input: unknown): Promise<{ updated: number }> {
+  await authorize(userId, "breakdown:edit", organizationId);
+  const data = parse(bulkSchema, input);
+  const ids = [...new Set(data.ids)];
+  if (!ids.every(isUuid)) throw notFound("Element");
+  return getSequelize().transaction(async (t) => {
+    await writableProject(organizationId, projectId, t);
+    const found = await BreakdownElement.findAll({ where: { organizationId, projectId, id: { [Op.in]: ids } }, transaction: t });
+    if (found.length !== ids.length) throw notFound("Element");
+    const patch: { department?: string; status?: string; updatedBy: string } = { updatedBy: userId };
+    if (data.department !== undefined) patch.department = data.department;
+    if (data.status !== undefined) patch.status = data.status;
+    await BreakdownElement.update(patch, { where: { organizationId, projectId, id: { [Op.in]: ids } }, transaction: t });
+    await recordAudit({ organizationId, actorUserId: userId, action: "breakdown.elements_bulk_updated", targetType: "project", targetId: projectId, metadata: { count: ids.length, department: data.department, status: data.status } }, t);
+    return { updated: ids.length };
+  });
+}
+
 const elementView = (e: BreakdownElement, sceneCount: number): ElementView => ({ id: e.id, category: e.category, name: e.name, department: e.department, status: e.status, notes: e.notes, sceneCount });
 
 // ------------------------------------------------------------------ scene items

@@ -50,7 +50,10 @@ Bugs found only by running the production build, now fixed and guarded: (1) Sequ
   - Permissions `breakdown:view` / `breakdown:edit` (see docs/permissions.md). Archived projects are read-only; locked scripts are not. Audit events for element and suggestion changes.
   - Workspace at `/projects/:id/breakdown[/:scriptId]` ("Breakdown" is now live in the rail): scene list with item counts and status dots, per-scene panel with colour-grouped items, quantity, remove, add (any category, reusing existing elements), suggestions, status, notes.
   - 8 + 13 unit and integration tests (vocabulary, suggestions, CRUD, validation, impact, archived/locked, cross-tenant and cross-project id substitution, full 14-role matrix), tenancy guard extended to the breakdown service and routes, 25-check browser run on the production build. 291 tests total.
-  - Not yet built (steps 3-4 of Phase 3): element catalogue with filters and editing, department ownership views, links to people/locations/documents, breakdown reports and exports, breakdown for AV and short-form scripts.
+- Step 3: element catalogue and department views. A second tab in the breakdown workspace ("Element catalogue (N)") lists every element of the project with its category, owning department, status and the scenes it appears in (with total quantity). Filters: search by name, scene, department, category, status, with a live "Showing X of Y" and Clear filters. "Group by department" shows each department with a confirmed-of-total progress bar, in the standard department order. Inline status change; an Edit panel (name, category, department, status, notes; duplicate names are refused with a message; Delete asks first and says how many scenes lose it). Select rows for bulk department/status changes (all or nothing, up to 200), or select two elements of the same category and merge one into the other: its scene items move across, quantities add up where both were in a scene, notes are joined, the duplicate disappears. New service functions `mergeElements` and `bulkUpdateElements` with routes `POST /api/projects/:id/breakdown/elements/{merge,bulk}`, audited, `breakdown:edit` only, archived projects refused. No new migration.
+  - Tests: 4 new integration tests (merge, same-category and distinct rules, bulk all-or-nothing and cross-project ids, cross-tenant, view-only roles, archived); 36-check browser run on the production build (empty state, all filters, inline status and reload, department view, edit, rename clash, merge, mixed-category merge refused, bulk, declined and confirmed delete). 446 tests total.
+  - Not yet built: links from elements to people, locations and documents (those modules arrive in Phase 7).
+  - Not yet built (rest of Phase 3, step 4): breakdown reports and exports, breakdown for AV and short-form scripts.
   - Heads-up: migration 0008 must be applied (`pnpm db:migrate`) wherever this is deployed.
 
 ## Phase 4 (visualization; started before Phase 3 steps 3-4, at the user's request)
@@ -78,7 +81,7 @@ Bugs found only by running the production build, now fixed and guarded: (1) Sequ
 
 ## Next
 
-Phase 4 is complete. Next: Phase 3 step 3: element catalogue, filters (scene, department, category, status) and department views. Phase 2 steps 6-8 (short-form editor, comments and scene tasks, import/export) are still open.
+Phase 4 is complete and Phase 3 step 3 (catalogue) is done. Next: Phase 3 step 4 (reports, CSV, print, AV/short-form breakdown). Phase 2 steps 6-8 (short-form editor, comments and scene tasks, import/export) are still open.
 
 ## Open decisions
 

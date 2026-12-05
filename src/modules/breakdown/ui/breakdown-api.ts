@@ -38,6 +38,8 @@ export function breakdownApi(projectId: string, scriptId: string) {
     removeItem: (id: string) => call<void>(`${p}/breakdown/items/${id}`, { method: "DELETE" }),
     createElement: (input: { category: string; name: string; department?: string; status?: string; notes?: string }) => call<ElementView>(`${p}/breakdown/elements`, json("POST", input)),
     updateElement: (id: string, patch: Record<string, unknown>) => call<ElementView>(`${p}/breakdown/elements/${id}`, json("PATCH", patch)),
+    mergeElements: (fromId: string, intoId: string) => call<{ moved: number; merged: ElementView }>(`${p}/breakdown/elements/merge`, json("POST", { fromId, intoId })),
+    bulkElements: (ids: string[], patch: { department?: string; status?: string }) => call<{ updated: number }>(`${p}/breakdown/elements/bulk`, json("POST", { ids, ...patch })),
     deleteElement: (id: string) => call<void>(`${p}/breakdown/elements/${id}`, { method: "DELETE" }),
     setScene: (sceneBlockId: string, patch: { status?: string; notes?: string | null }) => call<{ status: string; notes: string | null }>(`${s}/scenes/${encodeURIComponent(sceneBlockId)}`, json("PUT", patch)),
     resolve: (input: { action: "confirm" | "move" | "discard"; sceneBlockId: string; toSceneBlockId?: string }) => call<{ affected: number }>(`${s}/impact`, json("POST", input)),

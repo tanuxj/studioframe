@@ -6,6 +6,7 @@ import { Field, Input, Select, Textarea } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 import { CATEGORIES, SCENE_STATUSES, SCENE_STATUS_LABELS, categoryInfo, elementKey, isCategory, type CategoryKey } from "../categories";
+import { ElementCatalogue } from "./element-catalogue";
 import type { BreakdownView, ElementView } from "../service";
 import type { Suggestion } from "../suggest";
 import { ApiError, breakdownApi } from "./breakdown-api";
@@ -27,6 +28,7 @@ export function BreakdownWorkspace({ projectId, scriptId, initial, initialSugges
   const [addCategory, setAddCategory] = useState<CategoryKey>("props");
   const [addName, setAddName] = useState("");
   const [notesDraft, setNotesDraft] = useState<{ id: string; text: string } | null>(null);
+  const [tab, setTab] = useState<"scenes" | "catalogue">("scenes");
   const listId = useId();
 
   const editable = canEdit && !archived;
@@ -128,7 +130,19 @@ export function BreakdownWorkspace({ projectId, scriptId, initial, initialSugges
         </Banner>
       )}
 
-      {view.scenes.length === 0 ? (
+      <div className={styles.tabs} role="tablist" aria-label="Breakdown views">
+        <button type="button" role="tab" id="bd-tab-scenes" aria-selected={tab === "scenes"} aria-controls="bd-view" className={styles.tab} onClick={() => setTab("scenes")}>
+          Scenes
+        </button>
+        <button type="button" role="tab" id="bd-tab-catalogue" aria-selected={tab === "catalogue"} aria-controls="bd-view" className={styles.tab} onClick={() => setTab("catalogue")}>
+          Element catalogue ({view.elements.length})
+        </button>
+      </div>
+
+      <div id="bd-view" role="tabpanel" aria-labelledby={tab === "scenes" ? "bd-tab-scenes" : "bd-tab-catalogue"}>
+      {tab === "catalogue" ? (
+        <ElementCatalogue view={view} api={api} editable={editable} busy={busy} run={run} />
+      ) : view.scenes.length === 0 ? (
         <p className={styles.muted}>This screenplay has no scene headings yet. Write a heading such as “INT. KITCHEN - DAY” and the scenes will appear here.</p>
       ) : (
         <div className={styles.workspace}>
@@ -313,6 +327,7 @@ export function BreakdownWorkspace({ projectId, scriptId, initial, initialSugges
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }
