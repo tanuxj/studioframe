@@ -35,7 +35,7 @@ Each phase ends with working, tested functionality and an update to `DEVELOPMENT
 3. Screenplay editor UI: self-hosted Courier Prime, production page geometry, auto-formatting and Enter/Tab cycling, scene navigator, page and runtime, save status
 4. Characters and scenes: character records, cue autocomplete, scene metadata, scene numbering, search and replace
 5. AV two-column script editor
-6. Short-form / creator script editor with templates
+6. Short-form / creator script editor with templates (done)
 7. Comments and scene-linked tasks from the script
 8. Development documents, import/export (Fountain, FDX, PDF), phase exit check
 

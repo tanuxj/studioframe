@@ -47,9 +47,11 @@ describe("create and read", () => {
     expect((await scripts.listScripts(ownerId, orgId, projectId)).map((x) => x.id)).toEqual([s.id]);
   });
 
-  it("rejects unknown kinds, kinds not built yet, and bad titles", async () => {
+  it("rejects unknown kinds, unknown templates and bad titles", async () => {
     expect((await err(scripts.createScript(ownerId, orgId, projectId, { kind: "novel", title: "x" }))).code).toBe("validation");
-    expect((await err(scripts.createScript(ownerId, orgId, projectId, { kind: "short_form", title: "x" }))).code).toBe("validation");
+    expect((await err(scripts.createScript(ownerId, orgId, projectId, { kind: "short_form", title: "x", template: "nope" }))).code).toBe("validation");
+    expect((await err(scripts.createScript(ownerId, orgId, projectId, { kind: "short_form", title: "x", platform: "myspace" }))).code).toBe("validation");
+    expect((await err(scripts.createScript(ownerId, orgId, projectId, { kind: "screenplay", title: "x", template: "listicle" }))).code).toBe("validation");
     expect((await err(scripts.createScript(ownerId, orgId, projectId, { kind: "screenplay", title: "  " }))).code).toBe("validation");
     expect(await Script.count()).toBe(0);
   });
@@ -251,5 +253,87 @@ describe("AV scripts", () => {
     expect((await err(scripts.saveScript(ownerId, orgId, s.id, { baseVersion: 2, content: { rows: [{ id: "a", video: 1, audio: "" }] } }))).code).toBe("validation");
     // a screenplay document is not a valid AV document
     expect((await err(scripts.saveScript(ownerId, orgId, s.id, { baseVersion: 2, content: doc("hello") }))).code).toBe("validation");
+  });
+});
+
+describe("short-form scripts", () => {
+  const mkShort = (extra: Record<string, unknown> = {}) => scripts.createScript(ownerId, orgId, projectId, { kind: "short_form", title: "Spot", ...extra });
+  const beatsOf = async (id: string) => ((await scripts.getScript(ownerId, orgId, id)).content as { beats: { section: string; spoken: string; visual: string; seconds?: number }[] }).beats;
+
+  it("starts blank (hook, beat, CTA) or from a template, for the platform chosen", async () => {
+    const blank = await mkShort();
+    expect((await beatsOf(blank.id)).map((b) => b.section)).toEqual(["hook", "body", "cta"]);
+    const t = await mkShort({ template: "listicle", platform: "reels" });
+    const c = (await scripts.getScript(ownerId, orgId, t.id)).content as { meta: { platform: string; aspect: string; targetSeconds: number } };
+    expect(c.meta).toMatchObject({ platform: "reels", aspect: "9:16", targetSeconds: 30 });
+    expect((await beatsOf(t.id))[0]).toMatchObject({ section: "hook", spoken: expect.stringContaining("Three") });
+    expect((await scripts.listRevisions(ownerId, orgId, t.id)).map((r) => r.kind)).toEqual(["initial"]);
+  });
+
+  it("saves beats and details, and refuses malformed content", async () => {
+    const s = await mkShort();
+    const good = { meta: { platform: "shorts", aspect: "1:1", targetSeconds: 20, caption: "Hi", hashtags: "#a" }, beats: [{ id: "b1", section: "hook", seconds: 3, visual: "Face", spoken: "Hello", onScreen: "Hi", notes: "" }] };
+    expect((await scripts.saveScript(ownerId, orgId, s.id, { baseVersion: 1, content: good })).version).toBe(2);
+    expect((await scripts.getScript(ownerId, orgId, s.id)).content).toEqual(good);
+    for (const bad of [
+      { ...good, meta: { ...good.meta, platform: "myspace" } },
+      { ...good, meta: { ...good.meta, aspect: "3:2" } },
+      { ...good, beats: [{ ...good.beats[0], section: "intro" }] },
+      { ...good, beats: [good.beats[0], good.beats[0]] },
+      { ...good, beats: [{ ...good.beats[0], spoken: 5 }] },
+      { ...good, meta: { ...good.meta, caption: "x".repeat(2201) } },
+      { meta: good.meta },
+    ]) expect((await err(scripts.saveScript(ownerId, orgId, s.id, { baseVersion: 2, content: bad }))).code).toBe("validation");
+    // an AV or screenplay document is not a short-form document
+    expect((await err(scripts.saveScript(ownerId, orgId, s.id, { baseVersion: 2, content: { meta: {}, rows: [] } }))).code).toBe("validation");
+  });
+
+  it("copies a script as a new one with its own history", async () => {
+    const s = await mkShort({ template: "talking_head" });
+    const copy = await scripts.duplicateScript(ownerId, orgId, s.id, {});
+    expect(copy).toMatchObject({ kind: "short_form", title: "Spot (copy)", version: 1, projectId });
+    expect(copy.id).not.toBe(s.id);
+    expect(copy.content).toEqual((await scripts.getScript(ownerId, orgId, s.id)).content);
+    expect((await scripts.listRevisions(ownerId, orgId, copy.id)).map((r) => r.label)).toEqual(["Copied from Spot"]);
+    expect((await scripts.duplicateScript(ownerId, orgId, s.id, { title: "Variant B" })).title).toBe("Variant B");
+    expect(await Script.count({ where: { projectId, kind: "short_form" } })).toBe(3);
+  });
+
+  it("copies to another platform: spoken lines stay, visuals and timings start over, platform post details are cleared", async () => {
+    const s = await mkShort({ template: "ugc_demo", platform: "tiktok" });
+    const cur = (await scripts.getScript(ownerId, orgId, s.id)).content as { meta: Record<string, unknown>; beats: unknown[] };
+    await scripts.saveScript(ownerId, orgId, s.id, { baseVersion: 1, content: { ...cur, meta: { ...cur.meta, creator: "Mia", disclosure: "#ad", caption: "tiktok caption", hashtags: "#tt" } } });
+    const copy = await scripts.duplicateScript(ownerId, orgId, s.id, { platform: "paid_social", aspect: "1:1", targetSeconds: 15, title: "Spot, paid" });
+    const c = copy.content as { meta: Record<string, unknown>; beats: { id: string; section: string; spoken: string; visual: string; seconds?: number }[] };
+    expect(c.meta).toEqual({ platform: "paid_social", aspect: "1:1", targetSeconds: 15, creator: "Mia", disclosure: "#ad" });
+    const orig = await beatsOf(s.id);
+    expect(c.beats.map((b) => b.spoken)).toEqual(orig.map((b) => b.spoken));
+    expect(c.beats.map((b) => b.section)).toEqual(orig.map((b) => b.section));
+    expect(c.beats.every((b) => b.visual === "" && b.seconds === undefined)).toBe(true);
+    expect(new Set(c.beats.map((b) => b.id)).size).toBe(c.beats.length);
+    // the original is untouched
+    expect((await beatsOf(s.id))[0].visual).not.toBe("");
+  });
+
+  it("refuses bad copies, re-targeting other kinds, archived projects, view-only roles and other organizations", async () => {
+    const s = await mkShort();
+    expect((await err(scripts.duplicateScript(ownerId, orgId, s.id, { platform: "myspace" }))).code).toBe("validation");
+    expect((await err(scripts.duplicateScript(ownerId, orgId, s.id, { targetSeconds: 0, platform: "reels" }))).code).toBe("validation");
+    const sp = await scripts.createScript(ownerId, orgId, projectId, { kind: "screenplay", title: "Main" });
+    expect((await err(scripts.duplicateScript(ownerId, orgId, sp.id, { platform: "reels" }))).code).toBe("validation");
+    expect((await scripts.duplicateScript(ownerId, orgId, sp.id, {})).kind).toBe("screenplay");
+    const viewer = await mkUser("viewer");
+    await addMember(orgId, viewer.id, "client_viewer");
+    expect((await err(scripts.duplicateScript(viewer.id, orgId, s.id, {}))).code).toBe("forbidden");
+    expect((await err(scripts.duplicateScript(otherOwnerId, otherOrgId, s.id, {}))).code).toBe("not_found");
+    expect((await err(scripts.duplicateScript(ownerId, orgId, "nope", {}))).code).toBe("not_found");
+    await projects.archiveProject(ownerId, orgId, projectId);
+    expect((await err(scripts.duplicateScript(ownerId, orgId, s.id, {}))).code).toBe("conflict");
+  });
+
+  it("a locked script can still be copied", async () => {
+    const s = await mkShort();
+    await scripts.setScriptLocked(ownerId, orgId, s.id, true);
+    expect((await scripts.duplicateScript(ownerId, orgId, s.id, {})).locked).toBe(false);
   });
 });

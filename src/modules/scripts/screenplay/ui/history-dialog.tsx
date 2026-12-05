@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils/cn";
 import type { RevisionSummary, ScriptView } from "../../service";
 import { formatDuration, rowSeconds, validateAv, type AvDoc } from "../../av/model";
 import avStyles from "../../av/ui/av.module.css";
+import { formatDuration as formatShort, beatSeconds, platformLabel, sectionLabel, validateShortForm, type ShortDoc } from "../../short-form/model";
 import { validateScreenplay, type ScreenplayDoc } from "../model";
 import { paginate } from "../paginate";
 import { PageView } from "./page-view";
@@ -19,11 +20,12 @@ import styles from "./screenplay.module.css";
 const KIND_LABEL: Record<string, string> = { initial: "Created", autosave: "Autosave", manual: "Saved version", conflict: "Unsaved changes (conflict)", restore: "Restore", lock: "Lock" };
 
 /** Version history: pick a snapshot, see it exactly as it was written, restore it as a new version. The parent remounts this (via `key`) on every open so state starts fresh. */
-export function HistoryDialog({ kind = "screenplay", scriptId, open, onClose, canRestore, onRestored }: { kind?: "screenplay" | "av"; scriptId: string; open: boolean; onClose: () => void; canRestore: boolean; onRestored: (v: ScriptView) => void }) {
+export function HistoryDialog({ kind = "screenplay", scriptId, open, onClose, canRestore, onRestored }: { kind?: "screenplay" | "av" | "short_form"; scriptId: string; open: boolean; onClose: () => void; canRestore: boolean; onRestored: (v: ScriptView) => void }) {
   const [list, setList] = useState<RevisionSummary[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [doc, setDoc] = useState<ScreenplayDoc | null>(null);
   const [avDoc, setAvDoc] = useState<AvDoc | null>(null);
+  const [sfDoc, setSfDoc] = useState<ShortDoc | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -48,6 +50,12 @@ export function HistoryDialog({ kind = "screenplay", scriptId, open, onClose, ca
         if (kind === "av") {
           const a = validateAv(r.content);
           if (a.ok) setAvDoc(a.doc);
+          else setError(a.error);
+          return;
+        }
+        if (kind === "short_form") {
+          const a = validateShortForm(r.content);
+          if (a.ok) setSfDoc(a.doc);
           else setError(a.error);
           return;
         }
@@ -87,7 +95,7 @@ export function HistoryDialog({ kind = "screenplay", scriptId, open, onClose, ca
         <>
           <Button onClick={onClose}>Close</Button>
           {canRestore && (
-            <Button variant="primary" disabled={!selected || !(doc || avDoc)} loading={busy} onClick={restore}>
+            <Button variant="primary" disabled={!selected || !(doc || avDoc || sfDoc)} loading={busy} onClick={restore}>
               Restore this version
             </Button>
           )}
@@ -103,6 +111,7 @@ export function HistoryDialog({ kind = "screenplay", scriptId, open, onClose, ca
                 <button type="button" className={cn(styles.historyItem, selected === r.id && styles.historyItemActive)} aria-pressed={selected === r.id} onClick={() => {
                     setDoc(null);
                     setAvDoc(null);
+                    setSfDoc(null);
                     setError(null);
                     setSelected(r.id);
                   }}>
@@ -119,8 +128,38 @@ export function HistoryDialog({ kind = "screenplay", scriptId, open, onClose, ca
         <div className={styles.historyPreview}>
           {error && <Banner tone="error">{error}</Banner>}
           {!selected && !error && <p className={styles.empty}>Choose a version to preview it. Restoring keeps everything: your current script is saved in the history first.</p>}
-          {selected && !doc && !avDoc && !error && <Spinner label="Loading version" />}
+          {selected && !doc && !avDoc && !sfDoc && !error && <Spinner label="Loading version" />}
           {doc && <PageView doc={doc} pages={pages} />}
+          {sfDoc && (
+            <div>
+              <p className={avStyles.hint}>
+                {platformLabel(sfDoc.meta.platform)} · {sfDoc.meta.aspect}
+                {sfDoc.meta.targetSeconds ? ` · target ${formatShort(sfDoc.meta.targetSeconds)}` : ""}
+              </p>
+              <table className={avStyles.preview}>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Section</th>
+                    <th>Spoken</th>
+                    <th>Visual</th>
+                    <th>Time</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sfDoc.beats.map((b, i) => (
+                    <tr key={b.id}>
+                      <td>{i + 1}</td>
+                      <td>{sectionLabel(b.section)}</td>
+                      <td>{b.spoken}</td>
+                      <td>{b.visual}</td>
+                      <td>{beatSeconds(b).seconds ? formatShort(beatSeconds(b).seconds) : ""}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
           {avDoc && (
             <table className={avStyles.preview}>
               <thead>

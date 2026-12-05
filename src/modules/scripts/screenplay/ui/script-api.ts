@@ -30,5 +30,6 @@ export const scriptApi = {
   revisions: (id: string) => call<RevisionSummary[]>(`/api/scripts/${id}/revisions`),
   revision: (id: string, rid: string) => call<RevisionSummary & { content: unknown }>(`/api/scripts/${id}/revisions/${rid}`),
   restore: (id: string, revisionId: string) => call<ScriptView>(`/api/scripts/${id}/restore`, { method: "POST", body: JSON.stringify({ revisionId }) }),
+  duplicate: (id: string, payload: { title?: string; platform?: string; aspect?: string; targetSeconds?: number }) => call<ScriptView>(`/api/scripts/${id}/duplicate`, { method: "POST", body: JSON.stringify(payload) }),
   setLocked: (id: string, locked: boolean) => call<ScriptSummary>(`/api/scripts/${id}/lock`, { method: locked ? "POST" : "DELETE" }),
 };

@@ -10,6 +10,7 @@ import { Script, ScriptRevision, type RevisionKind, type ScriptKind } from "@/se
 import { User } from "@/server/database/models/user";
 import { emptyAv, validateAv } from "./av/model";
 import { emptyScreenplay, validateScreenplay } from "./screenplay/model";
+import { ASPECTS, PLATFORM_KEYS, fromTemplate, retarget, templateByKey, validateShortForm, type Platform } from "./short-form/model";
 import type { Transaction } from "sequelize";
 
 export const MAX_CONTENT_BYTES = 2_000_000;
@@ -27,8 +28,8 @@ const notFound = () => new AppError("not_found", "Script not found.");
 const VALIDATORS: Partial<Record<ScriptKind, (c: unknown) => { ok: true; doc: unknown } | { ok: false; error: string }>> = {
   screenplay: (c) => validateScreenplay(c),
   av: (c) => validateAv(c),
+  short_form: (c) => validateShortForm(c),
 };
-const EMPTY: Partial<Record<ScriptKind, () => unknown>> = { screenplay: emptyScreenplay, av: emptyAv };
 
 function validateContent(kind: ScriptKind, content: unknown): unknown {
   const validator = VALIDATORS[kind];
@@ -40,7 +41,20 @@ function validateContent(kind: ScriptKind, content: unknown): unknown {
 }
 
 const titleSchema = z.string({ error: "Enter a title." }).trim().min(1, "Enter a title.").max(120, "Use at most 120 characters.");
-const createSchema = z.object({ kind: z.enum(["screenplay", "av", "short_form"], { error: "Choose a script type." }), title: titleSchema });
+const createSchema = z.object({
+  kind: z.enum(["screenplay", "av", "short_form"], { error: "Choose a script type." }),
+  title: titleSchema,
+  /** Short-form only: a starting template and platform. */
+  template: z.string().max(40).optional(),
+  platform: z.enum(PLATFORM_KEYS as unknown as [string, ...string[]], { error: "Choose a platform." }).optional(),
+});
+const duplicateSchema = z.object({
+  title: titleSchema.optional(),
+  /** Short-form only: carry the spoken lines over to another platform. */
+  platform: z.enum(PLATFORM_KEYS as unknown as [string, ...string[]], { error: "Choose a platform." }).optional(),
+  aspect: z.enum(ASPECTS, { error: "Choose an aspect ratio." }).optional(),
+  targetSeconds: z.number().int().min(1).max(3600).optional(),
+});
 const saveSchema = z.object({
   baseVersion: z.number({ error: "Missing version." }).int().positive(),
   title: titleSchema.optional(),
@@ -94,12 +108,12 @@ async function snapshot(s: Script, kind: RevisionKind, userId: string, t: Transa
 export async function createScript(userId: string, organizationId: string, projectId: string, input: unknown): Promise<ScriptView> {
   await authorize(userId, "script:edit", organizationId);
   const data = parse(createSchema, input);
-  const empty = EMPTY[data.kind];
-  if (!empty) throw new AppError("validation", "This script type is not available yet.");
+  if (data.template !== undefined && (data.kind !== "short_form" || !templateByKey(data.template))) throw new AppError("validation", "Choose one of the listed templates.");
+  const content: unknown = data.kind === "screenplay" ? emptyScreenplay() : data.kind === "av" ? emptyAv() : fromTemplate(data.template, (data.platform as Platform | undefined) ?? "tiktok");
   return getSequelize().transaction(async (t) => {
     const p = await projectFor(organizationId, projectId, t);
     if (p.archivedAt) throw new AppError("conflict", "This project is archived. Restore it to add scripts.");
-    const s = await Script.create({ organizationId, projectId, kind: data.kind, title: data.title, content: empty(), createdBy: userId, updatedBy: userId }, { transaction: t });
+    const s = await Script.create({ organizationId, projectId, kind: data.kind, title: data.title, content, createdBy: userId, updatedBy: userId }, { transaction: t });
     await snapshot(s, "initial", userId, t);
     await recordAudit({ organizationId, actorUserId: userId, action: "script.created", targetType: "project", targetId: projectId, metadata: { scriptId: s.id, title: s.title, kind: s.kind } }, t);
     return { ...summary(s), content: s.content };
@@ -201,6 +215,28 @@ export async function restoreRevision(userId: string, organizationId: string, sc
     await s.update({ content, title: r.title, version: s.version + 1, updatedBy: userId }, { transaction: t });
     await snapshot(s, "restore", userId, t, `Restored from ${r.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC`);
     await recordAudit({ organizationId, actorUserId: userId, action: "script.restored", targetType: "project", targetId: s.projectId, metadata: { scriptId: s.id, title: s.title, fromVersion: r.version } }, t);
+    return { ...summary(s), content: s.content };
+  });
+}
+
+/** A copy of a script in the same project, as a new script with its own history. For short-form, `platform` re-targets the copy: spoken lines stay, visuals and timing start over. */
+export async function duplicateScript(userId: string, organizationId: string, scriptId: string, input: unknown): Promise<ScriptView> {
+  await authorize(userId, "script:edit", organizationId);
+  const data = parse(duplicateSchema, input);
+  return getSequelize().transaction(async (t) => {
+    const src = await findScript(organizationId, scriptId, t, false);
+    const p = await projectFor(organizationId, src.projectId, t);
+    if (p.archivedAt) throw new AppError("conflict", "This project is archived. Restore it to add scripts.");
+    let content: unknown = validateContent(src.kind, src.content);
+    if (src.kind === "short_form" && data.platform) {
+      const doc = validateShortForm(content);
+      if (!doc.ok) throw new AppError("validation", doc.error);
+      content = retarget(doc.doc, { platform: data.platform as Platform, aspect: data.aspect, targetSeconds: data.targetSeconds });
+    } else if (data.platform || data.aspect || data.targetSeconds) throw new AppError("validation", "Only short-form scripts can be re-targeted.");
+    const title = data.title ?? `${src.title} (copy)`.slice(0, 120);
+    const s = await Script.create({ organizationId, projectId: src.projectId, kind: src.kind, title, content, createdBy: userId, updatedBy: userId }, { transaction: t });
+    await snapshot(s, "initial", userId, t, "Copied from " + src.title.slice(0, 60));
+    await recordAudit({ organizationId, actorUserId: userId, action: "script.duplicated", targetType: "project", targetId: src.projectId, metadata: { scriptId: s.id, from: src.id, title, kind: s.kind, platform: data.platform } }, t);
     return { ...summary(s), content: s.content };
   });
 }

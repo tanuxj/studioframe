@@ -83,7 +83,7 @@ async function Overview({ params }: { params: Promise<{ projectId: string }> }) 
             )}
             {defaultWorkspace(project.type) === "short-form" && (
               <>
-                That editor is coming soon. <Link href={`/projects/${project.id}/screenplay`}>Write a screenplay instead</Link>.
+                <Link href={`/projects/${project.id}/short-form`}>Open the short-form scripts</Link> or <Link href={`/projects/${project.id}/screenplay`}>write a screenplay instead</Link>.
               </>
             )}
           </p>

@@ -17,16 +17,18 @@ async function context() {
   return { user, org: active };
 }
 
-const CREATABLE = { screenplay: "screenplay", av: "av-scripts" } as const;
+const CREATABLE = { screenplay: "screenplay", av: "av-scripts", short_form: "short-form" } as const;
 
 export async function createScriptAction(_prev: FormState, form: FormData): Promise<FormState> {
   const { user, org } = await context();
   const projectId = text(form, "projectId");
-  const kind = text(form, "kind") === "av" ? "av" : "screenplay";
+  const k = text(form, "kind");
+  const kind = k === "av" ? "av" : k === "short_form" ? "short_form" : "screenplay";
   const values = { title: text(form, "title") };
   let id: string;
   try {
-    id = (await scripts.createScript(user.id, org.id, projectId, { kind, title: values.title })).id;
+    const extra = kind === "short_form" ? { template: text(form, "template") || undefined, platform: text(form, "platform") || undefined } : {};
+    id = (await scripts.createScript(user.id, org.id, projectId, { kind, title: values.title, ...extra })).id;
   } catch (e) {
     if (e instanceof AppError) return { error: e.message, fields: e.fields, values };
     console.error("create screenplay failed", e);
