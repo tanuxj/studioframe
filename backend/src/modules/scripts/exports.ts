@@ -4,17 +4,19 @@ import { csvCell } from "../breakdown/reports";
 import { getScript } from "./service";
 import { rowSeconds, validateAv } from "./av/model";
 import { serializeFdx } from "./screenplay/fdx";
+import { renderPlainText } from "./screenplay/layout";
+import { renderScreenplayPdf } from "./screenplay/pdf";
 import { serializeFountain } from "./screenplay/fountain";
 import { docTypeLabel, validateDocument } from "./document/model";
 import { validateScreenplay } from "./screenplay/model";
 import { beatSeconds, sectionLabel, startTimes, validateShortForm } from "./short-form/model";
 
-export const EXPORT_FORMATS = ["fountain", "fdx", "csv", "txt"] as const;
+export const EXPORT_FORMATS = ["fountain", "fdx", "csv", "txt", "pdf"] as const;
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
-export type ExportFile = { filename: string; contentType: string; body: string };
+export type ExportFile = { filename: string; contentType: string; body: string; bytes?: Buffer };
 
 /** What each kind of script can be downloaded as. */
-export const EXPORTS_BY_KIND: Record<string, ExportFormat[]> = { screenplay: ["fountain", "fdx"], av: ["csv"], short_form: ["csv"], document: ["txt"] };
+export const EXPORTS_BY_KIND: Record<string, ExportFormat[]> = { screenplay: ["fountain", "fdx", "txt", "pdf"], av: ["csv"], short_form: ["csv"], document: ["txt"] };
 
 const fileSafe = (title: string) => title.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "script";
 const line = (cells: (string | number | null | undefined)[]) => cells.map(csvCell).join(",");
@@ -33,6 +35,8 @@ export async function exportScript(userId: string, organizationId: string, scrip
     if (!r.ok) throw new AppError("conflict", "This script could not be read.");
     // The title page falls back to the script's own title so the exported file always names itself.
     const doc = { ...r.doc, titlePage: { title: s.title, ...r.doc.titlePage } };
+    if (format === "pdf") return { filename: `${base}.pdf`, contentType: "application/pdf", body: "", bytes: await renderScreenplayPdf(doc, s.title) };
+    if (format === "txt") return { filename: `${base}.txt`, contentType: "text/plain; charset=utf-8", body: renderPlainText(doc) };
     return format === "fdx"
       ? { filename: `${base}.fdx`, contentType: "application/xml; charset=utf-8", body: serializeFdx(doc) }
       : { filename: `${base}.fountain`, contentType: "text/plain; charset=utf-8", body: serializeFountain(doc) };

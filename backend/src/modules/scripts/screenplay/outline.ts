@@ -1,5 +1,5 @@
 import { paginate } from "./paginate";
-import type { ScreenplayDoc } from "./model";
+import { newId, type ScreenplayDoc } from "./model";
 
 export type Slugline = { setting: "INT" | "EXT" | "INT/EXT" | null; location: string; time: string | null };
 
@@ -148,4 +148,29 @@ export function suggestCharacters(known: { name: string; lines: number }[], type
     .sort((a, b) => b.lines - a.lines || a.name.localeCompare(b.name))
     .slice(0, limit)
     .map((c) => c.name);
+}
+
+/** Index ranges [start, end) of each scene: a heading and everything up to the next heading. Blocks before the first heading belong to no scene. */
+function sceneRanges(blocks: ScreenplayDoc["blocks"]): { id: string; start: number; end: number }[] {
+  const heads = blocks.map((b, i) => (b.type === "scene_heading" ? i : -1)).filter((i) => i >= 0);
+  return heads.map((start, k) => ({ id: blocks[start].id, start, end: k + 1 < heads.length ? heads[k + 1] : blocks.length }));
+}
+
+/** Swap a scene with its neighbour. Returns null when it is already first/last or the id is not a scene heading. Scene numbers travel with their scenes. */
+export function moveScene(blocks: ScreenplayDoc["blocks"], sceneBlockId: string, direction: 1 | -1): ScreenplayDoc["blocks"] | null {
+  const ranges = sceneRanges(blocks);
+  const k = ranges.findIndex((r) => r.id === sceneBlockId);
+  const other = k + direction;
+  if (k < 0 || other < 0 || other >= ranges.length) return null;
+  const [a, b] = direction === 1 ? [ranges[k], ranges[other]] : [ranges[other], ranges[k]];
+  return [...blocks.slice(0, a.start), ...blocks.slice(b.start, b.end), ...blocks.slice(a.start, a.end), ...blocks.slice(b.end)];
+}
+
+/** Add an empty scene (heading plus one action line) after the scene `afterSceneId`, or at the end of the script. */
+export function addScene(blocks: ScreenplayDoc["blocks"], afterSceneId: string | null, makeId: () => string = newId): { blocks: ScreenplayDoc["blocks"]; focusId: string } {
+  const ranges = sceneRanges(blocks);
+  const at = ranges.find((r) => r.id === afterSceneId)?.end ?? blocks.length;
+  const heading = { id: makeId(), type: "scene_heading" as const, text: "" };
+  const action = { id: makeId(), type: "action" as const, text: "" };
+  return { blocks: [...blocks.slice(0, at), heading, action, ...blocks.slice(at)], focusId: heading.id };
 }

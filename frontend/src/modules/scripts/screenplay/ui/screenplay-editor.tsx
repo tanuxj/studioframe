@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { Banner } from "@/components/feedback/banner";
 import { Dialog } from "@/components/dialogs/dialog";
 import { Field, Input, Select, Textarea } from "@/components/forms/field";
@@ -11,7 +12,7 @@ import {
   applyTyping, cycleBlockType, findAll, History, replaceAll, insertPageBreak, mergeWithNext, mergeWithPrevious, pasteLines, setBlockType, splitBlock, type EditResult, type Focus,
 } from "@/modules/scripts/screenplay/editing";
 import { ELEMENT_LABELS, ELEMENT_TYPES, TITLE_PAGE_KEYS, validateScreenplay, type Block, type ElementType, type ScreenplayDoc, type TitlePage } from "@/modules/scripts/screenplay/model";
-import { assignSceneNumbers, clearSceneNumbers, extractCharacters, extractScenes, renameCharacter, suggestCharacters } from "@/modules/scripts/screenplay/outline";
+import { addScene, assignSceneNumbers, clearSceneNumbers, extractCharacters, extractScenes, moveScene, renameCharacter, suggestCharacters } from "@/modules/scripts/screenplay/outline";
 import { paginate } from "@/modules/scripts/screenplay/paginate";
 import { caretOnEdgeLine, getCaretOffset, isSelectionCollapsed, setCaretOffset } from "./dom";
 import { HistoryDialog } from "./history-dialog";
@@ -72,6 +73,9 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
   const [findNote, setFindNote] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameTo, setRenameTo] = useState("");
+  const [navOpen, setNavOpen] = useState(true);
+  const [sceneQuery, setSceneQuery] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const blocksRef = useRef(blocks);
   const sceneNumbersRef = useRef(sceneNumbers);
@@ -322,7 +326,16 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
 
     if (mod && !e.altKey && e.key.toLowerCase() === "s") {
       e.preventDefault();
-      if (editable) setVersionOpen(true);
+      // Ctrl/Cmd+S saves now; Ctrl/Cmd+Shift+S names a version.
+      if (editable) {
+        if (e.shiftKey) setVersionOpen(true);
+        else void doSave();
+      }
+      return;
+    }
+    if (mod && !e.altKey && e.key.toLowerCase() === "f") {
+      e.preventDefault();
+      setFindOpen(true);
       return;
     }
     if (!editable) return;
@@ -564,6 +577,14 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
     setActiveId(blockId);
   };
 
+  /** Move a whole scene up or down. One undo step; the caret returns to the scene heading. */
+  const reorderScene = (sceneId: string, direction: 1 | -1) => {
+    const next = moveScene(blocksRef.current, sceneId, direction);
+    if (!next) return;
+    history.current.push(next, false);
+    replaceWhole(next, sceneId);
+  };
+
   const activeIndex = activeId ? blocks.findIndex((b) => b.id === activeId) : -1;
   const activeSceneId = useMemo(() => {
     if (activeIndex < 0) return null;
@@ -575,13 +596,27 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
     return found;
   }, [derived.scenes, blocks, activeIndex]);
   const currentPage = (activeId && derived.pageOf.get(activeId)) || 1;
+  const visibleScenes = useMemo(() => {
+    const q = sceneQuery.trim().toLowerCase();
+    return q ? derived.scenes.filter((x) => x.heading.toLowerCase().includes(q)) : derived.scenes;
+  }, [derived.scenes, sceneQuery]);
+
+  /** Add an empty scene after the scene the caret is in (or at the end) and put the caret in its heading. */
+  const insertScene = () => {
+    const { blocks: next, focusId } = addScene(blocksRef.current, activeSceneId);
+    history.current.push(next, false);
+    replaceWhole(next, focusId);
+    setSceneQuery("");
+    requestAnimationFrame(() => jumpToScene(focusId));
+  };
 
   const statusText: Record<Status, string> = { saved: "Saved", dirty: "Unsaved changes", saving: "Saving…", offline: "Offline. Will retry", conflict: "Not saved: conflict", error: statusMessage ?? "Could not save" };
 
   // ---------------------------------------------------------------- render
   const marks = pageMarks(blocks, derived.pageOf);
   return (
-    <div className={styles.workspace}>
+    <div className={cn(styles.workspace, !navOpen && styles.workspaceNoNav)}>
+      {navOpen && (
       <nav className={styles.nav} aria-label="Scenes">
         <div className={styles.navTabs} role="tablist" aria-label="Navigator">
           <button type="button" role="tab" aria-selected={navTab === "scenes"} className={cn(styles.navTab, navTab === "scenes" && styles.navTabActive)} onClick={() => setNavTab("scenes")}>
@@ -619,47 +654,162 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
               ))}
             </ul>
           )
-        ) : derived.scenes.length === 0 ? (
-          <p className={styles.empty}>Scenes appear here as you write scene headings.</p>
         ) : (
-          <ul className={styles.navList}>
-            {derived.scenes.map((s) => (
-              <li key={s.blockId}>
-                <button type="button" className={cn(styles.navItem, activeSceneId === s.blockId && styles.navItemActive)} aria-current={activeSceneId === s.blockId ? "true" : undefined} onClick={() => jumpToScene(s.blockId)}>
-                  <span className={styles.navNum}>{s.number ?? s.index}</span>
-                  <span className={styles.navHeading}>{s.heading}</span>
-                  <span className={styles.navPage}>{s.page}</span>
+          <>
+            <div className={styles.navTools}>
+              <input type="search" className={styles.navSearch} aria-label="Search scenes" placeholder="Search scenes" value={sceneQuery} onChange={(e) => setSceneQuery(e.target.value)} />
+              {editable && (
+                <button type="button" className={styles.navAdd} onClick={insertScene} title="Add a scene after the current one">
+                  + Scene
                 </button>
-              </li>
-            ))}
-          </ul>
+              )}
+            </div>
+            {derived.scenes.length === 0 ? (
+              <p className={styles.empty}>Scenes appear here as you write scene headings.</p>
+            ) : visibleScenes.length === 0 ? (
+              <p className={styles.empty}>No scene matches “{sceneQuery}”.</p>
+            ) : (
+              <ul className={styles.navList}>
+                {visibleScenes.map((s) => (
+                  <li key={s.blockId} className={styles.sceneRow}>
+                    <button type="button" className={cn(styles.navItem, activeSceneId === s.blockId && styles.navItemActive)} aria-current={activeSceneId === s.blockId ? "true" : undefined} onClick={() => jumpToScene(s.blockId)}>
+                      <span className={styles.navNum}>{s.number ?? s.index}</span>
+                      <span className={styles.navHeading}>{s.heading}</span>
+                      <span className={styles.navPage}>{s.page}</span>
+                    </button>
+                    {editable && !sceneQuery && (
+                      <span className={styles.sceneMove}>
+                        <button type="button" aria-label={`Move scene ${s.number ?? s.index} up`} disabled={s.index === 1} onClick={() => reorderScene(s.blockId, -1)}>
+                          ↑
+                        </button>
+                        <button type="button" aria-label={`Move scene ${s.number ?? s.index} down`} disabled={s.index === derived.scenes.length} onClick={() => reorderScene(s.blockId, 1)}>
+                          ↓
+                        </button>
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
         )}
       </nav>
+      )}
 
       <div>
         <div className={styles.topbar}>
-          <input
-            className={styles.titleInput}
-            aria-label="Script title"
-            value={title}
-            disabled={!editable}
-            maxLength={120}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              titleRef.current = e.target.value;
-              markDirty();
-            }}
-          />
-          <span className={styles.meta} aria-live="polite">
-            <span data-testid="page-info">
-              Page {currentPage} of {derived.pag.pages}
+          <div className={styles.topRow}>
+            <Link href={`/projects/${projectId}`} className={styles.back}>
+              ← Project
+            </Link>
+            <button type="button" className={styles.iconBtn} onClick={() => setNavOpen((o) => !o)} aria-pressed={navOpen} aria-label={navOpen ? "Hide scene panel" : "Show scene panel"} title={navOpen ? "Hide scene panel" : "Show scene panel"}>
+              ☰
+            </button>
+            <input
+              className={styles.titleInput}
+              aria-label="Script title"
+              value={title}
+              disabled={!editable}
+              maxLength={120}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                titleRef.current = e.target.value;
+                markDirty();
+              }}
+            />
+            <span className={cn(styles.status, (status === "error" || status === "conflict" || status === "offline") && styles.statusError)} role="status" data-testid="save-status">
+              {statusText[status]}
             </span>
-            <span data-testid="runtime">~{derived.pag.runtimeMinutes} min</span>
-          </span>
-          <span className={cn(styles.status, (status === "error" || status === "conflict" || status === "offline") && styles.statusError)} role="status" data-testid="save-status">
-            {statusText[status]}
-          </span>
-          <div className={styles.tools}>
+            <div className={styles.headerTools}>
+              {editable && (
+                <>
+                  <Button onClick={undo} aria-label="Undo" title="Undo (Ctrl+Z)">
+                    Undo
+                  </Button>
+                  <Button onClick={redo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
+                    Redo
+                  </Button>
+                </>
+              )}
+              <Button onClick={() => setFindOpen((o) => !o)} aria-expanded={findOpen} title="Find and replace (Ctrl+F)">
+                Find
+              </Button>
+              <Button
+                onClick={() => {
+                  setHistoryKey((k) => k + 1);
+                  setHistoryOpen(true);
+                }}
+              >
+                History
+              </Button>
+              <ExportMenu
+                items={[
+                  { label: "PDF (.pdf)", hint: "Courier 12pt, US Letter, print-ready", href: `/api/scripts/${scriptId}/export?format=pdf`, download: true },
+                  { label: "Fountain (.fountain)", hint: "Plain text that other screenwriting apps open", href: `/api/scripts/${scriptId}/export?format=fountain`, download: true },
+                  { label: "Final Draft (.fdx)", hint: "Opens in Final Draft and most screenwriting tools", href: `/api/scripts/${scriptId}/export?format=fdx`, download: true },
+                  { label: "Plain text (.txt)", hint: "Formatted as typed pages, readable anywhere", href: `/api/scripts/${scriptId}/export?format=txt`, download: true },
+                  { label: "Print from the browser", hint: "Courier Prime 12pt on US Letter", href: `/projects/${projectId}/screenplay/${scriptId}/print` },
+                ]}
+              />
+              <div className={styles.settingsWrap}>
+                <Button onClick={() => setSettingsOpen((o) => !o)} aria-expanded={settingsOpen} aria-haspopup="true">
+                  Settings ▾
+                </Button>
+                {settingsOpen && (
+                  <div className={styles.settingsMenu} role="menu" data-testid="settings-menu">
+                    {editable && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          toggleSceneNumbers();
+                          setSettingsOpen(false);
+                        }}
+                      >
+                        {sceneNumbers ? "Remove scene numbers" : "Number scenes"}
+                      </button>
+                    )}
+                    {editable && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setVersionOpen(true);
+                          setSettingsOpen(false);
+                        }}
+                      >
+                        Save a named version
+                      </button>
+                    )}
+                    {canLock && !archived && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          void toggleLock();
+                          setSettingsOpen(false);
+                        }}
+                      >
+                        {locked ? "Unlock script" : "Lock script"}
+                      </button>
+                    )}
+                    <p className={styles.settingsNote}>Page: US Letter, Courier Prime 12pt, standard margins.</p>
+                    <p className={styles.settingsNote}>Ctrl+S saves now. Ctrl+Shift+S names a version. Ctrl+F finds.</p>
+                  </div>
+                )}
+              </div>
+              {collab && (
+                <CollabPanel
+                  scriptId={scriptId}
+                  access={collab}
+                  archived={archived}
+                  anchor={activeBlock ? { id: activeBlock.id, label: `${ELEMENT_LABELS[activeBlock.type]}: ${activeBlock.text.slice(0, 40) || "(empty)"}` } : null}
+                  onJump={jumpToScene}
+                />
+              )}
+            </div>
+          </div>
+          <div className={styles.subRow}>
             <label className="sr-only" htmlFor="element-select">
               Element
             </label>
@@ -670,36 +820,12 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
                 </option>
               ))}
             </Select>
-            <Button
-              onClick={() => {
-                setHistoryKey((k) => k + 1);
-                setHistoryOpen(true);
-              }}
-            >
-              History
-            </Button>
-            {collab && (
-              <CollabPanel
-                scriptId={scriptId}
-                access={collab}
-                archived={archived}
-                anchor={activeBlock ? { id: activeBlock.id, label: `${ELEMENT_LABELS[activeBlock.type]}: ${activeBlock.text.slice(0, 40) || "(empty)"}` } : null}
-                onJump={jumpToScene}
-              />
-            )}
-            <ExportMenu
-              items={[
-                { label: "Fountain (.fountain)", hint: "Plain text that other screenwriting apps open", href: `/api/scripts/${scriptId}/export?format=fountain`, download: true },
-                { label: "Final Draft (.fdx)", hint: "Opens in Final Draft and most screenwriting tools", href: `/api/scripts/${scriptId}/export?format=fdx`, download: true },
-                { label: "Print or save as PDF", hint: "Courier Prime 12pt on US Letter", href: `/projects/${projectId}/screenplay/${scriptId}/print` },
-              ]}
-            />
-            <Button onClick={() => setFindOpen((o) => !o)} aria-expanded={findOpen}>
-              Find
-            </Button>
-            {editable && <Button onClick={toggleSceneNumbers}>{sceneNumbers ? "Remove scene numbers" : "Number scenes"}</Button>}
-            {editable && <Button onClick={() => setVersionOpen(true)}>Save version</Button>}
-            {canLock && !archived && <Button onClick={toggleLock}>{locked ? "Unlock" : "Lock script"}</Button>}
+            <span className={styles.meta} aria-live="polite">
+              <span data-testid="page-info">
+                Page {currentPage} of {derived.pag.pages}
+              </span>
+              <span data-testid="runtime">~{derived.pag.runtimeMinutes} min</span>
+            </span>
           </div>
         </div>
 

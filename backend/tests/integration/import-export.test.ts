@@ -143,6 +143,20 @@ describe("exporting", () => {
     expect(f.body).toContain("UNTITLED &amp; CO");
   });
 
+  it("a screenplay as plain text and as a real PDF, both from the saved content", async () => {
+    const s = await imp(ownerId, { format: "fountain", text: FOUNTAIN, title: "Night Drive" });
+    const txt = await exportScript(ownerId, orgId, s.id, "txt");
+    expect(txt).toMatchObject({ filename: "Night-Drive.txt", contentType: "text/plain; charset=utf-8" });
+    expect(txt.body).toContain("NIGHT DRIVE");
+    const pdf = await exportScript(ownerId, orgId, s.id, "pdf");
+    expect(pdf).toMatchObject({ filename: "Night-Drive.pdf", contentType: "application/pdf" });
+    expect(pdf.bytes!.subarray(0, 5).toString()).toBe("%PDF-");
+    // Someone outside the organization cannot export it.
+    const rival = await mkUser("rival-exporter");
+    const other = await orgs.createOrganization(rival.id, { name: "Rival Films" });
+    expect((await err(exportScript(rival.id, other.id, s.id, "pdf"))).code).toBe("not_found");
+  });
+
   it("an AV script as CSV with start times, and spreadsheet formulas defused", async () => {
     const av = await scripts.createScript(ownerId, orgId, projectId, { kind: "av", title: "Spot" });
     await scripts.saveScript(ownerId, orgId, av.id, { baseVersion: 1, content: { meta: {}, rows: [{ id: "a", video: "Sunrise, wide", audio: "VO: Good morning", seconds: 5 }, { id: "b", video: '=HYPERLINK("http://evil")', audio: "Cheers", seconds: 10 }] } });

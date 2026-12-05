@@ -157,3 +157,29 @@ describe("search and replace", () => {
     expect(replaceAll(blocks, "(", "x").count).toBe(0);
   });
 });
+
+describe("scene reordering and adding", () => {
+  const doc = [b("pre", "action", "Opening note."), b("h1", "scene_heading", "INT. A - DAY", { sceneNumber: "1" }), b("a1", "action", "One."), b("c1", "character", "ADA"), b("d1", "dialogue", "Hi."), b("h2", "scene_heading", "EXT. B - NIGHT", { sceneNumber: "2" }), b("a2", "action", "Two."), b("h3", "scene_heading", "INT. C - DAY", { sceneNumber: "3" }), b("a3", "action", "Three.")];
+  it("moves a whole scene down and up, keeping its blocks and scene number together", async () => {
+    const { moveScene } = await import("@/modules/scripts/screenplay/outline");
+    const down = moveScene(doc, "h1", 1)!;
+    expect(down.map((x) => x.id)).toEqual(["pre", "h2", "a2", "h1", "a1", "c1", "d1", "h3", "a3"]);
+    expect(down.find((x) => x.id === "h1")!.sceneNumber).toBe("1");
+    const back = moveScene(down, "h1", -1)!;
+    expect(back.map((x) => x.id)).toEqual(doc.map((x) => x.id));
+    expect(moveScene(doc, "h3", 1)).toBeNull();
+    expect(moveScene(doc, "h1", -1)).toBeNull();
+    expect(moveScene(doc, "a1", 1)).toBeNull();
+    expect(moveScene(doc, "h2", 1)!.map((x) => x.id).slice(-4)).toEqual(["h3", "a3", "h2", "a2"]);
+  });
+  it("adds an empty scene after a scene or at the end, never touching the other blocks", async () => {
+    const { addScene } = await import("@/modules/scripts/screenplay/outline");
+    const mid = addScene(doc, "h1", mk);
+    expect(mid.blocks.length).toBe(doc.length + 2);
+    expect(mid.blocks.findIndex((x) => x.id === mid.focusId)).toBe(5);
+    expect(mid.blocks.filter((x) => doc.some((d) => d.id === x.id))).toEqual(doc);
+    const end = addScene(doc, null, mk);
+    expect(end.blocks.slice(-2).map((x) => x.type)).toEqual(["scene_heading", "action"]);
+    expect(addScene([], null, mk).blocks.length).toBe(2);
+  });
+});

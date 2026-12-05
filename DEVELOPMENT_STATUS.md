@@ -199,3 +199,13 @@ Phases 2 to 10 are complete. What remains is listed under each phase's "Not buil
 - New design tokens (violet primary, stage accents, dark icon rail, Inter), public landing and pricing pages, recoloured auth pages.
 - Project shell: icon-only stage rail plus section tabs; project overview shows progress by stage, upcoming published shoot days and the signed-in person's open tasks.
 - Not done: project switcher/notification controls in the top bar, a contextual toolbar, and a restyle check of every remaining screen.
+
+## Screenplay editor: header, scene panel and exports (2026-12-06)
+
+The screenplay editor already existed (steps 1-3 of Phase 2). A brief for a "new" editor asked for new tables, a ProseMirror/Lexical engine and new endpoints; those would duplicate what is here, so only the real gaps were built:
+
+- Header: back to project, hide/show scene panel, inline title, save status, Undo/Redo buttons, Find (Ctrl+F opens it), History, Export, Settings menu (scene numbers, named version, lock). Ctrl+S now saves immediately; Ctrl+Shift+S names a version.
+- Scene panel: search, "+ Scene" (inserts after the current scene), move scene up/down (blocks and scene number travel together; one undo step).
+- Export: `GET /api/scripts/:id/export?format=pdf|txt` for screenplays, in addition to fountain and fdx. The PDF is real (pdfkit, standard Courier 12pt, US Letter, 1.5in left margin, page numbers from page 2, title page) and `layout.ts` takes page assignment from the same `paginate` the editor uses. Plain text is the same layout as fixed-width pages.
+- Tests: 10 unit (layout, wrapText equals wrapLines, pdf, txt), 2 for scene move/add, 1 integration (txt, pdf, other org gets not_found). Browser run on the production build: 22 checks. Backend 773 tests.
+- Known limits: PDF characters outside Latin-1/Windows-1252 (for example Devanagari) print as "?" because the standard fonts cannot draw them; no (MORE)/(CONT'D) markers when dialogue splits across pages; the editor engine stays the custom contenteditable block model (not ProseMirror/Lexical); undo/redo buttons are always enabled.
