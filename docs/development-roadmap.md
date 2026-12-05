@@ -37,7 +37,7 @@ Each phase ends with working, tested functionality and an update to `DEVELOPMENT
 5. AV two-column script editor
 6. Short-form / creator script editor with templates (done)
 7. Comments, scene-linked tasks and notifications from the script (done)
-8. Development documents, import/export (Fountain, FDX, PDF), phase exit check (import/export/print done; development documents next)
+8. Development documents, import/export (Fountain, FDX, PDF), phase exit check (done: import/export/print and development documents)
 
 ## Phase 3 breakdown (one step at a time, each verified before the next)
 

@@ -5,15 +5,16 @@ import { getScript } from "./service";
 import { rowSeconds, validateAv } from "./av/model";
 import { serializeFdx } from "./screenplay/fdx";
 import { serializeFountain } from "./screenplay/fountain";
+import { docTypeLabel, validateDocument } from "./document/model";
 import { validateScreenplay } from "./screenplay/model";
 import { beatSeconds, sectionLabel, startTimes, validateShortForm } from "./short-form/model";
 
-export const EXPORT_FORMATS = ["fountain", "fdx", "csv"] as const;
+export const EXPORT_FORMATS = ["fountain", "fdx", "csv", "txt"] as const;
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 export type ExportFile = { filename: string; contentType: string; body: string };
 
 /** What each kind of script can be downloaded as. */
-export const EXPORTS_BY_KIND: Record<string, ExportFormat[]> = { screenplay: ["fountain", "fdx"], av: ["csv"], short_form: ["csv"] };
+export const EXPORTS_BY_KIND: Record<string, ExportFormat[]> = { screenplay: ["fountain", "fdx"], av: ["csv"], short_form: ["csv"], document: ["txt"] };
 
 const fileSafe = (title: string) => title.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "script";
 const line = (cells: (string | number | null | undefined)[]) => cells.map(csvCell).join(",");
@@ -47,6 +48,11 @@ export async function exportScript(userId: string, organizationId: string, scrip
       return out;
     });
     return { filename: `${base}.csv`, contentType: "text/csv; charset=utf-8", body: "﻿" + [line(["Row", "Start", "Seconds", "Duration", "Video", "Audio"]), ...rows].join("\r\n") + "\r\n" };
+  }
+  if (s.kind === "document") {
+    const d = validateDocument(s.content);
+    if (!d.ok) throw new AppError("conflict", "This document could not be read.");
+    return { filename: `${base}.txt`, contentType: "text/plain; charset=utf-8", body: `${s.title}\n${docTypeLabel(d.doc.docType)}\n\n${d.doc.body.replace(/\r\n?/g, "\n").trimEnd()}\n` };
   }
   const r = validateShortForm(s.content);
   if (!r.ok) throw new AppError("conflict", "This script could not be read.");

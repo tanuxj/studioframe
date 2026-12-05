@@ -103,10 +103,17 @@ Bugs found only by running the production build, now fixed and guarded: (1) Sequ
   - Tests: 9 FDX unit tests, 12 integration tests (import from both formats, never touches existing scripts, bad input writes nothing, 14-role matrix for import and export, other-organization 404s, archived, hostile FDX, CSV formulas and BOM). 529 tests total. Browser-verified on the production build: upload a Fountain and an FDX file, refusal of a .pdf and a non-FDX file, download headers and contents, round trip, print CSS (app bar hidden, sheet padding removed), real PDF pages, the three AV views, cross-organization 404.
   - Found by the browser run: the print stylesheet reaches the page a few milliseconds after load, so tests must wait for it before asserting; `fetch().text()` hides the byte-order mark (read bytes instead); Chrome here ignores `counter-reset: page`, which is why the title page prints separately.
   - Not built: a PDF generated on the server (printing from the browser is the PDF path), PDF import, Fountain/FDX import into an existing script (imports always create a new script), AV/short-form import, bold/italic/underline marks (the editor has none), revision colours in exports, "More/Cont'd" dialogue splits at page breaks.
+- Step 8, part 2: development documents. Migration 0014 (adds `document` to the scripts kind check), no new permissions (documents follow `script:view` / `script:edit`).
+  - Eight types: logline, synopsis, treatment, pitch, director's notes, research, references and notes, each starting from a short outline (notes start empty). `/projects/:id/development` lists them grouped by type with a create form; `/development/:id` is a plain writing page (autosave, word count, named versions, History with preview and restore, Lock, comments and tasks on the whole document, text export and print). Stored in the generic `scripts` store, so duplicate, delete, revisions and optimistic-concurrency saves all work as for scripts. Limit 200,000 characters. Export: `format=txt` (title, type, text).
+  - Comments and tasks attach to the whole document; pinning inside it is refused by the server and the panel hides "This spot".
+  - Tests: 5 unit + 8 integration tests (all types, validation, save/restore/stale save, lock, export, comments/tasks, 14-role matrix, cross-tenant, archived, DB check). 543 tests total. Browser-verified on the production build (34 checks, including a client viewer being read-only and refused by the server).
+  - Found by the browser run: a controlled or re-keyed textarea lost keystrokes or left a stale copy in the DOM, so the editor is uncontrolled and rewritten only when a version is restored.
+  - Not built: attachments and media in documents, per-paragraph comment pins, rich text, import of documents.
+  - Heads-up: migration 0014 must be applied (`pnpm db:migrate`) wherever this is deployed.
 
 ## Next
 
-Phases 3 (screenplay breakdown) and 4 are complete, and Phase 2 is done except step 8 (development documents, import/export of Fountain/FDX/PDF, phase exit check). Next: Phase 2 step 8, then Phase 5.
+Phases 2, 3 and 4 are complete. Next: Phase 5 (shot lists linking storyboard frames and floor plans).
 
 ## Open decisions
 

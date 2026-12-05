@@ -53,6 +53,8 @@ export function resolveAnchor(kind: ScriptKind, content: unknown, anchorId: stri
     const r = parsed.doc.rows[i];
     return { anchorId, groupId: null, excerpt: clip(r.audio || r.video) || "(empty row)", label: `Row ${i + 1}` };
   }
+  // A development document is commented on as a whole; it has no stable parts to pin to.
+  if (kind === "document") return null;
   const parsed = validateShortForm(content);
   if (!parsed.ok) return null;
   const i = parsed.doc.beats.findIndex((b) => b.id === anchorId);
@@ -63,6 +65,6 @@ export function resolveAnchor(kind: ScriptKind, content: unknown, anchorId: stri
 
 /** The page a notification or task jumps back to. */
 export function scriptPath(projectId: string, kind: ScriptKind, scriptId: string): string {
-  const base = kind === "screenplay" ? "screenplay" : kind === "av" ? "av-scripts" : "short-form";
+  const base = kind === "screenplay" ? "screenplay" : kind === "av" ? "av-scripts" : kind === "document" ? "development" : "short-form";
   return `/projects/${projectId}/${base}/${scriptId}`;
 }

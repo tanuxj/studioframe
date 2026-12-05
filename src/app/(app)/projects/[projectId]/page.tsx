@@ -87,6 +87,9 @@ async function Overview({ params }: { params: Promise<{ projectId: string }> }) 
               </>
             )}
           </p>
+          <p className={styles.muted}>
+            Logline, treatment, pitch and research live in <Link href={`/projects/${project.id}/development`}>Development</Link>.
+          </p>
         </div>
         <aside aria-labelledby="activity">
           <h2 id="activity">Recent activity</h2>

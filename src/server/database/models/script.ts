@@ -2,7 +2,7 @@ import { DataTypes, Model, type CreationOptional, type InferAttributes, type Inf
 import { getSequelize } from "../connection";
 import { User } from "./user";
 
-export type ScriptKind = "screenplay" | "av" | "short_form";
+export type ScriptKind = "screenplay" | "av" | "short_form" | "document";
 export type RevisionKind = "initial" | "autosave" | "manual" | "conflict" | "restore" | "lock";
 
 export class Script extends Model<InferAttributes<Script>, InferCreationAttributes<Script>> {

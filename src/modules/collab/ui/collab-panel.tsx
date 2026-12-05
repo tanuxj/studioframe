@@ -35,7 +35,7 @@ function withMentions(body: string, names: string[]): ReactNode {
  * Comments and tasks for one script, in a drawer that stays closed until asked for. It follows
  * `anchor` (the block, row or beat the writer is in) so a note or task made now is pinned there.
  */
-export function CollabPanel({ scriptId, access, anchor, archived, onJump }: { scriptId: string; access: CollabAccess; anchor: CollabAnchor; archived: boolean; onJump?: (anchorId: string) => void }) {
+export function CollabPanel({ scriptId, access, anchor, archived, onJump, pinnable = true }: { scriptId: string; access: CollabAccess; anchor: CollabAnchor; archived: boolean; onJump?: (anchorId: string) => void; /** False for whole-document material (development documents): there is nothing to pin to. */ pinnable?: boolean }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"comments" | "tasks">("comments");
   const [scope, setScope] = useState<"all" | "here">("all");
@@ -102,15 +102,17 @@ export function CollabPanel({ scriptId, access, anchor, archived, onJump }: { sc
               Tasks{openTasks > 0 ? ` (${openTasks})` : ""}
             </button>
           </div>
-          <div className={styles.scope}>
-            Show
-            <button type="button" className={cn(scope === "all" && styles.scopeOn)} aria-pressed={scope === "all"} onClick={() => setScope("all")}>
-              Whole script
-            </button>
-            <button type="button" className={cn(scope === "here" && styles.scopeOn)} aria-pressed={scope === "here"} disabled={!anchor} onClick={() => setScope("here")}>
-              This spot
-            </button>
-          </div>
+          {pinnable && (
+            <div className={styles.scope}>
+              Show
+              <button type="button" className={cn(scope === "all" && styles.scopeOn)} aria-pressed={scope === "all"} onClick={() => setScope("all")}>
+                Whole script
+              </button>
+              <button type="button" className={cn(scope === "here" && styles.scopeOn)} aria-pressed={scope === "here"} disabled={!anchor} onClick={() => setScope("here")}>
+                This spot
+              </button>
+            </div>
+          )}
           <div className={styles.body}>
             {loadError && (
               <p className={styles.err} role="alert">
@@ -120,7 +122,7 @@ export function CollabPanel({ scriptId, access, anchor, archived, onJump }: { sc
             {comments === null && !loadError ? (
               <Spinner label="Loading" />
             ) : tab === "comments" ? (
-              <CommentsTab scriptId={scriptId} access={access} anchor={anchor} archived={archived} items={shownComments} all={comments ?? []} people={people} onChange={refresh} onJump={onJump} />
+              <CommentsTab scriptId={scriptId} access={access} anchor={anchor} archived={archived} items={shownComments} all={comments ?? []} people={people} onChange={refresh} onJump={onJump} pinnable={pinnable} />
             ) : (
               <TasksTab scriptId={scriptId} access={access} anchor={anchor} archived={archived} items={shownTasks} people={people} onChange={refresh} onJump={onJump} />
             )}
@@ -181,7 +183,7 @@ function MentionPicker({ people, selfId, onPick }: { people: Assignable[]; selfI
   );
 }
 
-function CommentsTab({ scriptId, access, anchor, archived, items, all, people, onChange, onJump }: { scriptId: string; access: CollabAccess; anchor: CollabAnchor; archived: boolean; items: CommentItem[]; all: CommentItem[]; people: Assignable[]; onChange: () => Promise<void>; onJump?: (id: string) => void }) {
+function CommentsTab({ scriptId, access, anchor, archived, items, all, people, onChange, onJump, pinnable }: { scriptId: string; access: CollabAccess; anchor: CollabAnchor; archived: boolean; items: CommentItem[]; all: CommentItem[]; people: Assignable[]; onChange: () => Promise<void>; onJump?: (id: string) => void; pinnable: boolean }) {
   const [body, setBody] = useState("");
   const [picked, setPicked] = useState<Assignable[]>([]);
   const [pinned, setPinned] = useState(true);
@@ -227,7 +229,7 @@ function CommentsTab({ scriptId, access, anchor, archived, items, all, people, o
               <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} /> Pin to: {anchor.label}
             </label>
           ) : (
-            <p className={styles.hint}>On the whole script. Click into a block to pin a comment to it.</p>
+            <p className={styles.hint}>{pinnable ? "On the whole script. Click into a block to pin a comment to it." : "On the whole document."}</p>
           )}
           <ErrorLine message={a.error} />
         </div>

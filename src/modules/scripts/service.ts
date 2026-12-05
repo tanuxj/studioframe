@@ -9,6 +9,7 @@ import { Project } from "@/server/database/models/project";
 import { Script, ScriptRevision, type RevisionKind, type ScriptKind } from "@/server/database/models/script";
 import { User } from "@/server/database/models/user";
 import { emptyAv, validateAv } from "./av/model";
+import { DOC_TYPE_KEYS, emptyDocument, validateDocument, type DocType } from "./document/model";
 import { parseFdx } from "./screenplay/fdx";
 import { parseFountain } from "./screenplay/fountain";
 import { emptyScreenplay, validateScreenplay } from "./screenplay/model";
@@ -20,7 +21,7 @@ export const MAX_CONTENT_BYTES = 2_000_000;
 export const SNAPSHOT_INTERVAL_MS = 10 * 60 * 1000;
 export const MAX_REVISIONS = 200;
 
-export type ScriptSummary = { id: string; projectId: string; kind: ScriptKind; title: string; version: number; locked: boolean; updatedAt: Date; updatedByName: string | null };
+export type ScriptSummary = { id: string; projectId: string; kind: ScriptKind; title: string; version: number; locked: boolean; updatedAt: Date; updatedByName: string | null; /** Development documents only: logline, treatment... */ docType?: string };
 export type ScriptView = ScriptSummary & { content: unknown };
 export type RevisionSummary = { id: string; version: number; kind: RevisionKind; label: string | null; title: string; authorName: string | null; createdAt: Date };
 
@@ -31,6 +32,7 @@ const VALIDATORS: Partial<Record<ScriptKind, (c: unknown) => { ok: true; doc: un
   screenplay: (c) => validateScreenplay(c),
   av: (c) => validateAv(c),
   short_form: (c) => validateShortForm(c),
+  document: (c) => validateDocument(c),
 };
 
 function validateContent(kind: ScriptKind, content: unknown): unknown {
@@ -44,7 +46,9 @@ function validateContent(kind: ScriptKind, content: unknown): unknown {
 
 const titleSchema = z.string({ error: "Enter a title." }).trim().min(1, "Enter a title.").max(120, "Use at most 120 characters.");
 const createSchema = z.object({
-  kind: z.enum(["screenplay", "av", "short_form"], { error: "Choose a script type." }),
+  kind: z.enum(["screenplay", "av", "short_form", "document"], { error: "Choose a script type." }),
+  /** Documents only: which kind of development document. */
+  docType: z.enum(DOC_TYPE_KEYS as unknown as [string, ...string[]], { error: "Choose a document type." }).optional(),
   title: titleSchema,
   /** Short-form only: a starting template and platform. */
   template: z.string().max(40).optional(),
@@ -68,6 +72,7 @@ const saveSchema = z.object({
 const summary = (s: Script): ScriptSummary => ({
   id: s.id, projectId: s.projectId, kind: s.kind, title: s.title, version: s.version, locked: s.lockedAt !== null, updatedAt: s.updatedAt,
   updatedByName: (s.get("updater") as User | null | undefined)?.name ?? null,
+  ...(s.kind === "document" ? { docType: (s.content as { docType?: string } | null)?.docType ?? "notes" } : {}),
 });
 
 async function projectFor(organizationId: string, projectId: string, t?: Transaction): Promise<Project> {
@@ -111,7 +116,9 @@ export async function createScript(userId: string, organizationId: string, proje
   await authorize(userId, "script:edit", organizationId);
   const data = parse(createSchema, input);
   if (data.template !== undefined && (data.kind !== "short_form" || !templateByKey(data.template))) throw new AppError("validation", "Choose one of the listed templates.");
-  const content: unknown = data.kind === "screenplay" ? emptyScreenplay() : data.kind === "av" ? emptyAv() : fromTemplate(data.template, (data.platform as Platform | undefined) ?? "tiktok");
+  if (data.docType !== undefined && data.kind !== "document") throw new AppError("validation", "Only documents have a document type.");
+  const content: unknown =
+    data.kind === "screenplay" ? emptyScreenplay() : data.kind === "av" ? emptyAv() : data.kind === "document" ? emptyDocument((data.docType as DocType | undefined) ?? "notes") : fromTemplate(data.template, (data.platform as Platform | undefined) ?? "tiktok");
   return getSequelize().transaction(async (t) => {
     const p = await projectFor(organizationId, projectId, t);
     if (p.archivedAt) throw new AppError("conflict", "This project is archived. Restore it to add scripts.");
