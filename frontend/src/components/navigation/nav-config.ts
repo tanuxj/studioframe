@@ -77,8 +77,8 @@ export const projectStages: ProjectStage[] = [
     label: "Shoot",
     icon: "clapperboard",
     tools: [
-      { key: "call-sheets", label: "Call Sheets", icon: "callSheet", path: "/call-sheets", available: false },
-      { key: "on-set", label: "On-set", icon: "clapperboard", path: "/on-set", available: false },
+      { key: "call-sheets", label: "Call Sheets", icon: "callSheet", path: "/call-sheets", available: true },
+      { key: "on-set", label: "On-set", icon: "clapperboard", path: "/on-set", available: true },
     ],
   },
   {

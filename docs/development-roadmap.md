@@ -71,6 +71,11 @@ Each phase ends with working, tested functionality and an update to `DEVELOPMENT
 1. Data, rules, API and tests: tables `project_people`, `locations`, `project_files`, `file_share_links`, permissions, services for people, locations, files and sharing, project tasks and My Tasks (done)
 2. Pages: Cast & Crew, Departments, Locations, Tasks board, Documents, Media, My Tasks, Contacts, Media Library; Phase 7 exit check (done)
 
+## Phase 8 call sheets and on-set tools
+
+1. Data, rules, API and tests: tables `call_sheets`, `call_sheet_versions`, `call_sheet_recipients`, `call_sheet_progress`, permissions, generation from the schedule, outdated detection, versions, distribution, private links, PDF (done)
+2. Pages: call sheet list, editor with preview, send and versions, on-set workspace, public confirmation page; Phase 8 exit check (done)
+
 ## Dependency log
 
 Filled as libraries are added: name, why, alternatives considered.
@@ -82,6 +87,7 @@ Filled as libraries are added: name, why, alternatives considered.
 | sequelize, pg | required ORM and driver (spec: Sequelize, no Prisma) |
 | umzug | migration runner for Sequelize; lets migrations be TypeScript (sequelize-cli is JS-only and awkward with TS) |
 | tsx | runs the migration script and future scripts in TypeScript without a build step |
+| pdfkit | server-side PDF for call sheets: pure JavaScript, built-in Helvetica, no browser or system fonts needed (alternative: headless Chrome, rejected as heavy for the API container) |
 | @testing-library/react, user-event, jest-dom, jsdom | component tests that assert accessible behaviour (roles, labels) rather than implementation |
 | zod | one validation schema shared by server and forms |
 | @node-rs/argon2 | Argon2id password hashing with prebuilt binaries (no node-gyp toolchain needed on Windows) |

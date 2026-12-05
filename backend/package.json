@@ -19,6 +19,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1184.0",
     "@node-rs/argon2": "^2.2.2",
     "express": "^5.2.1",
+    "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
     "pg-hstore": "^2.3.4",
     "sequelize": "^6.37.8",
@@ -29,6 +30,7 @@
   "devDependencies": {
     "@types/express": "^5.0.3",
     "@types/node": "^22.20.7",
+    "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8.23.1",
     "typescript": "^5",
     "vitest": "^5.1.2"

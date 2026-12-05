@@ -21,7 +21,7 @@ describe("migrations", () => {
   it("are all applied and none pending", async () => {
     const migrator = createMigrator(sequelize);
     expect((await migrator.pending()).length).toBe(0);
-    expect((await migrator.executed()).map((m) => m.name)).toEqual(["0001_users.ts", "0002_sessions.ts", "0003_auth_tokens_and_attempts.ts", "0004_organizations.ts", "0005_media.ts", "0006_projects.ts", "0007_scripts.ts", "0008_breakdown.ts", "0009_storyboards.ts", "0010_moodboards.ts", "0011_floor_plans.ts", "0012_sketch_takes.ts", "0013_comments_tasks_notifications.ts", "0014_document_scripts.ts", "0015_shot_lists.ts", "0016_schedule.ts", "0017_production_management.ts"]);
+    expect((await migrator.executed()).map((m) => m.name)).toEqual(["0001_users.ts", "0002_sessions.ts", "0003_auth_tokens_and_attempts.ts", "0004_organizations.ts", "0005_media.ts", "0006_projects.ts", "0007_scripts.ts", "0008_breakdown.ts", "0009_storyboards.ts", "0010_moodboards.ts", "0011_floor_plans.ts", "0012_sketch_takes.ts", "0013_comments_tasks_notifications.ts", "0014_document_scripts.ts", "0015_shot_lists.ts", "0016_schedule.ts", "0017_production_management.ts", "0018_call_sheets.ts"]);
   });
 });
 
