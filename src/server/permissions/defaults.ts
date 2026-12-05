@@ -72,6 +72,7 @@ export const PERMISSIONS = [
   "task:view",
   "task:create",
   "task:manage",
+  "schedule:view",
   "schedule:edit",
   "budget:view",
   "budget:edit",
@@ -83,7 +84,7 @@ export const PERMISSIONS = [
 export type Permission = (typeof PERMISSIONS)[number];
 
 const PROJECT_MANAGE: Permission[] = ["project:create", "project:view", "project:update", "project:archive"];
-const BASE: Permission[] = ["org:view", "members:view", "project:view", "script:view", "breakdown:view", "storyboard:view", "shotlist:view", "moodboard:view", "floorplan:view", "comment:view", "comment:create", "task:view"];
+const BASE: Permission[] = ["org:view", "members:view", "project:view", "script:view", "breakdown:view", "storyboard:view", "shotlist:view", "schedule:view", "moodboard:view", "floorplan:view", "comment:view", "comment:create", "task:view"];
 /** Assign tasks from the script. Crew members and read-only collaborators cannot; assigned crew can still complete and reassign their own. */
 const TASK_CREATE: Permission[] = ["task:create"];
 /** Edit or delete anyone's comment or task. */

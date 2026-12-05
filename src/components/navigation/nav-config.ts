@@ -62,8 +62,8 @@ export const projectStages: ProjectStage[] = [
     label: "Plan",
     icon: "stripboard",
     tools: [
-      { key: "stripboard", label: "Stripboard", icon: "stripboard", path: "/stripboard", available: false },
-      { key: "schedule", label: "Shooting Schedule", icon: "schedule", path: "/schedule", available: false },
+      { key: "stripboard", label: "Stripboard", icon: "stripboard", path: "/stripboard", available: true },
+      { key: "schedule", label: "Shooting Schedule", icon: "schedule", path: "/schedule", available: true },
       { key: "cast-crew", label: "Cast & Crew", icon: "castCrew", path: "/cast-crew", available: false },
       { key: "locations", label: "Locations", icon: "location", path: "/locations", available: false },
       { key: "tasks", label: "Tasks", icon: "taskSlate", path: "/tasks", available: false },

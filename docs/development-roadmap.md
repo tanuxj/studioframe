@@ -61,6 +61,11 @@ Each phase ends with working, tested functionality and an update to `DEVELOPMENT
 2. Shot list page: table and visual views, filter, sort, group, edit panel, reorder, duplicate, links to scenes, storyboard frames and floor plans, print sheet (done)
 3. Sketch reference from a shot description: add a storyboard frame for a shot, then the Phase 4 spoken or typed sketch flow on it; Phase 5 exit check (done)
 
+## Phase 6 scheduling (one step at a time, each verified before the next)
+
+1. Schedule data and rules: tables `schedules`, `schedule_days`, `schedule_strips`, `schedule_unavailability`, `schedule_versions`, permissions `schedule:view` / `schedule:edit`, service, API, conflict rules, CSV export (done)
+2. Stripboard and calendar pages: drag-and-drop strips, days, breaks and moves, calendar, cast availability, versions, print sheet; Phase 6 exit check (done)
+
 ## Dependency log
 
 Filled as libraries are added: name, why, alternatives considered.
