@@ -74,7 +74,7 @@ async function frameFor(organizationId: string, storyboardId: string, frameId: s
 }
 
 /** A scene link must point at a scene that exists in a screenplay of this project right now. */
-async function checkScene(organizationId: string, projectId: string, scene: SceneLink | undefined, t: Transaction): Promise<void> {
+export async function checkScene(organizationId: string, projectId: string, scene: SceneLink | undefined, t: Transaction): Promise<void> {
   if (!scene) return;
   if (!isUuid(scene.scriptId)) throw new AppError("validation", "That scene is not in this project.");
   const script = await Script.findOne({ where: { id: scene.scriptId, organizationId, projectId, kind: "screenplay" }, transaction: t });

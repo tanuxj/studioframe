@@ -46,3 +46,7 @@ Added `storyboard:view` (every role that can open a project, including Client Vi
 ## Implemented (Phase 4 moodboards)
 
 Added `moodboard:view` (every role that can open a project, including Client Viewer), `moodboard:edit` (same roles as `storyboard:edit`) and `moodboard:share` (Owner, Administrator, Producer, Production Manager, Director, Agency Producer). A board is visible to the whole project or only to selected people; the creator, owners and administrators always see it, and anyone else gets "not found". Archived projects are read-only.
+
+## Implemented (Phase 4 floor plans)
+
+Added `floorplan:view` (every role that can open a project, including Client Viewer) and `floorplan:edit` (same roles as `storyboard:edit`). Archived projects are read-only for floor plans.

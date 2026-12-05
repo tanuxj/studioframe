@@ -65,11 +65,16 @@ Bugs found only by running the production build, now fixed and guarded: (1) Sequ
   - Editor at `/projects/:id/moodboards[/:id]`: toolbar (add images, note, colour, group), selection panel, undo/redo, zoom/fit, autosave, Share dialog. Archived projects are read-only.
   - Tests: 7 model unit tests, 20 integration tests (versions, media rules, archived, tenancy, sharing, 13-role matrix); tenancy guard extended; 35-check browser run on the production build. The `JSON.stringify` no-op check misfires on JSONB key order (storyboards still use it, so an unchanged re-save bumps the version; harmless but worth fixing).
   - Heads-up: migration 0010 must be applied (`pnpm db:migrate`) wherever this is deployed.
-  - Not yet built (rest of Phase 4): floor plans and camera blocking, voice-to-sketch (will show an unavailable state until a provider is configured). Heads-up: migration 0009 must be applied (`pnpm db:migrate`) wherever this is deployed.
+- Step 5: floor plans and camera blocking. Migration 0011 (`floor_plans`). A plan is one versioned JSON document (2000x1400 units, one grid square = 1 metre) of rooms, walls, doors, windows, furniture (12 kinds), people, numbered cameras (A, B, C with a direction cone), lights (key, fill, back, practical, bounce), movement paths with arrowheads, and labels. One serializer draws every element for the editor, SVG/PNG export and the print page (validated numbers, palette colours, escaped text only). Optional link to a screenplay scene (checked against the project's scenes). Linking to shot lists comes with the shot list tool.
+  - Editor at `/projects/:id/floor-plans[/:id]` ("Floor Plans" is live): tools (select/move, room, wall with Shift-straight, door, window, furniture, person, camera, light, path, label), rotate, resize furniture, rename, colour, duplicate, front/back, delete, undo/redo, grid and snap toggles, zoom/fit with scrolling to pan, autosave with conflict banner, Export PNG/SVG, print page for PDF. Archived projects and view-only roles are read-only.
+  - Permissions `floorplan:view` / `floorplan:edit` (same roles as storyboards).
+  - Tests: 9 unit tests (validation, escaping, geometry), 20 integration tests (versions, scene links, archived, tenancy, 13-role matrix); tenancy guard extended; 38-check browser run on the production build. A browser-run finding fixed: thin walls and paths are now picked along the line instead of by bounding box so they never hide elements underneath.
+  - Heads-up: migration 0011 must be applied (`pnpm db:migrate`) wherever this is deployed.
+  - Not yet built (rest of Phase 4): voice-to-sketch (will show an unavailable state until a provider is configured). Heads-up: migration 0009 must be applied (`pnpm db:migrate`) wherever this is deployed.
 
 ## Next
 
-Phase 4 remaining: floor plans and camera blocking, voice-to-sketch. Then Phase 3 step 3: element catalogue, filters (scene, department, category, status) and department views. Phase 2 steps 6-8 (short-form editor, comments and scene tasks, import/export) are still open.
+Phase 4 remaining: voice-to-sketch. Then Phase 3 step 3: element catalogue, filters (scene, department, category, status) and department views. Phase 2 steps 6-8 (short-form editor, comments and scene tasks, import/export) are still open.
 
 ## Open decisions
 
