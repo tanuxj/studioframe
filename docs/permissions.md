@@ -38,3 +38,7 @@ Permissions: org:view/update/delete, members:view/invite/update_role/remove, aud
 ## Implemented (Phase 3 step 1)
 
 Added `breakdown:view` (every role that can open a project except Client Viewer, who sees scripts but not production planning) and `breakdown:edit` (Owner, Administrator, Producer, Production Manager, Director, Assistant Director, Department Head, Agency Producer). Archived projects are read-only for the breakdown; locked scripts are not, because the breakdown is what you keep working on after a lock.
+
+## Implemented (Phase 4 storyboards)
+
+Added `storyboard:view` (every role that can open a project, including Client Viewer, who can look at boards) and `storyboard:edit` (Owner, Administrator, Producer, Production Manager, Director, Assistant Director, Department Head, Agency Producer, Screenwriter, Copywriter/Creative, Content Creator, Social Producer). Archived projects are read-only for storyboards. Reference images must be live image media of the same organization, checked on every drawing save.

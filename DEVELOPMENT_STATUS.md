@@ -1,6 +1,6 @@
 # Development status
 
-Updated: 2026-12-04
+Updated: 2026-12-05
 
 ## Current phase
 
@@ -53,9 +53,18 @@ Bugs found only by running the production build, now fixed and guarded: (1) Sequ
   - Not yet built (steps 3-4 of Phase 3): element catalogue with filters and editing, department ownership views, links to people/locations/documents, breakdown reports and exports, breakdown for AV and short-form scripts.
   - Heads-up: migration 0008 must be applied (`pnpm db:migrate`) wherever this is deployed.
 
+## Phase 4 (visualization; started before Phase 3 steps 3-4, at the user's request)
+
+- Steps 1-3: storyboards. Migration 0009 (`storyboards`, `storyboard_sequences`, `storyboard_frames`). A board belongs to a project, has an aspect ratio (16:9, 2.39:1, 1.85:1, 4:3, 1:1, 4:5, 9:16; changeable only while every frame is empty), ordered sequences and ordered frames. A frame holds a vector drawing (JSON, versioned with optimistic concurrency), a shot description, camera notes and an optional link to a screenplay scene (checked against the project's scenes). Reference images must be live image media of the same organization.
+  - Drawing engine (`src/modules/drawing`, shared for the later floor-plan and moodboard work): pencil, brush, eraser (whole shapes), line, arrow, rectangle, ellipse, text, move, pan; colours, widths, fill; per-frame undo/redo; zoom and pan; selection panel (resize/opacity for images, bring to front, send to back, delete). Drawings are validated server-side (shape, point and text limits) and rendered to SVG for thumbnails, export and print.
+  - Editor at `/projects/:id/storyboards[/:boardId]` ("Storyboards" is live in the rail): filmstrip grouped by sequence, add/duplicate/delete/reorder frames and sequences, debounced autosave per frame with save status and a conflict banner, reference image upload, scene link, PNG and SVG export, and a print page (`.../print`) for saving as PDF. Archived projects and roles without `storyboard:edit` get a read-only view.
+  - Permissions `storyboard:view` / `storyboard:edit` (see docs/permissions.md).
+  - Tests: 11 drawing-model unit tests, 21 storyboard integration tests (tenancy, 14-role matrix, concurrency), tenancy guard extended; 46-check browser run on the production build (draw, undo/redo, eraser, move, text, zoom, frames, sequences, scene link, upload, exports, print, reload, archived read-only). Two real bugs found by the browser run and fixed: the text box closed itself on mouse-down (now opens on pointer-up), and the scene select read its value after React had reset it. Shortcuts are listened for on the window so they survive a button becoming disabled.
+  - Not yet built (rest of Phase 4): moodboards, floor plans and camera blocking, voice-to-sketch (will show an unavailable state until a provider is configured). Heads-up: migration 0009 must be applied (`pnpm db:migrate`) wherever this is deployed.
+
 ## Next
 
-Phase 3 step 3: element catalogue, filters (scene, department, category, status) and department views. Phase 2 steps 6-8 (short-form editor, comments and scene tasks, import/export) are still open.
+Phase 4 remaining: moodboards, floor plans and camera blocking, voice-to-sketch. Then Phase 3 step 3: element catalogue, filters (scene, department, category, status) and department views. Phase 2 steps 6-8 (short-form editor, comments and scene tasks, import/export) are still open.
 
 ## Open decisions
 
