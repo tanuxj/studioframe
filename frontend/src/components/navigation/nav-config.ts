@@ -18,7 +18,8 @@ export const globalNav: NavItem[] = [
 ];
 
 export type ProjectTool = { key: string; label: string; icon: IconName; path: string; available: boolean };
-export type ProjectStage = { key: string; label: string; icon: IconName; tools: ProjectTool[] };
+/** `group` is the filmmaking phase the stage belongs to; `kicker` names the set of tabs shown above a stage's page. */
+export type ProjectStage = { key: string; label: string; icon: IconName; group: string; kicker?: string; tools: ProjectTool[] };
 
 /** Path is relative to /projects/:projectId. An empty path is the project overview. */
 export const projectStages: ProjectStage[] = [
@@ -26,6 +27,7 @@ export const projectStages: ProjectStage[] = [
     key: "overview",
     label: "Overview",
     icon: "reel",
+    group: "Project",
     tools: [
       { key: "overview", label: "Overview", icon: "reel", path: "", available: true },
       { key: "reports", label: "Reports", icon: "documents", path: "/reports", available: true },
@@ -35,6 +37,8 @@ export const projectStages: ProjectStage[] = [
     key: "write",
     label: "Write",
     icon: "screenplay",
+    group: "Pre-production",
+    kicker: "Creative work",
     tools: [
       { key: "development", label: "Development", icon: "documents", path: "/development", available: true },
       { key: "screenplay", label: "Screenplay", icon: "screenplay", path: "/screenplay", available: true },
@@ -47,12 +51,14 @@ export const projectStages: ProjectStage[] = [
     key: "breakdown",
     label: "Breakdown",
     icon: "breakdown",
+    group: "Pre-production",
     tools: [{ key: "breakdown", label: "Breakdown", icon: "breakdown", path: "/breakdown", available: true }],
   },
   {
     key: "visualize",
     label: "Visualize",
     icon: "storyboardFrame",
+    group: "Pre-production",
     tools: [
       { key: "storyboards", label: "Storyboards", icon: "storyboardFrame", path: "/storyboards", available: true },
       { key: "shot-lists", label: "Shot Lists", icon: "shotList", path: "/shot-lists", available: true },
@@ -65,6 +71,7 @@ export const projectStages: ProjectStage[] = [
     key: "plan",
     label: "Plan",
     icon: "stripboard",
+    group: "Pre-production",
     tools: [
       { key: "stripboard", label: "Stripboard", icon: "stripboard", path: "/stripboard", available: true },
       { key: "schedule", label: "Shooting Schedule", icon: "schedule", path: "/schedule", available: true },
@@ -79,6 +86,7 @@ export const projectStages: ProjectStage[] = [
     key: "shoot",
     label: "Shoot",
     icon: "clapperboard",
+    group: "Production",
     tools: [
       { key: "call-sheets", label: "Call Sheets", icon: "callSheet", path: "/call-sheets", available: true },
       { key: "on-set", label: "On-set", icon: "clapperboard", path: "/on-set", available: true },
@@ -88,12 +96,14 @@ export const projectStages: ProjectStage[] = [
     key: "post",
     label: "Post",
     icon: "timeline",
+    group: "Post-production",
     tools: [{ key: "post", label: "Post-production", icon: "timeline", path: "/post", available: true }],
   },
   {
     key: "settings",
     label: "Settings",
     icon: "settings",
+    group: "Project settings",
     tools: [{ key: "settings", label: "Project Settings", icon: "settings", path: "/settings", available: true }],
   },
 ];

@@ -174,3 +174,46 @@ export function addScene(blocks: ScreenplayDoc["blocks"], afterSceneId: string |
   const action = { id: makeId(), type: "action" as const, text: "" };
   return { blocks: [...blocks.slice(0, at), heading, action, ...blocks.slice(at)], focusId: heading.id };
 }
+
+/** The distinct characters who speak in one scene, in order of first appearance. */
+export function sceneCharacters(blocks: ScreenplayDoc["blocks"], sceneBlockId: string): string[] {
+  const range = sceneRanges(blocks).find((r) => r.id === sceneBlockId);
+  if (!range) return [];
+  const seen: string[] = [];
+  for (const b of blocks.slice(range.start, range.end)) {
+    if (b.type !== "character") continue;
+    const name = normalizeCue(b.text);
+    if (name && !seen.includes(name)) seen.push(name);
+  }
+  return seen;
+}
+
+/** Every scene a character speaks in, with how many times. `number` is the scene number if numbered, else its position. */
+export function characterScenes(blocks: ScreenplayDoc["blocks"], name: string): { blockId: string; number: string; heading: string; lines: number }[] {
+  const wanted = normalizeCue(name);
+  return sceneRanges(blocks).flatMap((r, i) => {
+    const lines = blocks.slice(r.start, r.end).filter((b) => b.type === "character" && normalizeCue(b.text) === wanted).length;
+    const head = blocks[r.start];
+    return lines > 0 ? [{ blockId: r.id, number: head.sceneNumber ?? String(i + 1), heading: head.text, lines }] : [];
+  });
+}
+
+/** Who is speaking at a block: the cue itself, or the cue above a dialogue or parenthetical. Null anywhere else. */
+export function speakerAt(blocks: ScreenplayDoc["blocks"], blockId: string): string | null {
+  const i = blocks.findIndex((b) => b.id === blockId);
+  if (i < 0) return null;
+  for (let k = i; k >= 0; k--) {
+    const b = blocks[k];
+    if (b.type === "character") return normalizeCue(b.text) || null;
+    if (b.type !== "dialogue" && b.type !== "parenthetical") return null;
+  }
+  return null;
+}
+
+/** Add an empty character cue after block `afterId`, or at the end. Enter in the cue then flows into dialogue as usual. */
+export function addCharacterCue(blocks: ScreenplayDoc["blocks"], afterId: string | null, makeId: () => string = newId): { blocks: ScreenplayDoc["blocks"]; focusId: string } {
+  const i = blocks.findIndex((b) => b.id === afterId);
+  const at = i < 0 ? blocks.length : i + 1;
+  const cue = { id: makeId(), type: "character" as const, text: "" };
+  return { blocks: [...blocks.slice(0, at), cue, ...blocks.slice(at)], focusId: cue.id };
+}

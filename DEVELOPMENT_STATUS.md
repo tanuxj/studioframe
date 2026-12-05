@@ -218,3 +218,12 @@ The screenplay editor already existed (steps 1-3 of Phase 2). A brief for a "new
 - Project overview rebuilt: header (status, type, dates, "Open screenplay/AV script/short-form" primary action, actions menu), progress strip (scenes scheduled, scenes logged of scheduled, tasks done of total, percentages only when a real total exists), upcoming shoot days (date, call time, status, acknowledgements), my tasks (due date, priority, assignees, done state), structured details with an Edit link to project settings, activity timeline with avatars. All from live data; empty states have an action.
 - Activity actions without their own wording ("storyboard.created") now read as sentences ("created a storyboard").
 - Not available from the API today, so not shown: shoot location on the shoot-day rows (call sheet summaries carry no location) and a total scene count for a "scenes scheduled" percentage.
+
+## Screenplay workspace redesign (2026-12-06)
+
+- Project sidebar grouped by filmmaking phase (Project / Pre-production / Production / Post-production / Project settings); the writing tabs sit under a "Creative work" label. Same routes.
+- Screenplay header: back to project, title, save status, one "More actions" menu (version history, named version, title page, exports, scene numbers, lock). Toolbar: icon buttons with tooltips (undo, redo, find), element picker, page info, comments and tasks, details toggle. New shared `Menu` and `IconButton` components.
+- Navigator (collapsible): Scenes and Characters with counts, search, "Add scene" / "Add character", move scene, jump to a character's next line, rename everywhere; friendly empty states.
+- Details panel (collapsible, closed by default): the scene around the caret (number, page, words, setting/location/time, who speaks, link to the breakdown) and the speaking character (speeches, scenes). Read from the script, nothing stored.
+- Pure helpers `sceneCharacters`, `characterScenes`, `speakerAt`, `addCharacterCue` in `outline.ts` (unit-tested). "Your story starts here." empty state on the screenplay page.
+- Not built: character descriptions or notes (nothing stores them yet), scene notes in the panel (the breakdown owns those; the panel links there), a distraction-free mode that also hides the app and project sidebars, "saved just now" timing.

@@ -2,6 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { ArrowLeft, Download, Ellipsis, FileText, Hash, History as HistoryIcon, Lock, PanelLeftOpen, PanelRight, Printer, Redo2, Save, Search, Undo2, Unlock } from "lucide-react";
 import { Banner } from "@/components/feedback/banner";
 import { Dialog } from "@/components/dialogs/dialog";
 import { Field, Input, Select, Textarea } from "@/components/forms/field";
@@ -12,11 +13,14 @@ import {
   applyTyping, cycleBlockType, findAll, History, replaceAll, insertPageBreak, mergeWithNext, mergeWithPrevious, pasteLines, setBlockType, splitBlock, type EditResult, type Focus,
 } from "@/modules/scripts/screenplay/editing";
 import { ELEMENT_LABELS, ELEMENT_TYPES, TITLE_PAGE_KEYS, validateScreenplay, type Block, type ElementType, type ScreenplayDoc, type TitlePage } from "@/modules/scripts/screenplay/model";
-import { addScene, assignSceneNumbers, clearSceneNumbers, extractCharacters, extractScenes, moveScene, renameCharacter, suggestCharacters } from "@/modules/scripts/screenplay/outline";
+import { addCharacterCue, addScene, assignSceneNumbers, characterScenes, clearSceneNumbers, extractCharacters, extractScenes, moveScene, normalizeCue, renameCharacter, sceneCharacters, speakerAt, suggestCharacters } from "@/modules/scripts/screenplay/outline";
 import { paginate } from "@/modules/scripts/screenplay/paginate";
 import { caretOnEdgeLine, getCaretOffset, isSelectionCollapsed, setCaretOffset } from "./dom";
 import { HistoryDialog } from "./history-dialog";
-import { ExportMenu } from "../../ui/export-menu";
+import { Navigator } from "./navigator";
+import { ContextPanel } from "./context-panel";
+import { Menu, menuLabel, menuSeparator } from "@/components/ui/menu";
+import { IconButton } from "@/components/ui/icon-button";
 import { CollabPanel, type CollabAccess } from "@/modules/collab/ui/collab-panel";
 import { BlockView, PageMark, pageMarks, TitlePageView } from "./page-view";
 import { ApiError, scriptApi } from "./script-api";
@@ -75,7 +79,8 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
   const [renameTo, setRenameTo] = useState("");
   const [navOpen, setNavOpen] = useState(true);
   const [sceneQuery, setSceneQuery] = useState("");
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [titleOpen, setTitleOpen] = useState(false);
 
   const blocksRef = useRef(blocks);
   const sceneNumbersRef = useRef(sceneNumbers);
@@ -596,10 +601,6 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
     return found;
   }, [derived.scenes, blocks, activeIndex]);
   const currentPage = (activeId && derived.pageOf.get(activeId)) || 1;
-  const visibleScenes = useMemo(() => {
-    const q = sceneQuery.trim().toLowerCase();
-    return q ? derived.scenes.filter((x) => x.heading.toLowerCase().includes(q)) : derived.scenes;
-  }, [derived.scenes, sceneQuery]);
 
   /** Add an empty scene after the scene the caret is in (or at the end) and put the caret in its heading. */
   const insertScene = () => {
@@ -610,104 +611,74 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
     requestAnimationFrame(() => jumpToScene(focusId));
   };
 
+  /** Go to the next line this character speaks (after the caret, wrapping around). */
+  const jumpToCharacter = (name: string) => {
+    const cues = blocksRef.current.map((b, i) => (b.type === "character" && normalizeCue(b.text) === name ? i : -1)).filter((i) => i >= 0);
+    if (cues.length === 0) return;
+    const here = activeId ? blocksRef.current.findIndex((b) => b.id === activeId) : -1;
+    const next = cues.find((i) => i > here) ?? cues[0];
+    jumpToScene(blocksRef.current[next].id);
+  };
+
+  /** Add an empty character cue after the caret's block and put the caret in it; Enter then starts the dialogue. */
+  const insertCharacter = () => {
+    const { blocks: next, focusId } = addCharacterCue(blocksRef.current, activeId);
+    history.current.push(next, false);
+    replaceWhole(next, focusId);
+    requestAnimationFrame(() => jumpToScene(focusId));
+  };
+
+  const sceneWords = (bs: Block[], sceneId: string) => {
+    const start = bs.findIndex((b) => b.id === sceneId);
+    if (start < 0) return 0;
+    let end = start + 1;
+    while (end < bs.length && bs[end].type !== "scene_heading") end++;
+    return bs.slice(start + 1, end).reduce((n, b) => n + (b.text.trim() ? b.text.trim().split(/\s+/).length : 0), 0);
+  };
+  const sceneEntry = panelOpen ? (derived.scenes.find((s) => s.blockId === activeSceneId) ?? null) : null;
+  const sceneContext = sceneEntry ? { entry: sceneEntry, characters: sceneCharacters(blocks, sceneEntry.blockId), words: sceneWords(blocks, sceneEntry.blockId) } : null;
+  const speaker = panelOpen && activeId ? speakerAt(blocks, activeId) : null;
+  const characterContext = speaker ? { name: speaker, lines: derived.characters.find((c) => c.name === speaker)?.lines ?? 0, scenes: characterScenes(blocks, speaker) } : null;
+
+
   const statusText: Record<Status, string> = { saved: "Saved", dirty: "Unsaved changes", saving: "Saving…", offline: "Offline. Will retry", conflict: "Not saved: conflict", error: statusMessage ?? "Could not save" };
 
   // ---------------------------------------------------------------- render
   const marks = pageMarks(blocks, derived.pageOf);
   return (
-    <div className={cn(styles.workspace, !navOpen && styles.workspaceNoNav)}>
+    <div className={styles.workspace} style={{ "--cols": `${navOpen ? "240px " : ""}minmax(0, 1fr)${panelOpen ? " 280px" : ""}` } as React.CSSProperties}>
       {navOpen && (
-      <nav className={styles.nav} aria-label="Scenes">
-        <div className={styles.navTabs} role="tablist" aria-label="Navigator">
-          <button type="button" role="tab" aria-selected={navTab === "scenes"} className={cn(styles.navTab, navTab === "scenes" && styles.navTabActive)} onClick={() => setNavTab("scenes")}>
-            Scenes ({derived.scenes.length})
-          </button>
-          <button type="button" role="tab" aria-selected={navTab === "characters"} className={cn(styles.navTab, navTab === "characters" && styles.navTabActive)} onClick={() => setNavTab("characters")}>
-            Characters ({derived.characters.length})
-          </button>
-        </div>
-        {navTab === "characters" ? (
-          derived.characters.length === 0 ? (
-            <p className={styles.empty}>Characters appear here as you write dialogue.</p>
-          ) : (
-            <ul className={styles.navList} data-testid="characters">
-              {derived.characters.map((c) => (
-                <li key={c.name} className={styles.charRow}>
-                  <span>{c.name}</span>
-                  <span className={styles.navPage} title={`${c.lines} speeches`}>
-                    {c.lines}
-                  </span>
-                  {editable ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRenaming(c.name);
-                        setRenameTo(c.name);
-                      }}
-                    >
-                      Rename
-                    </button>
-                  ) : (
-                    <span />
-                  )}
-                </li>
-              ))}
-            </ul>
-          )
-        ) : (
-          <>
-            <div className={styles.navTools}>
-              <input type="search" className={styles.navSearch} aria-label="Search scenes" placeholder="Search scenes" value={sceneQuery} onChange={(e) => setSceneQuery(e.target.value)} />
-              {editable && (
-                <button type="button" className={styles.navAdd} onClick={insertScene} title="Add a scene after the current one">
-                  + Scene
-                </button>
-              )}
-            </div>
-            {derived.scenes.length === 0 ? (
-              <p className={styles.empty}>Scenes appear here as you write scene headings.</p>
-            ) : visibleScenes.length === 0 ? (
-              <p className={styles.empty}>No scene matches “{sceneQuery}”.</p>
-            ) : (
-              <ul className={styles.navList}>
-                {visibleScenes.map((s) => (
-                  <li key={s.blockId} className={styles.sceneRow}>
-                    <button type="button" className={cn(styles.navItem, activeSceneId === s.blockId && styles.navItemActive)} aria-current={activeSceneId === s.blockId ? "true" : undefined} onClick={() => jumpToScene(s.blockId)}>
-                      <span className={styles.navNum}>{s.number ?? s.index}</span>
-                      <span className={styles.navHeading}>{s.heading}</span>
-                      <span className={styles.navPage}>{s.page}</span>
-                    </button>
-                    {editable && !sceneQuery && (
-                      <span className={styles.sceneMove}>
-                        <button type="button" aria-label={`Move scene ${s.number ?? s.index} up`} disabled={s.index === 1} onClick={() => reorderScene(s.blockId, -1)}>
-                          ↑
-                        </button>
-                        <button type="button" aria-label={`Move scene ${s.number ?? s.index} down`} disabled={s.index === derived.scenes.length} onClick={() => reorderScene(s.blockId, 1)}>
-                          ↓
-                        </button>
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
-      </nav>
+        <Navigator
+          tab={navTab}
+          onTab={setNavTab}
+          scenes={derived.scenes}
+          characters={derived.characters}
+          activeSceneId={activeSceneId}
+          query={sceneQuery}
+          onQuery={setSceneQuery}
+          editable={editable}
+          onJumpScene={jumpToScene}
+          onAddScene={insertScene}
+          onMoveScene={reorderScene}
+          onJumpCharacter={jumpToCharacter}
+          onAddCharacter={insertCharacter}
+          onRenameCharacter={(name) => {
+            setRenaming(name);
+            setRenameTo(name);
+          }}
+          onCollapse={() => setNavOpen(false)}
+        />
       )}
 
-      <div>
+      <div className={styles.center}>
         <div className={styles.topbar}>
-          <div className={styles.topRow}>
+          <div className={styles.headRow}>
             <Link href={`/projects/${projectId}`} className={styles.back}>
-              ← Project
+              <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" /> Project
             </Link>
-            <button type="button" className={styles.iconBtn} onClick={() => setNavOpen((o) => !o)} aria-pressed={navOpen} aria-label={navOpen ? "Hide scene panel" : "Show scene panel"} title={navOpen ? "Hide scene panel" : "Show scene panel"}>
-              ☰
-            </button>
             <input
               className={styles.titleInput}
-              aria-label="Script title"
+              aria-label="Screenplay title"
               value={title}
               disabled={!editable}
               maxLength={120}
@@ -717,99 +688,50 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
                 markDirty();
               }}
             />
-            <span className={cn(styles.status, (status === "error" || status === "conflict" || status === "offline") && styles.statusError)} role="status" data-testid="save-status">
+            <span className={cn(styles.status, (status === "error" || status === "conflict" || status === "offline") && styles.statusError)} role="status" data-testid="save-status" title="Your work saves automatically. Ctrl+S saves right now.">
               {statusText[status]}
             </span>
-            <div className={styles.headerTools}>
-              {editable && (
-                <>
-                  <Button onClick={undo} aria-label="Undo" title="Undo (Ctrl+Z)">
-                    Undo
-                  </Button>
-                  <Button onClick={redo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
-                    Redo
-                  </Button>
-                </>
-              )}
-              <Button onClick={() => setFindOpen((o) => !o)} aria-expanded={findOpen} title="Find and replace (Ctrl+F)">
-                Find
-              </Button>
-              <Button
-                onClick={() => {
-                  setHistoryKey((k) => k + 1);
-                  setHistoryOpen(true);
-                }}
-              >
-                History
-              </Button>
-              <ExportMenu
-                items={[
-                  { label: "PDF (.pdf)", hint: "Courier 12pt, US Letter, print-ready", href: `/api/scripts/${scriptId}/export?format=pdf`, download: true },
-                  { label: "Fountain (.fountain)", hint: "Plain text that other screenwriting apps open", href: `/api/scripts/${scriptId}/export?format=fountain`, download: true },
-                  { label: "Final Draft (.fdx)", hint: "Opens in Final Draft and most screenwriting tools", href: `/api/scripts/${scriptId}/export?format=fdx`, download: true },
-                  { label: "Plain text (.txt)", hint: "Formatted as typed pages, readable anywhere", href: `/api/scripts/${scriptId}/export?format=txt`, download: true },
-                  { label: "Print from the browser", hint: "Courier Prime 12pt on US Letter", href: `/projects/${projectId}/screenplay/${scriptId}/print` },
-                ]}
-              />
-              <div className={styles.settingsWrap}>
-                <Button onClick={() => setSettingsOpen((o) => !o)} aria-expanded={settingsOpen} aria-haspopup="true">
-                  Settings ▾
-                </Button>
-                {settingsOpen && (
-                  <div className={styles.settingsMenu} role="menu" data-testid="settings-menu">
-                    {editable && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          toggleSceneNumbers();
-                          setSettingsOpen(false);
-                        }}
-                      >
-                        {sceneNumbers ? "Remove scene numbers" : "Number scenes"}
-                      </button>
-                    )}
-                    {editable && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setVersionOpen(true);
-                          setSettingsOpen(false);
-                        }}
-                      >
-                        Save a named version
-                      </button>
-                    )}
-                    {canLock && !archived && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          void toggleLock();
-                          setSettingsOpen(false);
-                        }}
-                      >
-                        {locked ? "Unlock script" : "Lock script"}
-                      </button>
-                    )}
-                    <p className={styles.settingsNote}>Page: US Letter, Courier Prime 12pt, standard margins.</p>
-                    <p className={styles.settingsNote}>Ctrl+S saves now. Ctrl+Shift+S names a version. Ctrl+F finds.</p>
-                  </div>
-                )}
-              </div>
-              {collab && (
-                <CollabPanel
-                  scriptId={scriptId}
-                  access={collab}
-                  archived={archived}
-                  anchor={activeBlock ? { id: activeBlock.id, label: `${ELEMENT_LABELS[activeBlock.type]}: ${activeBlock.text.slice(0, 40) || "(empty)"}` } : null}
-                  onJump={jumpToScene}
-                />
-              )}
-            </div>
+            <Menu
+              label="More actions"
+              trigger={<Ellipsis size={18} strokeWidth={1.75} aria-hidden="true" />}
+              entries={[
+                menuLabel("Document"),
+                { kind: "item", label: "Version history", hint: "Look back and restore an earlier version", icon: <HistoryIcon size={16} strokeWidth={1.75} />, onSelect: () => { setHistoryKey((k) => k + 1); setHistoryOpen(true); } },
+                ...(editable ? [{ kind: "item" as const, label: "Save a named version", hint: "Mark a point you may want to return to", icon: <Save size={16} strokeWidth={1.75} />, onSelect: () => setVersionOpen(true) }] : []),
+                { kind: "item", label: "Title page", hint: "Title, author, draft date, contact", icon: <FileText size={16} strokeWidth={1.75} />, onSelect: () => setTitleOpen(true) },
+                menuSeparator,
+                menuLabel("Export"),
+                { kind: "item", label: "PDF", hint: "Courier 12pt, US Letter, print-ready", icon: <Download size={16} strokeWidth={1.75} />, href: `/api/scripts/${scriptId}/export?format=pdf`, download: true },
+                { kind: "item", label: "Fountain", hint: "Plain text other screenwriting apps open", icon: <Download size={16} strokeWidth={1.75} />, href: `/api/scripts/${scriptId}/export?format=fountain`, download: true },
+                { kind: "item", label: "Final Draft", hint: "Opens in Final Draft and most tools", icon: <Download size={16} strokeWidth={1.75} />, href: `/api/scripts/${scriptId}/export?format=fdx`, download: true },
+                { kind: "item", label: "Plain text", hint: "Typed pages, readable anywhere", icon: <Download size={16} strokeWidth={1.75} />, href: `/api/scripts/${scriptId}/export?format=txt`, download: true },
+                { kind: "item", label: "Print from the browser", hint: "Courier Prime 12pt on US Letter", icon: <Printer size={16} strokeWidth={1.75} />, href: `/projects/${projectId}/screenplay/${scriptId}/print` },
+                ...(editable || (canLock && !archived) ? [menuSeparator, menuLabel("Screenplay settings")] : []),
+                ...(editable ? [{ kind: "item" as const, label: "Scene numbers", hint: sceneNumbers ? "Shown in both margins. Choose to remove." : "Number every scene for a shooting script", icon: <Hash size={16} strokeWidth={1.75} />, checked: sceneNumbers, onSelect: toggleSceneNumbers }] : []),
+                ...(canLock && !archived ? [{ kind: "item" as const, label: locked ? "Unlock script" : "Lock script", hint: locked ? "Allow edits again" : "Stop all edits until unlocked", icon: locked ? <Unlock size={16} strokeWidth={1.75} /> : <Lock size={16} strokeWidth={1.75} />, onSelect: () => void toggleLock() }] : []),
+              ]}
+            />
           </div>
-          <div className={styles.subRow}>
+          <div className={styles.toolRow} role="toolbar" aria-label="Screenplay tools">
+            {!navOpen && (
+              <IconButton label="Show navigator" onClick={() => setNavOpen(true)}>
+                <PanelLeftOpen size={18} strokeWidth={1.75} aria-hidden="true" />
+              </IconButton>
+            )}
+            {editable && (
+              <>
+                <IconButton label="Undo" shortcut="Ctrl+Z" onClick={undo}>
+                  <Undo2 size={18} strokeWidth={1.75} aria-hidden="true" />
+                </IconButton>
+                <IconButton label="Redo" shortcut="Ctrl+Shift+Z" onClick={redo}>
+                  <Redo2 size={18} strokeWidth={1.75} aria-hidden="true" />
+                </IconButton>
+              </>
+            )}
+            <IconButton label="Find and replace" shortcut="Ctrl+F" active={findOpen} onClick={() => setFindOpen((o) => !o)}>
+              <Search size={18} strokeWidth={1.75} aria-hidden="true" />
+            </IconButton>
+            <span className={styles.divider} aria-hidden="true" />
             <label className="sr-only" htmlFor="element-select">
               Element
             </label>
@@ -826,6 +748,19 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
               </span>
               <span data-testid="runtime">~{derived.pag.runtimeMinutes} min</span>
             </span>
+            <span className={styles.spacer} />
+            {collab && (
+              <CollabPanel
+                scriptId={scriptId}
+                access={collab}
+                archived={archived}
+                anchor={activeBlock ? { id: activeBlock.id, label: `${ELEMENT_LABELS[activeBlock.type]}: ${activeBlock.text.slice(0, 40) || "(empty)"}` } : null}
+                onJump={jumpToScene}
+              />
+            )}
+            <IconButton label={panelOpen ? "Hide details" : "Show details"} active={panelOpen} onClick={() => setPanelOpen((o) => !o)}>
+              <PanelRight size={18} strokeWidth={1.75} aria-hidden="true" />
+            </IconButton>
           </div>
         </div>
 
@@ -897,7 +832,7 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
           </div>
         )}
 
-        <details className={styles.banner}>
+        <details className={styles.banner} open={titleOpen} onToggle={(e) => setTitleOpen(e.currentTarget.open)}>
           <summary>Title page</summary>
           <div className={styles.panel}>
             {TITLE_PAGE_KEYS.map((k) => (
@@ -963,6 +898,9 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
           </div>
         </div>
       </div>
+      {panelOpen && (
+        <ContextPanel scene={sceneContext} character={characterContext} breakdownHref={`/projects/${projectId}/breakdown/${scriptId}`} onJumpScene={jumpToScene} onJumpCharacter={jumpToCharacter} onClose={() => setPanelOpen(false)} />
+      )}
 
       <HistoryDialog key={historyKey} scriptId={scriptId} open={historyOpen} onClose={() => setHistoryOpen(false)} canRestore={canEdit && !locked && !archived} onRestored={adoptRemote} />
       <Dialog

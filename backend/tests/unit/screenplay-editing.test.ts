@@ -183,3 +183,34 @@ describe("scene reordering and adding", () => {
     expect(addScene([], null, mk).blocks.length).toBe(2);
   });
 });
+
+describe("characters in scenes", () => {
+  const doc = [b("h1", "scene_heading", "INT. A - DAY"), b("c1", "character", "ADA"), b("p1", "parenthetical", "(quietly)"), b("d1", "dialogue", "Hi."), b("c2", "character", "BO (V.O.)"), b("d2", "dialogue", "Yo."), b("h2", "scene_heading", "EXT. B - NIGHT", { sceneNumber: "7" }), b("a2", "action", "Rain."), b("c3", "character", "Ada"), b("d3", "dialogue", "Again.")];
+  it("lists who speaks in a scene, once each, with cue extensions removed", async () => {
+    const { sceneCharacters } = await import("@/modules/scripts/screenplay/outline");
+    expect(sceneCharacters(doc, "h1")).toEqual(["ADA", "BO"]);
+    expect(sceneCharacters(doc, "h2")).toEqual(["ADA"]);
+    expect(sceneCharacters(doc, "nope")).toEqual([]);
+  });
+  it("finds a character's scenes and speech counts, using scene numbers when present", async () => {
+    const { characterScenes } = await import("@/modules/scripts/screenplay/outline");
+    expect(characterScenes(doc, "ada")).toEqual([{ blockId: "h1", number: "1", heading: "INT. A - DAY", lines: 1 }, { blockId: "h2", number: "7", heading: "EXT. B - NIGHT", lines: 1 }]);
+    expect(characterScenes(doc, "ZED")).toEqual([]);
+  });
+  it("knows who is speaking at a cue, a parenthetical or a line of dialogue, and nobody in action", async () => {
+    const { speakerAt } = await import("@/modules/scripts/screenplay/outline");
+    expect(speakerAt(doc, "c1")).toBe("ADA");
+    expect(speakerAt(doc, "p1")).toBe("ADA");
+    expect(speakerAt(doc, "d1")).toBe("ADA");
+    expect(speakerAt(doc, "d2")).toBe("BO");
+    expect(speakerAt(doc, "a2")).toBeNull();
+    expect(speakerAt(doc, "missing")).toBeNull();
+  });
+  it("adds an empty character cue after a block or at the end", async () => {
+    const { addCharacterCue } = await import("@/modules/scripts/screenplay/outline");
+    const mid = addCharacterCue(doc, "d1", mk);
+    expect(mid.blocks.findIndex((x) => x.id === mid.focusId)).toBe(4);
+    expect(mid.blocks.length).toBe(doc.length + 1);
+    expect(addCharacterCue(doc, null, mk).blocks.slice(-1).map((x) => x.type)).toEqual(["character"]);
+  });
+});

@@ -34,8 +34,8 @@ async function Screenplays({ params }: { params: Promise<{ projectId: string }> 
       <PageHeader title="Screenplay" description={project.title} />
       {mine.length === 0 ? (
         <EmptyState
-          title="No screenplay yet"
-          description={canCreate ? "Start a screenplay. It formats itself as you type." : "Nothing has been written here yet."}
+          title="Your story starts here."
+          description={canCreate ? "Create your first screenplay to begin writing. It formats itself as you type." : "Nothing has been written here yet."}
           action={
             canCreate ? (
               <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", alignItems: "center" }}>

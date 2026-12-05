@@ -1,0 +1,52 @@
+.btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background var(--motion), color var(--motion);
+}
+.btn:hover:not(:disabled),
+.btn:focus-visible {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.active {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+/* tooltip: below the button, appears after a short pause on hover and at once on keyboard focus */
+.btn::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: #171a23;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: pre;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--motion) 0ms;
+}
+.btn:hover::after {
+  opacity: 1;
+  transition-delay: 350ms;
+}
+.btn:focus-visible::after {
+  opacity: 1;
+}

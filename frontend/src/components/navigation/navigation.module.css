@@ -51,13 +51,34 @@ a.globalLink.active:hover {
   position: sticky;
   top: 80px;
 }
-.rail > ul {
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.railGroup ul {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+.railHeading {
+  padding: 0 var(--space-3) var(--space-1);
+  color: var(--color-text-faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tabsKicker {
+  padding-top: var(--space-3);
+  color: var(--color-text-faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 .stage {
   display: flex;
@@ -157,6 +178,17 @@ a.tab:hover {
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
   }
+  .railHeading {
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    margin: var(--space-1) var(--space-2);
+    border-top: 1px solid var(--color-border);
+    font-size: 0;
+  }
+  .railGroup:first-child .railHeading {
+    display: none;
+  }
 }
 /* phones: the sidebar becomes a scrolling row above the page, labels back on */
 @media (max-width: 800px) {
@@ -164,10 +196,17 @@ a.tab:hover {
     width: 100%;
     position: static;
   }
-  .rail > ul {
+  .rail {
     flex-direction: row;
     overflow-x: auto;
     scrollbar-width: none;
+    gap: var(--space-2);
+  }
+  .railGroup ul {
+    flex-direction: row;
+  }
+  .railHeading {
+    display: none;
   }
   .stage {
     flex: none;
