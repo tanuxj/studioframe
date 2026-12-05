@@ -1,0 +1,63 @@
+# StudioFrame backend: PostgreSQL, an S3-compatible store standing in for Cloudflare R2, and the API.
+# Production uses managed Postgres and Cloudflare R2: run only the `app` service there with the right .env.
+name: studioframe
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    # Dev only: skip fsync so tests and migrations are fast. Never use these flags in production.
+    command: postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+    environment:
+      POSTGRES_USER: studioframe
+      POSTGRES_PASSWORD: studioframe
+      POSTGRES_DB: studioframe
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studioframe"]
+      interval: 5s
+      retries: 10
+
+  # S3-compatible object store standing in for Cloudflare R2 in development.
+  s3:
+    image: chrislusf/seaweedfs
+    command: server -s3 -s3.config=/etc/seaweed/s3.json -dir=/data -ip.bind=0.0.0.0
+    ports:
+      - "127.0.0.1:9100:8333"
+    volumes:
+      - ./docker/seaweed-s3.json:/etc/seaweed/s3.json:ro
+      - s3data:/data
+    restart: unless-stopped
+
+  app:
+    build: .
+    image: studioframe-backend:latest
+    container_name: studioframe_app
+    # Loopback only: the browser reaches the API through the Next.js server (/api is proxied), never directly.
+    ports:
+      - "127.0.0.1:${PORT:-3010}:${PORT:-3010}"
+    env_file:
+      - .env
+    environment:
+      PORT: ${PORT:-3010}
+      # Inside the compose network the services are reached by name; the .env values are for host tools.
+      DATABASE_URL: postgres://studioframe:studioframe@postgres:5432/studioframe
+      R2_ENDPOINT: http://s3:8333
+      R2_PUBLIC_ENDPOINT: ${R2_PUBLIC_ENDPOINT:-http://localhost:9100}
+    volumes:
+      - .:/app
+      - /app/node_modules
+    init: true
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      s3:
+        condition: service_started
+
+volumes:
+  pgdata:
+  s3data:

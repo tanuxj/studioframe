@@ -6,6 +6,10 @@ Updated: 2026-12-05
 
 Phases 0 and 1 complete. Phase 2 (project workspace, screenplay and script editors) in progress: steps 1-3 of 8 done (see docs/development-roadmap.md).
 
+## Structure change (2026-12-05)
+
+The repository now follows the PostEsy layout: `backend/` (Express + TypeScript API, Docker: Postgres, S3-compatible store, API on :3010) and `frontend/` (Next.js, proxies `/api`). Services, models and migrations moved unchanged; each former Next.js route handler became an Express route (`backend/src/routes`), plus new endpoints for session, auth, organizations and projects that pages and forms use. Verified: backend 520+ tests (including 15 over real HTTP), frontend 22 tests, both typechecks, lint, production build, and the 65-check browser run of the schedule against the Docker backend. See README for commands.
+
 ## Built and verified
 
 - Step 1: Next.js 16 + TypeScript scaffold, `/api/health`, Vitest (1 test), ESLint, `pnpm build` passes.

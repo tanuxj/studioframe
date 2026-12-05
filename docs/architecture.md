@@ -2,23 +2,37 @@
 
 ## Shape
 
-Modular monolith: one Next.js app serves UI and server logic. Modules can be split out later; nothing is split now.
+Two apps in one repository, the same split as PostEsy:
+
+- `backend/`: the Express API. It owns every rule: validation, authorization, tenancy, transactions, storage. It runs in Docker next to PostgreSQL and the object store.
+- `frontend/`: the Next.js UI. It holds no business logic. Pages and server actions call the API; client components call `/api` from the browser. Next.js proxies `/api/*` to the backend (see `next.config.ts`), so the session cookie is same-origin.
+
+A few pure modules (screenplay model, permission matrix, date and label helpers) are shared by importing them from the backend source tree: `tsconfig` resolves `@/*` in `frontend/src` first and then in `backend/src`. Only modules without database imports may be shared; anything touching Sequelize stays server-side (a build error shows if that is broken).
+
+How a request flows:
+
+```
+Browser -> Next.js (pages, server actions) -> /api proxy -> Express (backend/src/routes/**/route.ts)
+                                                            -> service (backend/src/modules/<m>/service.ts) -> PostgreSQL
+```
+
+Cookies: the backend sets `sf_session` and `sf_org`. Server actions forward the visitor's cookies to the backend and pass Set-Cookie headers back (`frontend/src/lib/backend/http.ts`). The backend wraps every route in `orgRoute` / `userRoute` / `route` (`backend/src/server/http/api.ts`): signed-in user, active organization taken from the server-side selection, same-origin check for writes, uniform error mapping. Request state (cookies, client address) travels in an AsyncLocalStorage context (`backend/src/server/http/context.ts`).
 
 ## Layers (server)
 
 ```
-Route Handler / Server Action      thin: parse input, call service, shape response
+Route (backend/src/routes)         thin: parse input, call service, shape response
         |
-Service (src/modules/<m>)          business rules, transactions, calls authorize()
+Service (backend/src/modules/<m>)          business rules, transactions, calls authorize()
         |
-Repository (src/modules/<m>)       Sequelize queries only, always tenant-scoped
+Repository (backend/src/modules/<m>)       Sequelize queries only, always tenant-scoped
         |
 PostgreSQL
 
-Policies   (src/server/permissions)   "can user X do Y on Z"
-Storage    (src/server/storage/r2)    R2 only, behind an interface
-Providers  (src/server/ai)            speech / sketch image, narrow interfaces, optional
-Jobs       (src/server/jobs)          Postgres-backed queue
+Policies   (backend/src/server/permissions)   "can user X do Y on Z"
+Storage    (backend/src/server/storage/r2)    R2 only, behind an interface
+Providers  (backend/src/modules/sketch)            speech / sketch image, narrow interfaces, optional
+Jobs       (backend/src/server/jobs)          Postgres-backed queue
 ```
 
 Rules:
