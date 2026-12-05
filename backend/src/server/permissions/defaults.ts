@@ -88,11 +88,14 @@ export const PERMISSIONS = [
   "onset:update",
   "files:upload",
   "files:delete",
+  "post:view",
+  "post:edit",
+  "post:review",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 const PROJECT_MANAGE: Permission[] = ["project:create", "project:view", "project:update", "project:archive"];
-const BASE: Permission[] = ["org:view", "members:view", "project:view", "script:view", "breakdown:view", "storyboard:view", "shotlist:view", "schedule:view", "moodboard:view", "floorplan:view", "comment:view", "comment:create", "task:view", "people:view", "location:view", "documents:view", "callsheet:view"];
+const BASE: Permission[] = ["org:view", "members:view", "project:view", "script:view", "breakdown:view", "storyboard:view", "shotlist:view", "schedule:view", "moodboard:view", "floorplan:view", "comment:view", "comment:create", "task:view", "people:view", "location:view", "documents:view", "callsheet:view", "post:view"];
 /** Assign tasks from the script. Crew members and read-only collaborators cannot; assigned crew can still complete and reassign their own. */
 const TASK_CREATE: Permission[] = ["task:create"];
 /** Edit or delete anyone's comment or task. */
@@ -101,19 +104,19 @@ const MODERATE: Permission[] = ["comment:manage", "task:manage"];
 const grants: Record<Role, Permission[]> = {
   owner: [...PERMISSIONS],
   administrator: PERMISSIONS.filter((p) => p !== "org:delete"),
-  producer: [...BASE, ...TASK_CREATE, ...MODERATE, "moodboard:share", "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", ...PROJECT_MANAGE, "script:edit", "script:lock", "schedule:edit", "budget:view", "budget:edit", "contacts:view_sensitive", "callsheet:publish", "files:upload", "files:delete", "people:edit", "location:edit", "callsheet:edit", "onset:update"],
-  production_manager: [...BASE, ...TASK_CREATE, ...MODERATE, "moodboard:share", "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", ...PROJECT_MANAGE, "script:lock", "schedule:edit", "budget:view", "budget:edit", "contacts:view_sensitive", "callsheet:publish", "files:upload", "files:delete", "people:edit", "location:edit", "callsheet:edit", "onset:update"],
-  director: [...BASE, ...TASK_CREATE, ...MODERATE, "moodboard:share", "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", "project:update", "script:edit", "script:lock", "files:upload", "location:edit", "onset:update"],
+  producer: [...BASE, ...TASK_CREATE, ...MODERATE, "moodboard:share", "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", ...PROJECT_MANAGE, "script:edit", "script:lock", "schedule:edit", "budget:view", "budget:edit", "contacts:view_sensitive", "callsheet:publish", "files:upload", "files:delete", "people:edit", "location:edit", "callsheet:edit", "onset:update", "post:edit", "post:review"],
+  production_manager: [...BASE, ...TASK_CREATE, ...MODERATE, "moodboard:share", "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", ...PROJECT_MANAGE, "script:lock", "schedule:edit", "budget:view", "budget:edit", "contacts:view_sensitive", "callsheet:publish", "files:upload", "files:delete", "people:edit", "location:edit", "callsheet:edit", "onset:update", "post:edit", "post:review"],
+  director: [...BASE, ...TASK_CREATE, ...MODERATE, "moodboard:share", "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", "project:update", "script:edit", "script:lock", "files:upload", "location:edit", "onset:update", "post:edit", "post:review"],
   screenwriter: [...BASE, ...TASK_CREATE, "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "script:edit", "files:upload"],
   assistant_director: [...BASE, ...TASK_CREATE, "task:manage", "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", "schedule:edit", "contacts:view_sensitive", "callsheet:publish", "files:upload", "people:edit", "location:edit", "callsheet:edit", "onset:update"],
-  department_head: [...BASE, ...TASK_CREATE, "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", "files:upload", "location:edit"],
-  agency_producer: [...BASE, ...TASK_CREATE, "task:manage", "moodboard:share", "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", ...PROJECT_MANAGE, "script:edit", "schedule:edit", "budget:view", "files:upload"],
+  department_head: [...BASE, ...TASK_CREATE, "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", "files:upload", "location:edit", "post:edit"],
+  agency_producer: [...BASE, ...TASK_CREATE, "task:manage", "moodboard:share", "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", ...PROJECT_MANAGE, "script:edit", "schedule:edit", "budget:view", "files:upload", "post:edit", "post:review"],
   copywriter_creative: [...BASE, ...TASK_CREATE, "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "script:edit", "files:upload"],
   content_creator: [...BASE, ...TASK_CREATE, "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "script:edit", "files:upload"],
   social_producer: [...BASE, ...TASK_CREATE, "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "project:create", "project:update", "script:edit", "files:upload"],
   crew_member: [...BASE],
   // Read-only: sees their project and scripts, not the team list.
-  client_viewer: ["org:view", "project:view", "script:view", "storyboard:view", "shotlist:view", "shotlist:view", "moodboard:view", "floorplan:view"],
+  client_viewer: ["org:view", "project:view", "script:view", "storyboard:view", "shotlist:view", "shotlist:view", "moodboard:view", "floorplan:view", "post:view", "post:review"],
 };
 
 export const ROLE_PERMISSIONS: Record<Role, ReadonlySet<Permission>> = Object.fromEntries(

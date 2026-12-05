@@ -1,0 +1,24 @@
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-3); }
+.stat { border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-4); background: var(--color-surface); box-shadow: var(--shadow-card); }
+.stat span { display: block; font-size: var(--text-meta); text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-muted); }
+.stat strong { font-size: 1.6rem; letter-spacing: -0.01em; }
+.stat.over strong { color: var(--color-danger); }
+.note { color: var(--color-text-muted); font-size: var(--text-meta); margin-bottom: var(--space-4); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.grow { flex: 1; }
+.tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--color-border); }
+.tab { border: 0; background: none; padding: var(--space-2) var(--space-4); font: inherit; font-weight: 600; color: var(--color-text-muted); border-bottom: 2px solid transparent; cursor: pointer; }
+.tab[aria-selected="true"] { color: var(--color-accent); border-bottom-color: var(--color-accent); }
+.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.muted { color: var(--color-text-muted); font-size: var(--text-meta); }
+.badText { color: var(--color-danger); }
+.h2 { margin: var(--space-6, 32px) 0 var(--space-3); font-size: var(--text-heading); }
+.link { background: none; border: 0; padding: 0; font: inherit; color: var(--color-accent); cursor: pointer; text-align: left; }
+.link:hover { text-decoration: underline; }
+.linkBtn { color: var(--color-accent); font-weight: 600; }
+.actions { display: flex; gap: var(--space-3); white-space: nowrap; }
+.bar { height: 8px; min-width: 90px; border-radius: 4px; background: var(--color-canvas); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--color-accent); }
+.bar i.overBar { background: var(--color-danger); }
+.receipt { display: flex; flex-direction: column; gap: var(--space-2); }
+.uploads { display: flex; gap: var(--space-3); flex-wrap: wrap; }

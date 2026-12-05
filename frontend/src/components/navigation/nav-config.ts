@@ -69,7 +69,7 @@ export const projectStages: ProjectStage[] = [
       { key: "departments", label: "Departments", icon: "contacts", path: "/departments", available: true },
       { key: "locations", label: "Locations", icon: "location", path: "/locations", available: true },
       { key: "tasks", label: "Tasks", icon: "taskSlate", path: "/tasks", available: true },
-      { key: "budget", label: "Budget", icon: "budget", path: "/budget", available: false },
+      { key: "budget", label: "Budget", icon: "budget", path: "/budget", available: true },
     ],
   },
   {
@@ -85,7 +85,7 @@ export const projectStages: ProjectStage[] = [
     key: "post",
     label: "Post",
     icon: "timeline",
-    tools: [{ key: "post", label: "Post-production", icon: "timeline", path: "/post", available: false }],
+    tools: [{ key: "post", label: "Post-production", icon: "timeline", path: "/post", available: true }],
   },
   {
     key: "settings",

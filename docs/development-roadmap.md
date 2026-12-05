@@ -76,6 +76,11 @@ Each phase ends with working, tested functionality and an update to `DEVELOPMENT
 1. Data, rules, API and tests: tables `call_sheets`, `call_sheet_versions`, `call_sheet_recipients`, `call_sheet_progress`, permissions, generation from the schedule, outdated detection, versions, distribution, private links, PDF (done)
 2. Pages: call sheet list, editor with preview, send and versions, on-set workspace, public confirmation page; Phase 8 exit check (done)
 
+## Phase 9 budget and post-production
+
+1. Data, rules, API and tests: tables for budgets, categories, expenses, post items, versions and review comments; permissions; receipts; CSV; the review loop (done)
+2. Pages: budget with summary, department, vendor and expense views; post-production board and item review page; Phase 9 exit check (done)
+
 ## Dependency log
 
 Filled as libraries are added: name, why, alternatives considered.
