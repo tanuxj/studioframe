@@ -9,10 +9,10 @@ export type NavItem = { key: string; label: string; icon: IconName; href: string
 export const globalNav: NavItem[] = [
   { key: "home", label: "Home", icon: "studio", href: "/home", available: true },
   { key: "projects", label: "Projects", icon: "reel", href: "/projects", available: true },
-  { key: "tasks", label: "My Tasks", icon: "taskSlate", href: "/tasks", available: false },
+  { key: "tasks", label: "My Tasks", icon: "taskSlate", href: "/tasks", available: true },
   { key: "calendar", label: "Calendar", icon: "schedule", href: "/calendar", available: false },
-  { key: "contacts", label: "Contacts", icon: "contacts", href: "/contacts", available: false },
-  { key: "media", label: "Media Library", icon: "mediaStrip", href: "/media", available: false },
+  { key: "contacts", label: "Contacts", icon: "contacts", href: "/contacts", available: true },
+  { key: "media", label: "Media Library", icon: "mediaStrip", href: "/media", available: true },
   { key: "notifications", label: "Notifications", icon: "megaphone", href: "/notifications", available: true },
   { key: "settings", label: "Settings", icon: "settings", href: "/settings", available: true },
 ];
@@ -37,7 +37,7 @@ export const projectStages: ProjectStage[] = [
       { key: "screenplay", label: "Screenplay", icon: "screenplay", path: "/screenplay", available: true },
       { key: "av-scripts", label: "AV Scripts", icon: "avScript", path: "/av-scripts", available: true },
       { key: "short-form", label: "Short-form", icon: "shortForm", path: "/short-form", available: true },
-      { key: "docs", label: "Docs", icon: "documents", path: "/docs", available: false },
+      { key: "docs", label: "Documents", icon: "documents", path: "/docs", available: true },
     ],
   },
   {
@@ -55,6 +55,7 @@ export const projectStages: ProjectStage[] = [
       { key: "shot-lists", label: "Shot Lists", icon: "shotList", path: "/shot-lists", available: true },
       { key: "moodboards", label: "Moodboards", icon: "moodboard", path: "/moodboards", available: true },
       { key: "floor-plans", label: "Floor Plans", icon: "floorPlan", path: "/floor-plans", available: true },
+      { key: "media", label: "Media", icon: "mediaStrip", path: "/media", available: true },
     ],
   },
   {
@@ -64,9 +65,10 @@ export const projectStages: ProjectStage[] = [
     tools: [
       { key: "stripboard", label: "Stripboard", icon: "stripboard", path: "/stripboard", available: true },
       { key: "schedule", label: "Shooting Schedule", icon: "schedule", path: "/schedule", available: true },
-      { key: "cast-crew", label: "Cast & Crew", icon: "castCrew", path: "/cast-crew", available: false },
-      { key: "locations", label: "Locations", icon: "location", path: "/locations", available: false },
-      { key: "tasks", label: "Tasks", icon: "taskSlate", path: "/tasks", available: false },
+      { key: "cast-crew", label: "Cast & Crew", icon: "castCrew", path: "/cast-crew", available: true },
+      { key: "departments", label: "Departments", icon: "contacts", path: "/departments", available: true },
+      { key: "locations", label: "Locations", icon: "location", path: "/locations", available: true },
+      { key: "tasks", label: "Tasks", icon: "taskSlate", path: "/tasks", available: true },
       { key: "budget", label: "Budget", icon: "budget", path: "/budget", available: false },
     ],
   },

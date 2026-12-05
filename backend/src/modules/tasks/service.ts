@@ -136,6 +136,60 @@ export async function listScriptTasks(userId: string, organizationId: string, sc
 }
 
 /** Who a task can be given to: names and roles only, never emails. */
+const MAX_PER_PROJECT = 2000;
+export type MyTaskView = TaskView & { projectId: string; projectTitle: string };
+const projectCreateSchema = createSchema.omit({ anchorId: true });
+
+async function projectOf(organizationId: string, projectId: string, t?: Transaction): Promise<Project> {
+  if (!isUuid(projectId)) throw notFound("Project");
+  const p = await Project.findOne({ where: { id: projectId, organizationId }, transaction: t });
+  if (!p) throw notFound("Project");
+  return p;
+}
+
+/** The project's whole task board: tasks made from a script and tasks made on the board itself. */
+export async function listProjectTasks(userId: string, organizationId: string, projectId: string): Promise<{ tasks: TaskView[]; canCreate: boolean }> {
+  const m = await authorize(userId, "task:view", organizationId);
+  await projectOf(organizationId, projectId);
+  const rows = await Task.findAll({ where: { organizationId, projectId }, order: [["createdAt", "ASC"], ["id", "ASC"]], limit: MAX_PER_PROJECT });
+  return { tasks: await viewsOf(organizationId, userId, m.role, rows), canCreate: roleHas(m.role, "task:create") };
+}
+
+/** A task made on the board, not tied to a part of a script. */
+export async function createProjectTask(userId: string, organizationId: string, projectId: string, input: unknown): Promise<TaskView> {
+  const m = await authorize(userId, "task:create", organizationId);
+  const data = parse(projectCreateSchema, input);
+  const id = await getSequelize().transaction(async (t) => {
+    await writableProject(organizationId, projectId, t);
+    if ((await Task.count({ where: { organizationId, projectId }, transaction: t })) >= MAX_PER_PROJECT) throw new AppError("validation", "This project has the maximum number of tasks.");
+    const people = await checkAssignees(organizationId, data.assigneeIds ?? [], t);
+    const task = await Task.create(
+      { organizationId, projectId, scriptId: null, anchorId: null, groupId: null, excerpt: null, title: data.title, description: data.description || null, priority: data.priority ?? "normal", department: data.department ?? null, dueDate: data.dueDate ?? null, createdBy: userId },
+      { transaction: t },
+    );
+    if (people.length) await TaskAssignee.bulkCreate(people.map((p) => ({ taskId: task.id, userId: p, organizationId, assignedBy: userId })), { transaction: t });
+    await notifyUsers(t, { organizationId, recipientIds: people, actorId: userId, kind: "task_assigned", title: `New task: ${task.title}`, link: `/projects/${projectId}/tasks` });
+    await recordAudit({ organizationId, actorUserId: userId, action: "task.created", targetType: "project", targetId: projectId, metadata: { taskId: task.id, title: task.title, assignees: people.length } }, t);
+    return task.id;
+  });
+  const rows = await Task.findAll({ where: { organizationId, id } });
+  return (await viewsOf(organizationId, userId, m.role, rows))[0];
+}
+
+/** My Tasks: everything assigned to the caller across the organization's projects, open ones first. */
+export async function listMyTasks(userId: string, organizationId: string): Promise<MyTaskView[]> {
+  const m = await authorize(userId, "task:view", organizationId);
+  const links = await TaskAssignee.findAll({ where: { organizationId, userId }, limit: 2000 });
+  if (links.length === 0) return [];
+  const rows = await Task.findAll({ where: { organizationId, id: { [Op.in]: links.map((l) => l.taskId) } }, limit: 2000 });
+  const titles = new Map((await Project.findAll({ where: { organizationId, id: { [Op.in]: [...new Set(rows.map((r) => r.projectId))] } } })).map((p) => [p.id, p.title]));
+  const views = await viewsOf(organizationId, userId, m.role, rows);
+  const projectOfTask = new Map(rows.map((r) => [r.id, r.projectId]));
+  return views
+    .map((v) => ({ ...v, projectId: projectOfTask.get(v.id)!, projectTitle: titles.get(projectOfTask.get(v.id)!) ?? "Project" }))
+    .sort((a, b) => Number(a.status === "done") - Number(b.status === "done") || (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") || a.createdAt.getTime() - b.createdAt.getTime());
+}
+
 export async function listAssignable(userId: string, organizationId: string): Promise<Assignable[]> {
   await authorize(userId, "task:view", organizationId);
   const rows = await Membership.findAll({ where: { organizationId }, include: [{ model: User, as: "user", required: true }], order: [["createdAt", "ASC"]] });
@@ -194,7 +248,7 @@ export async function updateTask(userId: string, organizationId: string, taskId:
     if (data.dueDate !== undefined) task.dueDate = data.dueDate;
     if (data.department !== undefined) task.department = data.department;
     const script = task.scriptId ? await Script.findOne({ where: { id: task.scriptId, organizationId }, transaction: t }) : null;
-    const link = script ? scriptPath(script.projectId, script.kind, script.id) : null;
+    const link = script ? scriptPath(script.projectId, script.kind, script.id) : `/projects/${task.projectId}/tasks`;
     if (data.status !== undefined && data.status !== task.status) {
       const done = data.status === "done";
       task.status = data.status;

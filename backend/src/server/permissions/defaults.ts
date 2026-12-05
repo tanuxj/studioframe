@@ -77,6 +77,11 @@ export const PERMISSIONS = [
   "budget:view",
   "budget:edit",
   "contacts:view_sensitive",
+  "people:view",
+  "people:edit",
+  "location:view",
+  "location:edit",
+  "documents:view",
   "callsheet:publish",
   "files:upload",
   "files:delete",
@@ -84,7 +89,7 @@ export const PERMISSIONS = [
 export type Permission = (typeof PERMISSIONS)[number];
 
 const PROJECT_MANAGE: Permission[] = ["project:create", "project:view", "project:update", "project:archive"];
-const BASE: Permission[] = ["org:view", "members:view", "project:view", "script:view", "breakdown:view", "storyboard:view", "shotlist:view", "schedule:view", "moodboard:view", "floorplan:view", "comment:view", "comment:create", "task:view"];
+const BASE: Permission[] = ["org:view", "members:view", "project:view", "script:view", "breakdown:view", "storyboard:view", "shotlist:view", "schedule:view", "moodboard:view", "floorplan:view", "comment:view", "comment:create", "task:view", "people:view", "location:view", "documents:view"];
 /** Assign tasks from the script. Crew members and read-only collaborators cannot; assigned crew can still complete and reassign their own. */
 const TASK_CREATE: Permission[] = ["task:create"];
 /** Edit or delete anyone's comment or task. */
@@ -93,12 +98,12 @@ const MODERATE: Permission[] = ["comment:manage", "task:manage"];
 const grants: Record<Role, Permission[]> = {
   owner: [...PERMISSIONS],
   administrator: PERMISSIONS.filter((p) => p !== "org:delete"),
-  producer: [...BASE, ...TASK_CREATE, ...MODERATE, "moodboard:share", "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", ...PROJECT_MANAGE, "script:edit", "script:lock", "schedule:edit", "budget:view", "budget:edit", "contacts:view_sensitive", "callsheet:publish", "files:upload", "files:delete"],
-  production_manager: [...BASE, ...TASK_CREATE, ...MODERATE, "moodboard:share", "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", ...PROJECT_MANAGE, "script:lock", "schedule:edit", "budget:view", "budget:edit", "contacts:view_sensitive", "callsheet:publish", "files:upload", "files:delete"],
-  director: [...BASE, ...TASK_CREATE, ...MODERATE, "moodboard:share", "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", "project:update", "script:edit", "script:lock", "files:upload"],
+  producer: [...BASE, ...TASK_CREATE, ...MODERATE, "moodboard:share", "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", ...PROJECT_MANAGE, "script:edit", "script:lock", "schedule:edit", "budget:view", "budget:edit", "contacts:view_sensitive", "callsheet:publish", "files:upload", "files:delete", "people:edit", "location:edit"],
+  production_manager: [...BASE, ...TASK_CREATE, ...MODERATE, "moodboard:share", "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", ...PROJECT_MANAGE, "script:lock", "schedule:edit", "budget:view", "budget:edit", "contacts:view_sensitive", "callsheet:publish", "files:upload", "files:delete", "people:edit", "location:edit"],
+  director: [...BASE, ...TASK_CREATE, ...MODERATE, "moodboard:share", "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", "project:update", "script:edit", "script:lock", "files:upload", "location:edit"],
   screenwriter: [...BASE, ...TASK_CREATE, "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "script:edit", "files:upload"],
-  assistant_director: [...BASE, ...TASK_CREATE, "task:manage", "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", "schedule:edit", "contacts:view_sensitive", "callsheet:publish", "files:upload"],
-  department_head: [...BASE, ...TASK_CREATE, "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", "files:upload"],
+  assistant_director: [...BASE, ...TASK_CREATE, "task:manage", "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", "schedule:edit", "contacts:view_sensitive", "callsheet:publish", "files:upload", "people:edit", "location:edit"],
+  department_head: [...BASE, ...TASK_CREATE, "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", "files:upload", "location:edit"],
   agency_producer: [...BASE, ...TASK_CREATE, "task:manage", "moodboard:share", "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "breakdown:edit", ...PROJECT_MANAGE, "script:edit", "schedule:edit", "budget:view", "files:upload"],
   copywriter_creative: [...BASE, ...TASK_CREATE, "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "script:edit", "files:upload"],
   content_creator: [...BASE, ...TASK_CREATE, "storyboard:edit", "shotlist:edit", "moodboard:edit", "floorplan:edit", "script:edit", "files:upload"],

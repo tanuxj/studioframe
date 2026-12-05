@@ -66,6 +66,11 @@ Each phase ends with working, tested functionality and an update to `DEVELOPMENT
 1. Schedule data and rules: tables `schedules`, `schedule_days`, `schedule_strips`, `schedule_unavailability`, `schedule_versions`, permissions `schedule:view` / `schedule:edit`, service, API, conflict rules, CSV export (done)
 2. Stripboard and calendar pages: drag-and-drop strips, days, breaks and moves, calendar, cast availability, versions, print sheet; Phase 6 exit check (done)
 
+## Phase 7 production management
+
+1. Data, rules, API and tests: tables `project_people`, `locations`, `project_files`, `file_share_links`, permissions, services for people, locations, files and sharing, project tasks and My Tasks (done)
+2. Pages: Cast & Crew, Departments, Locations, Tasks board, Documents, Media, My Tasks, Contacts, Media Library; Phase 7 exit check (done)
+
 ## Dependency log
 
 Filled as libraries are added: name, why, alternatives considered.

@@ -22,6 +22,7 @@ const NOT_ORG_SCOPED = [
   "routes/health/", // liveness probe, no data
   "routes/session/", // who is signed in; answers null for visitors
   "routes/auth/", // sign-up, sign-in and the token flows
+  "routes/shared/", // public share links: the token is the credential
   "routes/organizations/", // my organizations: listing, creating, switching (membership-checked)
   "routes/invitations/", // the single-use invitation token is the authority
 ];

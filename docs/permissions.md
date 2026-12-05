@@ -55,6 +55,10 @@ Added `floorplan:view` (every role that can open a project, including Client Vie
 
 Added `shotlist:view` (every role that can open a project, including Client Viewer) and `shotlist:edit` (same roles as `storyboard:edit`). Making a storyboard frame from a shot needs both `shotlist:edit` and `storyboard:edit`. Links to scenes, frames and floor plans are checked to belong to the same project and organization on every write. Archived projects are read-only for shot lists.
 
+## Implemented (Phase 7 production management)
+
+New permissions: `people:view`, `people:edit`, `location:view`, `location:edit`, `documents:view`. The view permissions are in the base set (every role that can open a project and see tasks); Client Viewer has none of them. `people:edit`: producer, production manager, assistant director (administrator and owner have everything). `location:edit`: those plus director and department head. Files reuse `files:upload` and `files:delete`; a person who uploaded a file can also change or remove it. Email, phone, emergency contact and a location's owner contact need `contacts:view_sensitive`. Restricting a file to managers and making a share link need `contacts:view_sensitive`. The share route `/api/shared/files/:token` is public by design: the unguessable token is the credential, only its hash is stored, and it expires.
+
 ## Implemented (Phase 6 scheduling)
 
 Added `schedule:view` (every role that can open a project except Client Viewer, so crew can read the schedule) and `schedule:edit` (producer, production manager, assistant director, agency producer, administrator, owner). Dates away for cast need `schedule:edit` and are scoped to the project. Scenes, cast and screenplay are checked to belong to the same project and organization on every write. Archived projects are read-only for schedules.

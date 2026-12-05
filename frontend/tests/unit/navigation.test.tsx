@@ -41,7 +41,7 @@ describe("navigation config", () => {
 
   it("matches the spec's stages in order", () => {
     expect(projectStages.map((s) => s.label)).toEqual(["Overview", "Write", "Breakdown", "Visualize", "Plan", "Shoot", "Post", "Settings"]);
-    expect(projectStages.find((s) => s.key === "write")!.tools.map((t) => t.label)).toEqual(["Development", "Screenplay", "AV Scripts", "Short-form", "Docs"]);
+    expect(projectStages.find((s) => s.key === "write")!.tools.map((t) => t.label)).toEqual(["Development", "Screenplay", "AV Scripts", "Short-form", "Documents"]);
   });
 
   it("finds the most specific active tool", () => {
@@ -62,8 +62,8 @@ describe("GlobalNavView", () => {
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(within(nav).getByRole("link", { name: "Projects" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
-    expect(within(nav).queryByRole("link", { name: /My Tasks/ })).toBeNull();
-    expect(within(nav).getByText(/My Tasks/).closest("[aria-disabled]")).toHaveAttribute("aria-disabled", "true");
+    expect(within(nav).queryByRole("link", { name: /Calendar/ })).toBeNull();
+    expect(within(nav).getByText(/Calendar/).closest("[aria-disabled]")).toHaveAttribute("aria-disabled", "true");
   });
 });
 
