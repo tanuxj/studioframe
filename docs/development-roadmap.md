@@ -55,6 +55,12 @@ Each phase ends with working, tested functionality and an update to `DEVELOPMENT
 5. Floor plans and camera blocking: plan document with symbols, cameras and movement paths, links to scenes (shots follow with shot lists) (done)
 6. Voice-to-sketch: capture, transcript review, job status, provider flag with an unavailable state; Phase 4 exit check (done)
 
+## Phase 5 shot planning (one step at a time, each verified before the next)
+
+1. Shot lists: tables `shot_lists`, `shots`, permissions `shotlist:view` / `shotlist:edit`, service, API, CSV export (done)
+2. Shot list page: table and visual views, filter, sort, group, edit panel, reorder, duplicate, links to scenes, storyboard frames and floor plans, print sheet (done)
+3. Sketch reference from a shot description: add a storyboard frame for a shot, then the Phase 4 spoken or typed sketch flow on it; Phase 5 exit check (done)
+
 ## Dependency log
 
 Filled as libraries are added: name, why, alternatives considered.

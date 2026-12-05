@@ -52,7 +52,7 @@ export const projectStages: ProjectStage[] = [
     icon: "storyboardFrame",
     tools: [
       { key: "storyboards", label: "Storyboards", icon: "storyboardFrame", path: "/storyboards", available: true },
-      { key: "shot-lists", label: "Shot Lists", icon: "shotList", path: "/shot-lists", available: false },
+      { key: "shot-lists", label: "Shot Lists", icon: "shotList", path: "/shot-lists", available: true },
       { key: "moodboards", label: "Moodboards", icon: "moodboard", path: "/moodboards", available: true },
       { key: "floor-plans", label: "Floor Plans", icon: "floorPlan", path: "/floor-plans", available: true },
     ],

@@ -51,6 +51,10 @@ Added `moodboard:view` (every role that can open a project, including Client Vie
 
 Added `floorplan:view` (every role that can open a project, including Client Viewer) and `floorplan:edit` (same roles as `storyboard:edit`). Archived projects are read-only for floor plans.
 
+## Implemented (Phase 5 shot lists)
+
+Added `shotlist:view` (every role that can open a project, including Client Viewer) and `shotlist:edit` (same roles as `storyboard:edit`). Making a storyboard frame from a shot needs both `shotlist:edit` and `storyboard:edit`. Links to scenes, frames and floor plans are checked to belong to the same project and organization on every write. Archived projects are read-only for shot lists.
+
 ## Implemented (Phase 4 voice-to-sketch)
 
 No new permissions. Recording, transcribing, generating, retrying and accepting sketches require `storyboard:edit`; listing takes requires `storyboard:view`. Takes and recordings are scoped to the organization and frame.

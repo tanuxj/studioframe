@@ -24,7 +24,7 @@ PostgreSQL, Sequelize models, migrations in `src/server/database/migrations`. Pr
 | Writing | screenplays, screenplay_versions, scenes, characters, av_scripts, av_script_rows, short_form_scripts, short_form_beats, platform_targets, comments | 2 |
 | Breakdown | breakdown_items (+ categories, scene links) | 3 |
 | Visualize | storyboards, storyboard_sequences, storyboard_frames, drawing data/assets, voice_takes, speech_transcripts, sketch_candidates, moodboards, moodboard_items, floor_plans, floor_plan_elements | 4 |
-| Shots | shot_lists, shots | 5 |
+| Shots | shot_lists, shots (migration 0015: one row per shot with a position, camera fields, notes, priority, status, a plain shooting day and nullable links to a screenplay scene, a storyboard frame and a floor plan) | 5 |
 | Schedule | stripboards, shooting_days, schedule_entries, schedule_versions | 6 |
 | Production | cast_crew, locations, tasks, task_assignees, task_links, documents | 7 |
 | Shoot | call_sheets, call_sheet_recipients | 8 |

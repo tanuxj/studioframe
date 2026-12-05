@@ -23,12 +23,14 @@ type Props = {
   beforeAccept: () => Promise<void>;
   /** Reload the frame after a sketch has been put on it. */
   onAccepted: () => Promise<void>;
+  /** Starts the description box with this text (a shot's own description, say). Typing over it is fine. */
+  initialText?: string;
 };
 
-export function SketchPanel({ projectId, storyboardId, frameId, availability, beforeAccept, onAccepted }: Props) {
+export function SketchPanel({ projectId, storyboardId, frameId, availability, beforeAccept, onAccepted, initialText }: Props) {
   const api = useMemo(() => sketchApi(projectId, storyboardId, frameId), [projectId, storyboardId, frameId]);
   const [open, setOpen] = useState(false);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText ?? "");
   const [spoken, setSpoken] = useState<{ audioAssetId: string; transcript: string } | null>(null);
   const [style, setStyle] = useState<StyleKey>("pencil");
   const [takes, setTakes] = useState<TakeView[]>([]);
