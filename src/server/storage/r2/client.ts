@@ -41,6 +41,19 @@ function createR2Adapter(): StorageAdapter {
       });
       return { url, headers: { "Content-Type": contentType }, objectKey, expiresAt: new Date(Date.now() + ttlSeconds * 1000) };
     },
+    async putObject({ objectKey, body, contentType }) {
+      await s3.send(new PutObjectCommand({ Bucket, Key: objectKey, Body: body, ContentType: contentType, ContentLength: body.length }));
+    },
+    async getObjectBytes(objectKey, maxBytes) {
+      try {
+        const r = await s3.send(new GetObjectCommand({ Bucket, Key: objectKey }));
+        if ((r.ContentLength ?? 0) > maxBytes) return null;
+        const bytes = await r.Body?.transformToByteArray();
+        return bytes ? Buffer.from(bytes) : null;
+      } catch {
+        return null;
+      }
+    },
     async headObject(objectKey) {
       try {
         const r = await s3.send(new HeadObjectCommand({ Bucket, Key: objectKey }));

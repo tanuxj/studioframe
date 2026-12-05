@@ -50,3 +50,7 @@ Added `moodboard:view` (every role that can open a project, including Client Vie
 ## Implemented (Phase 4 floor plans)
 
 Added `floorplan:view` (every role that can open a project, including Client Viewer) and `floorplan:edit` (same roles as `storyboard:edit`). Archived projects are read-only for floor plans.
+
+## Implemented (Phase 4 voice-to-sketch)
+
+No new permissions. Recording, transcribing, generating, retrying and accepting sketches require `storyboard:edit`; listing takes requires `storyboard:view`. Takes and recordings are scoped to the organization and frame.

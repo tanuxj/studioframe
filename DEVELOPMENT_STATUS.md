@@ -70,11 +70,15 @@ Bugs found only by running the production build, now fixed and guarded: (1) Sequ
   - Permissions `floorplan:view` / `floorplan:edit` (same roles as storyboards).
   - Tests: 9 unit tests (validation, escaping, geometry), 20 integration tests (versions, scene links, archived, tenancy, 13-role matrix); tenancy guard extended; 38-check browser run on the production build. A browser-run finding fixed: thin walls and paths are now picked along the line instead of by bounding box so they never hide elements underneath.
   - Heads-up: migration 0011 must be applied (`pnpm db:migrate`) wherever this is deployed.
-  - Not yet built (rest of Phase 4): voice-to-sketch (will show an unavailable state until a provider is configured). Heads-up: migration 0009 must be applied (`pnpm db:migrate`) wherever this is deployed.
+- Step 6: voice-to-sketch (Phase 4 exit). Migration 0012 (`sketch_takes`). In the storyboard editor a "Describe this frame" panel lets the user record a description (microphone button, timer), review and edit the transcript, pick a style (ink panel, pencil, marker, clean line) and "Make a sketch". Each attempt is a take with a status machine (queued, generating, ready, failed, accepted, discarded); takes show how they began (typed, spoken, spoken then edited), can be refined ("make it a close-up" keeps the lineage and the original recording), retried after a failure, discarded, or accepted onto the frame, which adds the sketch as an image underlay without touching existing strokes and fills the frame description.
+  - Providers: any OpenAI-compatible speech and image service, configured by `SPEECH_API_URL/KEY` and `IMAGE_API_URL/KEY` (see `.env.example`). With them unset the panel says generation is not set up and the drawing tools are unaffected. Keys stay on the server; provider errors are shown to users as a generic message. Generation runs as an in-process background job behind a replaceable scheduler; 20 takes per user per hour; the prompt uses only the linked scene as context. Uses the storyboard permissions (`storyboard:edit`); no new permission.
+  - Tests: unit (prompt building) and 20+ integration tests (audio upload, take lifecycle, refinement, rate limit, tenancy, role matrix); tenancy guard extended; 440 tests total. Browser run on the production build against a local stub provider: 24/24 in full mode (record, transcribe, edit, generate, refine, discard, accept, reload, flaky provider and retry, no key in page) and 4/4 in unavailable mode. A browser-run finding fixed: refining a spoken take was rejected because the new take had no recording; refinements now inherit the parent's recording.
+  - NOT verified against a real speech or image provider. Entry points from the scene navigator and shot list are deferred to Phase 5. Orphaned audio uploads are not yet swept on a schedule.
+  - Heads-up: migrations 0009-0012 must be applied (`pnpm db:migrate`) wherever this is deployed.
 
 ## Next
 
-Phase 4 remaining: voice-to-sketch. Then Phase 3 step 3: element catalogue, filters (scene, department, category, status) and department views. Phase 2 steps 6-8 (short-form editor, comments and scene tasks, import/export) are still open.
+Phase 4 is complete. Next: Phase 3 step 3: element catalogue, filters (scene, department, category, status) and department views. Phase 2 steps 6-8 (short-form editor, comments and scene tasks, import/export) are still open.
 
 ## Open decisions
 

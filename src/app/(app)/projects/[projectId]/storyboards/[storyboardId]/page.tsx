@@ -9,6 +9,7 @@ import { getScript, listScripts } from "@/modules/scripts/service";
 import { validateScreenplay } from "@/modules/scripts/screenplay/model";
 import { extractScenes } from "@/modules/scripts/screenplay/outline";
 import { getStoryboard } from "@/modules/storyboards/service";
+import { availability } from "@/modules/sketch/service";
 import { StoryboardEditor, type SceneOption } from "@/modules/storyboards/ui/storyboard-editor";
 
 export const metadata = { title: "Storyboard · StudioFrame" };
@@ -34,7 +35,7 @@ async function Editor({ params }: { params: Promise<{ projectId: string; storybo
   return (
     <>
       <PageHeader title={board.title} description={`${project.title} · ${board.aspect}`} />
-      <StoryboardEditor projectId={projectId} initial={board} scenes={scenes} canEdit={roleHas(org.role, "storyboard:edit")} archived={project.archived} />
+      <StoryboardEditor projectId={projectId} initial={board} scenes={scenes} canEdit={roleHas(org.role, "storyboard:edit")} archived={project.archived} sketch={availability()} />
     </>
   );
 }

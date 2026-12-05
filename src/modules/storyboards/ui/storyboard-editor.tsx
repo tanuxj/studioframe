@@ -11,11 +11,13 @@ import { PALETTE, WIDTHS, drawingToSvg, newShapeId, type DrawingDoc, type Shape 
 import { DrawingCanvas, clampView, fitView, zoomAt, type Tool, type View } from "../../drawing/ui/canvas";
 import { download, drawingToPng, drawingToStandaloneSvg, mediaHref, safeFileName } from "../../drawing/ui/export";
 import type { FrameView, SceneLink, StoryboardView } from "../service";
+import { SketchPanel } from "../../sketch/ui/sketch-panel";
+import type { Availability } from "../../sketch/provider";
 import { ApiError, storyboardApi } from "./storyboard-api";
 import styles from "./storyboard.module.css";
 
 export type SceneOption = { scriptId: string; sceneBlockId: string; label: string };
-type Props = { projectId: string; initial: StoryboardView; scenes: SceneOption[]; canEdit: boolean; archived: boolean };
+type Props = { projectId: string; initial: StoryboardView; scenes: SceneOption[]; canEdit: boolean; archived: boolean; sketch: Availability };
 type Status = "saved" | "dirty" | "saving" | "offline" | "conflict" | "error";
 
 const SAVE_DELAY_MS = 1000;
@@ -44,7 +46,7 @@ export function FrameThumb({ doc }: { doc: DrawingDoc }) {
   return <div className={styles.thumb} aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
-export function StoryboardEditor({ projectId, initial, scenes, canEdit, archived }: Props) {
+export function StoryboardEditor({ projectId, initial, scenes, canEdit, archived, sketch }: Props) {
   const api = useMemo(() => storyboardApi(projectId, initial.id), [projectId, initial.id]);
   const [board, setBoard] = useState(initial);
   const [currentId, setCurrentId] = useState(initial.frames[0]?.id ?? "");
@@ -670,6 +672,10 @@ export function StoryboardEditor({ projectId, initial, scenes, canEdit, archived
               </Select>
             </Field>
           </div>
+
+          {editable && (
+            <SketchPanel key={frame.id} projectId={projectId} storyboardId={board.id} frameId={frame.id} availability={sketch} beforeAccept={flush} onAccepted={() => loadFrame(frame.id)} />
+          )}
         </div>
       </div>
     </div>
