@@ -51,7 +51,7 @@ Each phase ends with working, tested functionality and an update to `DEVELOPMENT
 1. Drawing model and storyboard data: shapes, aspect ratios, validation, SVG rendering; tables `storyboards`, `storyboard_sequences`, `storyboard_frames`; permissions `storyboard:view` / `storyboard:edit` (done)
 2. Storyboard service and API: frames, sequences, ordering, versioned drawing saves, scene links (done)
 3. Storyboard editor: canvas, tools, undo/redo, filmstrip, autosave, reference images, PNG/SVG export, print page (done)
-4. Moodboards: upload, placement, resizing, ordering, annotations, grouping, sharing with selected members
+4. Moodboards: upload, placement, resizing, ordering, annotations, grouping, sharing with selected members (done)
 5. Floor plans and camera blocking: drawing engine with symbols, links to scenes and shots
 6. Voice-to-sketch: capture, transcript review, job status, provider flag with an unavailable state; Phase 4 exit check
 

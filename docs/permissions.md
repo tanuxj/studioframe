@@ -42,3 +42,7 @@ Added `breakdown:view` (every role that can open a project except Client Viewer,
 ## Implemented (Phase 4 storyboards)
 
 Added `storyboard:view` (every role that can open a project, including Client Viewer, who can look at boards) and `storyboard:edit` (Owner, Administrator, Producer, Production Manager, Director, Assistant Director, Department Head, Agency Producer, Screenwriter, Copywriter/Creative, Content Creator, Social Producer). Archived projects are read-only for storyboards. Reference images must be live image media of the same organization, checked on every drawing save.
+
+## Implemented (Phase 4 moodboards)
+
+Added `moodboard:view` (every role that can open a project, including Client Viewer), `moodboard:edit` (same roles as `storyboard:edit`) and `moodboard:share` (Owner, Administrator, Producer, Production Manager, Director, Agency Producer). A board is visible to the whole project or only to selected people; the creator, owners and administrators always see it, and anyone else gets "not found". Archived projects are read-only.
