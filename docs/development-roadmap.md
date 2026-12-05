@@ -36,7 +36,7 @@ Each phase ends with working, tested functionality and an update to `DEVELOPMENT
 4. Characters and scenes: character records, cue autocomplete, scene metadata, scene numbering, search and replace
 5. AV two-column script editor
 6. Short-form / creator script editor with templates (done)
-7. Comments and scene-linked tasks from the script
+7. Comments, scene-linked tasks and notifications from the script (done)
 8. Development documents, import/export (Fountain, FDX, PDF), phase exit check
 
 ## Phase 3 breakdown (one step at a time, each verified before the next)

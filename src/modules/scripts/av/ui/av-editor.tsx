@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 import type { ScriptView } from "../../service";
 import { HistoryDialog } from "../../screenplay/ui/history-dialog";
+import { CollabPanel, type CollabAccess } from "@/modules/collab/ui/collab-panel";
 import { ApiError, scriptApi } from "../../screenplay/ui/script-api";
 import { deleteRow, formatDuration, insertRowAfter, moveRow, parseDuration, rowSeconds, totalSeconds, validateAv, type AvDoc, type AvRow } from "../model";
 import styles from "./av.module.css";
@@ -16,9 +17,10 @@ type Status = "saved" | "dirty" | "saving" | "offline" | "conflict" | "error";
 const SAVE_DELAY_MS = 1500;
 const RETRY_MS = 5000;
 
-type Props = { scriptId: string; initial: { title: string; version: number; locked: boolean; doc: AvDoc }; canEdit: boolean; canLock: boolean; archived: boolean };
+type Props = { scriptId: string; initial: { title: string; version: number; locked: boolean; doc: AvDoc }; canEdit: boolean; canLock: boolean; archived: boolean; collab: CollabAccess | null };
 
-export function AvEditor({ scriptId, initial, canEdit, canLock, archived }: Props) {
+export function AvEditor({ scriptId, initial, canEdit, canLock, archived, collab }: Props) {
+  const [activeRow, setActiveRow] = useState<string | null>(null);
   const [rows, setRows] = useState<AvRow[]>(initial.doc.rows);
   const [meta, setMeta] = useState(initial.doc.meta);
   const [targetText, setTargetText] = useState(initial.doc.meta.targetSeconds ? formatDuration(initial.doc.meta.targetSeconds) : "");
@@ -238,6 +240,15 @@ export function AvEditor({ scriptId, initial, canEdit, canLock, archived }: Prop
           >
             History
           </Button>
+          {collab && (
+            <CollabPanel
+              scriptId={scriptId}
+              access={collab}
+              archived={archived}
+              anchor={activeRow && rows.some((r) => r.id === activeRow) ? { id: activeRow, label: `Row ${rows.findIndex((r) => r.id === activeRow) + 1}` } : null}
+              onJump={(id) => tableRef.current?.querySelector<HTMLElement>(`[data-row="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center" })}
+            />
+          )}
           {editable && <Button onClick={() => setVersionOpen(true)}>Save version</Button>}
           {canLock && !archived && <Button onClick={toggleLock}>{locked ? "Unlock" : "Lock script"}</Button>}
         </div>
@@ -295,7 +306,7 @@ export function AvEditor({ scriptId, initial, canEdit, canLock, archived }: Prop
           {rows.map((r, i) => {
             const t = rowSeconds(r);
             return (
-              <tr key={r.id} data-row={r.id}>
+              <tr key={r.id} data-row={r.id} onFocus={() => setActiveRow(r.id)}>
                 <td className={styles.numCol}>{i + 1}</td>
                 <td>
                   <AutoTextarea label={`Video, row ${i + 1}`} value={r.video} disabled={!editable} onChange={(v) => edit(r.id, { video: v })} />

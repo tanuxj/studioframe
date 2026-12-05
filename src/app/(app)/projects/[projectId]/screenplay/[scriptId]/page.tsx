@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { requireActiveOrganization } from "@/server/auth/active-org";
 import { roleHas } from "@/server/permissions/defaults";
+import { collabAccess } from "@/modules/collab/access";
 import { AppError } from "@/server/errors";
 import { getProject } from "@/modules/projects/service";
 import { getScript } from "@/modules/scripts/service";
@@ -32,6 +33,7 @@ async function Editor({ params }: { params: Promise<{ projectId: string; scriptI
       canEdit={roleHas(org.role, "script:edit")}
       canLock={roleHas(org.role, "script:lock")}
       archived={project.archived}
+      collab={collabAccess(user.id, org.role)}
     />
   );
 }

@@ -13,7 +13,7 @@ export const globalNav: NavItem[] = [
   { key: "calendar", label: "Calendar", icon: "schedule", href: "/calendar", available: false },
   { key: "contacts", label: "Contacts", icon: "contacts", href: "/contacts", available: false },
   { key: "media", label: "Media Library", icon: "mediaStrip", href: "/media", available: false },
-  { key: "notifications", label: "Notifications", icon: "megaphone", href: "/notifications", available: false },
+  { key: "notifications", label: "Notifications", icon: "megaphone", href: "/notifications", available: true },
   { key: "settings", label: "Settings", icon: "settings", href: "/settings", available: true },
 ];
 

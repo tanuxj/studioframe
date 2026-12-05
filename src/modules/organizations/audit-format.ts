@@ -67,6 +67,20 @@ export function describeAudit(e: Pick<AuditView, "action" | "metadata">): string
       return `removed "${str(m.name)}" from the breakdown`;
     case "breakdown.suggestions_accepted":
       return `accepted ${typeof m.added === "number" ? m.added : "some"} breakdown suggestions`;
+    case "script.duplicated":
+      return `copied a script as "${str(m.title)}"`;
+    case "breakdown.elements_merged":
+      return `merged "${str(m.from)}" into "${str(m.into)}" in the breakdown`;
+    case "breakdown.elements_bulk_updated":
+      return `changed ${typeof m.count === "number" ? m.count : "several"} breakdown elements at once`;
+    case "task.created":
+      return `created the task "${str(m.title)}"`;
+    case "task.completed":
+      return `completed the task "${str(m.title)}"`;
+    case "task.deleted":
+      return `deleted the task "${str(m.title)}"`;
+    case "comment.deleted":
+      return "deleted a comment" + (typeof m.replies === "number" && m.replies > 0 ? ` and its ${m.replies} repl${m.replies === 1 ? "y" : "ies"}` : "");
     case "media.uploaded":
       return `uploaded ${str(m.fileName) || "a file"}`;
     case "media.deleted":

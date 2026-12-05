@@ -15,6 +15,7 @@ import { assignSceneNumbers, clearSceneNumbers, extractCharacters, extractScenes
 import { paginate } from "../paginate";
 import { caretOnEdgeLine, getCaretOffset, isSelectionCollapsed, setCaretOffset } from "./dom";
 import { HistoryDialog } from "./history-dialog";
+import { CollabPanel, type CollabAccess } from "@/modules/collab/ui/collab-panel";
 import { BlockView, PageMark, pageMarks, TitlePageView } from "./page-view";
 import { ApiError, scriptApi } from "./script-api";
 import styles from "./screenplay.module.css";
@@ -38,9 +39,10 @@ type Props = {
   canEdit: boolean;
   canLock: boolean;
   archived: boolean;
+  collab: CollabAccess | null;
 };
 
-export function ScreenplayEditor({ scriptId, initial, canEdit, canLock, archived }: Props) {
+export function ScreenplayEditor({ scriptId, initial, canEdit, canLock, archived, collab }: Props) {
   const [blocks, setBlocks] = useState<Block[]>(initial.doc.blocks);
   const [titlePage, setTitlePage] = useState<TitlePage>(initial.doc.titlePage);
   const [title, setTitle] = useState(initial.title);
@@ -674,6 +676,15 @@ export function ScreenplayEditor({ scriptId, initial, canEdit, canLock, archived
             >
               History
             </Button>
+            {collab && (
+              <CollabPanel
+                scriptId={scriptId}
+                access={collab}
+                archived={archived}
+                anchor={activeBlock ? { id: activeBlock.id, label: `${ELEMENT_LABELS[activeBlock.type]}: ${activeBlock.text.slice(0, 40) || "(empty)"}` } : null}
+                onJump={jumpToScene}
+              />
+            )}
             <Button onClick={() => setFindOpen((o) => !o)} aria-expanded={findOpen}>
               Find
             </Button>

@@ -4,7 +4,7 @@ import { GlobalNav } from "@/components/navigation/global-nav";
 import styles from "./app-shell.module.css";
 
 /** Application shell: a slim light top bar (brand + global navigation) over a calm work area. */
-export function AppShell({ children, userSlot, orgSlot }: { children: ReactNode; userSlot?: ReactNode; orgSlot?: ReactNode }) {
+export function AppShell({ children, userSlot, orgSlot, badges }: { children: ReactNode; userSlot?: ReactNode; orgSlot?: ReactNode; badges?: Record<string, number> }) {
   return (
     <div className={styles.shell}>
       <a href="#main" className={styles.skip}>
@@ -14,7 +14,7 @@ export function AppShell({ children, userSlot, orgSlot }: { children: ReactNode;
         <Link href="/home" className={styles.brand}>
           StudioFrame
         </Link>
-        <GlobalNav />
+        <GlobalNav badges={badges} />
         {orgSlot && <div className={styles.user}>{orgSlot}</div>}
         <div className={styles.user}>{userSlot}</div>
       </header>

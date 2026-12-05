@@ -7,13 +7,13 @@ import { cn } from "@/lib/utils/cn";
 import { globalNav, isActivePath, type NavItem } from "./nav-config";
 import styles from "./navigation.module.css";
 
-export function GlobalNav({ items = globalNav }: { items?: NavItem[] }) {
+export function GlobalNav({ items = globalNav, badges }: { items?: NavItem[]; badges?: Record<string, number> }) {
   const pathname = usePathname();
-  return <GlobalNavView items={items} pathname={pathname} />;
+  return <GlobalNavView items={items} pathname={pathname} badges={badges} />;
 }
 
 /** Presentational part, separate from usePathname so it can be rendered and tested with any path. */
-export function GlobalNavView({ items, pathname }: { items: NavItem[]; pathname: string }) {
+export function GlobalNavView({ items, pathname, badges = {} }: { items: NavItem[]; pathname: string; badges?: Record<string, number> }) {
   return (
     <nav aria-label="Main" className={styles.globalNav}>
       <ul>
@@ -25,6 +25,12 @@ export function GlobalNavView({ items, pathname }: { items: NavItem[]; pathname:
                 <Link href={item.href} className={cn(styles.globalLink, active && styles.active)} aria-current={active ? "page" : undefined}>
                   <Icon name={item.icon} size={16} />
                   <span>{item.label}</span>
+                  {(badges[item.key] ?? 0) > 0 && (
+                    <span className={styles.badge} data-testid={`nav-badge-${item.key}`}>
+                      {badges[item.key] > 99 ? "99+" : badges[item.key]}
+                      <span className="sr-only"> unread</span>
+                    </span>
+                  )}
                 </Link>
               ) : (
                 <span className={cn(styles.globalLink, styles.soon)} aria-disabled="true" title="Coming soon">

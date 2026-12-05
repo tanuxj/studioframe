@@ -10,14 +10,16 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 import type { ScriptView } from "../../service";
 import { HistoryDialog } from "../../screenplay/ui/history-dialog";
+import { CollabPanel, type CollabAccess } from "@/modules/collab/ui/collab-panel";
 import { ApiError, scriptApi } from "../../screenplay/ui/script-api";
 import { useScriptDocument } from "../../ui/use-script-document";
 import { ASPECTS, PLATFORMS, SECTIONS, advice, beatSeconds, deleteBeat, formatDuration, insertBeatAfter, moveBeat, parseDuration, platformLabel, startTimes, timing, validateShortForm, wordCount, type Aspect, type Beat, type Platform, type Section, type ShortDoc, type ShortMeta } from "../model";
 import styles from "./short-form.module.css";
 
-type Props = { projectId: string; scriptId: string; initial: { title: string; version: number; locked: boolean; doc: ShortDoc }; canEdit: boolean; canLock: boolean; archived: boolean };
+type Props = { projectId: string; scriptId: string; initial: { title: string; version: number; locked: boolean; doc: ShortDoc }; canEdit: boolean; canLock: boolean; archived: boolean; collab: CollabAccess | null };
 
-export function ShortFormEditor({ projectId, scriptId, initial, canEdit, canLock, archived }: Props) {
+export function ShortFormEditor({ projectId, scriptId, initial, canEdit, canLock, archived, collab }: Props) {
+  const [activeBeat, setActiveBeat] = useState<string | null>(null);
   const router = useRouter();
   const s = useScriptDocument<ShortDoc>({ scriptId, initial, parse: validateShortForm, canEdit, archived });
   const { doc, editable, update } = s;
@@ -84,6 +86,15 @@ export function ShortFormEditor({ projectId, scriptId, initial, canEdit, canLock
           >
             History
           </Button>
+          {collab && (
+            <CollabPanel
+              scriptId={scriptId}
+              access={collab}
+              archived={archived}
+              anchor={activeBeat && doc.beats.some((b) => b.id === activeBeat) ? { id: activeBeat, label: `Beat ${doc.beats.findIndex((b) => b.id === activeBeat) + 1}` } : null}
+              onJump={(id) => listRef.current?.querySelector<HTMLElement>(`[data-beat="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center" })}
+            />
+          )}
           {editable && <Button onClick={() => setVersionOpen(true)}>Save version</Button>}
           {canEdit && !archived && <Button onClick={() => setDupOpen(true)}>Copy to another platform</Button>}
           {canLock && !archived && <Button onClick={s.toggleLock}>{s.locked ? "Unlock" : "Lock script"}</Button>}
@@ -193,7 +204,7 @@ export function ShortFormEditor({ projectId, scriptId, initial, canEdit, canLock
           const dur = beatSeconds(b);
           const sec = SECTIONS.find((x) => x.key === b.section)!;
           return (
-            <li key={b.id} className={styles.beat} data-beat={b.id} data-section={b.section}>
+            <li key={b.id} className={styles.beat} data-beat={b.id} data-section={b.section} onFocus={() => setActiveBeat(b.id)}>
               <div className={styles.beatHead}>
                 <span className={styles.num}>{i + 1}</span>
                 <Select aria-label={`Section of beat ${i + 1}`} className={styles.sectionSelect} value={b.section} disabled={!editable} onChange={(e) => setBeat(b.id, { section: e.target.value as Section })}>

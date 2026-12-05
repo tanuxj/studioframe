@@ -58,3 +58,21 @@ No new permissions. Recording, transcribing, generating, retrying and accepting 
 ## Implemented (Phase 3 catalogue and reports)
 
 No new permissions. Merging elements and bulk department/status changes need `breakdown:edit`; the report pages and CSV export need `breakdown:view` (so Client Viewers cannot read them). Archived projects refuse merges and bulk changes but still allow reports.
+
+## Implemented (Phase 2 comments, tasks, notifications)
+
+New permissions: `comment:view`, `comment:create`, `comment:manage`, `task:view`, `task:create`, `task:manage`.
+
+| Role | Comments | Tasks |
+| --- | --- | --- |
+| Owner, Administrator | read, write, moderate | see, create, manage |
+| Producer, Production Manager, Director | read, write, moderate | see, create, manage |
+| Assistant Director, Agency Producer | read, write | see, create, manage |
+| Screenwriter, Department Head, Copywriter/Creative, Content Creator, Social Producer | read, write | see, create |
+| Crew Member | read, write | see their own and update them (status, assignees); cannot create |
+| Client Viewer | none | none |
+
+- Editing a comment is the author's alone, even for moderators; deleting is the author's or a moderator's.
+- Task changes: the creator and managers change anything; an assignee changes only the status and the assignee list; anyone else is refused. Assignees must be members who hold `task:view`, and mentions must be members who hold `comment:view`.
+- The people picker (`/api/assignable`) returns names and roles only, never email addresses. There is no department filter yet because members have no department.
+- Notifications are per user and organization; reading or marking them touches only the caller's own rows. Email notifications are not built.
