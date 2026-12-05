@@ -54,3 +54,7 @@ Added `floorplan:view` (every role that can open a project, including Client Vie
 ## Implemented (Phase 4 voice-to-sketch)
 
 No new permissions. Recording, transcribing, generating, retrying and accepting sketches require `storyboard:edit`; listing takes requires `storyboard:view`. Takes and recordings are scoped to the organization and frame.
+
+## Implemented (Phase 3 catalogue and reports)
+
+No new permissions. Merging elements and bulk department/status changes need `breakdown:edit`; the report pages and CSV export need `breakdown:view` (so Client Viewers cannot read them). Archived projects refuse merges and bulk changes but still allow reports.

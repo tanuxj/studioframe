@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useId, useMemo, useState } from "react";
+import Link from "next/link";
 import { Banner } from "@/components/feedback/banner";
 import { Field, Input, Select, Textarea } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
@@ -137,6 +138,9 @@ export function BreakdownWorkspace({ projectId, scriptId, initial, initialSugges
         <button type="button" role="tab" id="bd-tab-catalogue" aria-selected={tab === "catalogue"} aria-controls="bd-view" className={styles.tab} onClick={() => setTab("catalogue")}>
           Element catalogue ({view.elements.length})
         </button>
+        <Link className={styles.tabsLink} href={`/projects/${projectId}/breakdown/${scriptId}/reports`}>
+          Reports and exports
+        </Link>
       </div>
 
       <div id="bd-view" role="tabpanel" aria-labelledby={tab === "scenes" ? "bd-tab-scenes" : "bd-tab-catalogue"}>

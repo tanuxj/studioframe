@@ -44,7 +44,7 @@ Each phase ends with working, tested functionality and an update to `DEVELOPMENT
 1. Breakdown data and service: element categories (the 17 from the spec), departments, statuses; tables `breakdown_elements` (one record per project element), `breakdown_items` (element in a scene, keyed by the scene heading's stable block id) and `breakdown_scenes` (status and notes); suggestion engine; revision-impact detection; permissions `breakdown:view` / `breakdown:edit`
 2. Breakdown workspace: scene list, per-scene panel, add and edit elements, review and accept suggestions, scene status and notes, revision impact review
 3. Element catalogue and filters: all elements with filters (scene, department, category, status), edit/merge/delete, department ownership, links to people, locations and documents where those exist (catalogue, filters, edit, merge, bulk and department views done; links wait for Phase 7)
-4. Reports: breakdown sheet per scene, element and department reports, CSV and print/PDF, revision-impact report; breakdown for AV rows and short-form beats once those editors expose stable ids; Phase 3 exit check
+4. Reports: breakdown sheet per scene, element and department reports, CSV and print/PDF, revision-impact report; breakdown for AV rows and short-form beats once those editors expose stable ids (reports, CSV and print done for screenplays; AV and short-form wait for stable ids)
 
 ## Phase 4 visualization (one step at a time, each verified before the next)
 

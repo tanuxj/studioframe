@@ -73,3 +73,17 @@
     padding: var(--space-4) var(--space-3);
   }
 }
+
+/* Printing a page prints the page, not the application around it. */
+@media print {
+  .topbar,
+  .skip {
+    display: none;
+  }
+  .project {
+    display: block;
+  }
+  .project > :not(.work) {
+    display: none;
+  }
+}

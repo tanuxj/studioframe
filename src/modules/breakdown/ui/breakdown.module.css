@@ -264,3 +264,58 @@
   margin-bottom: var(--space-2);
   accent-color: var(--color-accent);
 }
+
+/* Reports */
+.reportPage {
+  max-width: 1000px;
+}
+.reportTitle {
+  margin: 0 0 var(--space-1);
+}
+.noPrint {
+  display: block;
+}
+a.tab {
+  text-decoration: none;
+  display: inline-block;
+}
+.csvLink {
+  font-weight: 500;
+  color: var(--color-accent);
+}
+.sheet {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  break-inside: avoid;
+}
+.sheet h2 {
+  font-size: 1.0625rem;
+  margin: 0 0 var(--space-1);
+}
+.sheetCat {
+  white-space: nowrap;
+  width: 1%;
+  vertical-align: top;
+}
+.sheetItem {
+  display: inline-block;
+  margin: 0 var(--space-3) var(--space-1) 0;
+}
+.sheetNotes {
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+}
+.tabsLink {
+  margin-left: auto;
+  align-self: center;
+  font-size: 0.875rem;
+}
+@media print {
+  .noPrint {
+    display: none !important;
+  }
+  .reportPage {
+    max-width: none;
+  }
+}
