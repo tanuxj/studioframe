@@ -21,4 +21,11 @@ describe("describeAudit", () => {
   it("falls back to the raw action key for events it does not know", () => {
     expect(describeAudit({ action: "something.new", metadata: {} })).toBe("something.new");
   });
+
+  it("turns an action without its own wording into a sentence, and leaves anything else alone", () => {
+    expect(describeAudit({ action: "storyboard.created", metadata: {} })).toBe("created a storyboard");
+    expect(describeAudit({ action: "budget.line_updated", metadata: {} })).toBe("updated a budget line");
+    expect(describeAudit({ action: "weird", metadata: {} })).toBe("weird");
+    expect(describeAudit({ action: "a.b_c", metadata: {} })).toBe("a.b_c");
+  });
 });

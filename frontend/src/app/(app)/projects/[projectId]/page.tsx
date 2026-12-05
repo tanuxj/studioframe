@@ -1,26 +1,28 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@/components/layout/page-header";
-import { EmptyState } from "@/components/feedback/empty-state";
+import { BarChart3, BookOpen, PenLine, Settings } from "lucide-react";
 import { Banner } from "@/components/feedback/banner";
 import { requireActiveOrganization } from "@/lib/backend/session";
 import { AppError } from "@/server/errors";
-import { formatDate, formatDateTime } from "@/lib/formatters/date";
-import { describeAudit } from "@/modules/organizations/audit-format";
+import { formatDate } from "@/lib/formatters/date";
 import { getProject, listProjectActivity } from "@/lib/backend/projects";
 import { getReport } from "@/lib/backend/budgetpost";
 import { listCallSheets } from "@/lib/backend/callsheets";
 import { listMyTasks } from "@/lib/backend/production";
-import { OverviewPanels } from "@/modules/projects/ui/overview-panels";
 import { defaultWorkspace, projectStatusLabel, projectTypeLabel } from "@/modules/projects/types";
 import { ArchiveButton } from "@/modules/projects/ui/forms";
-import styles from "@/modules/projects/ui/projects.module.css";
+import { ActionMenu } from "@/modules/projects/ui/action-menu";
+import { ActivityTimeline, MyTasks, ProgressStrip, ProjectDetails, UpcomingShootDays } from "@/modules/projects/ui/overview";
+import styles from "@/modules/projects/ui/overview.module.css";
 
 export const metadata = { title: "Project · StudioFrame" };
 
-const WORKSPACE_LABEL = { screenplay: "Screenplay", "av-scripts": "AV scripts", "short-form": "Short-form scripts" } as const;
-const day = (s: string) => formatDate(new Date(s + "T00:00:00Z"));
+const WORKSPACE = {
+  screenplay: { label: "Screenplay", path: "/screenplay" },
+  "av-scripts": { label: "AV scripts", path: "/av-scripts" },
+  "short-form": { label: "Short-form scripts", path: "/short-form" },
+} as const;
 
 async function Overview({ params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params;
@@ -38,85 +40,55 @@ async function Overview({ params }: { params: Promise<{ projectId: string }> }) 
     listCallSheets(projectId).then((r) => r.sheets).catch(() => null),
     listMyTasks().then((all) => all.filter((t) => t.projectId === projectId)).catch(() => null),
   ]);
-  const dates = project.startDate || project.endDate ? [project.startDate && day(project.startDate), project.endDate && day(project.endDate)].filter(Boolean).join(" to ") : null;
-  const facts: [string, string | null][] = [
-    ["Type", projectTypeLabel(project.type)],
-    ["Genre", project.genre],
-    ["Format", project.format],
-    ["Platform", project.platform],
-    ["Production company", project.productionCompany],
-    ["Client or brand", project.clientBrand],
-    ["Dates", dates],
-  ];
+  const workspace = WORKSPACE[defaultWorkspace(project.type)];
+  const base = `/projects/${project.id}`;
+  const dates = project.startDate || project.endDate ? [project.startDate, project.endDate].filter(Boolean).map((d) => formatDate(new Date(d + "T00:00:00Z"))).join(" to ") : null;
 
   return (
     <>
-      <PageHeader title={project.title} description={project.logline ?? undefined} />
-      <p>
-        <span className={styles.status}>{projectStatusLabel(project.status)}</span>
-      </p>
-      {project.archived && (
-        <Banner tone="warning" action={<ArchiveButton projectId={project.id} archived />}>
-          This project is archived and read-only.
-        </Banner>
-      )}
-      <OverviewPanels projectId={projectId} report={report} sheets={sheets} tasks={myTasks} />
-      <div className={styles.overview}>
-        <div className={styles.page}>
-          {project.coverAssetId && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className={styles.coverPreview} src={`/api/media/${project.coverAssetId}/download`} alt={`${project.title} cover`} />
-          )}
-          <section aria-labelledby="details">
-            <h2 id="details">Details</h2>
-            <dl className={styles.facts}>
-              {facts.filter(([, val]) => val).map(([k, val]) => (
-                <div key={k} style={{ display: "contents" }}>
-                  <dt>{k}</dt>
-                  <dd>{val}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-          {project.synopsis && (
-            <section aria-labelledby="synopsis">
-              <h2 id="synopsis">Synopsis</h2>
-              <p style={{ whiteSpace: "pre-wrap" }}>{project.synopsis}</p>
-            </section>
-          )}
-          <p className={styles.muted}>
-            Default writing workspace: {WORKSPACE_LABEL[defaultWorkspace(project.type)]}.{" "}
-            {defaultWorkspace(project.type) === "screenplay" && <Link href={`/projects/${project.id}/screenplay`}>Open the screenplay</Link>}
-            {defaultWorkspace(project.type) === "av-scripts" && (
-              <>
-                <Link href={`/projects/${project.id}/av-scripts`}>Open the AV script</Link> or <Link href={`/projects/${project.id}/screenplay`}>write a screenplay instead</Link>.
-              </>
-            )}
-            {defaultWorkspace(project.type) === "short-form" && (
-              <>
-                <Link href={`/projects/${project.id}/short-form`}>Open the short-form scripts</Link> or <Link href={`/projects/${project.id}/screenplay`}>write a screenplay instead</Link>.
-              </>
-            )}
-          </p>
-          <p className={styles.muted}>
-            Logline, treatment, pitch and research live in <Link href={`/projects/${project.id}/development`}>Development</Link>.
-          </p>
+      <header className={styles.head}>
+        <div>
+          <h1>{project.title}</h1>
+          <div className={styles.meta}>
+            <span className={styles.status}>{projectStatusLabel(project.status)}</span>
+            <span>{projectTypeLabel(project.type)}</span>
+            {dates && <span>{dates}</span>}
+          </div>
         </div>
-        <aside aria-labelledby="activity">
-          <h2 id="activity">Recent activity</h2>
-          {activity.length === 0 ? (
-            <EmptyState title="No activity yet" />
-          ) : (
-            <ul className={styles.activity}>
-              {activity.map((a) => (
-                <li key={a.id}>
-                  <strong>{a.actorName ?? "Someone"}</strong> {describeAudit(a)}
-                  <div className={styles.muted}>{formatDateTime(a.createdAt)}</div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </aside>
+        <div className={styles.headActions}>
+          <Link href={base + workspace.path} className={styles.primary}>
+            <PenLine size={16} strokeWidth={1.75} aria-hidden="true" />
+            Open {workspace.label.toLowerCase()}
+          </Link>
+          <ActionMenu
+            items={[
+              { label: "Reports", href: `${base}/reports`, icon: <BarChart3 size={16} strokeWidth={1.75} aria-hidden="true" /> },
+              { label: "Development", href: `${base}/development`, icon: <BookOpen size={16} strokeWidth={1.75} aria-hidden="true" /> },
+              { label: "Project settings", href: `${base}/settings`, icon: <Settings size={16} strokeWidth={1.75} aria-hidden="true" /> },
+            ]}
+          />
+        </div>
+      </header>
+
+      {project.archived && (
+        <div style={{ marginBottom: "var(--space-5)" }}>
+          <Banner tone="warning" action={<ArchiveButton projectId={project.id} archived />}>
+            This project is archived and read-only.
+          </Banner>
+        </div>
+      )}
+
+      <ProgressStrip projectId={project.id} report={report} />
+
+      <div className={styles.body}>
+        <div className={styles.col}>
+          <UpcomingShootDays projectId={project.id} sheets={sheets} />
+          <MyTasks projectId={project.id} tasks={myTasks} />
+        </div>
+        <div className={styles.col}>
+          <ProjectDetails project={project} workspaceLabel={workspace.label} />
+          <ActivityTimeline activity={activity} />
+        </div>
       </div>
     </>
   );

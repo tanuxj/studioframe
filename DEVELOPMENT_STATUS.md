@@ -209,3 +209,12 @@ The screenplay editor already existed (steps 1-3 of Phase 2). A brief for a "new
 - Export: `GET /api/scripts/:id/export?format=pdf|txt` for screenplays, in addition to fountain and fdx. The PDF is real (pdfkit, standard Courier 12pt, US Letter, 1.5in left margin, page numbers from page 2, title page) and `layout.ts` takes page assignment from the same `paginate` the editor uses. Plain text is the same layout as fixed-width pages.
 - Tests: 10 unit (layout, wrapText equals wrapLines, pdf, txt), 2 for scene move/add, 1 integration (txt, pdf, other org gets not_found). Browser run on the production build: 22 checks. Backend 773 tests.
 - Known limits: PDF characters outside Latin-1/Windows-1252 (for example Devanagari) print as "?" because the standard fonts cannot draw them; no (MORE)/(CONT'D) markers when dialogue splits across pages; the editor engine stays the custom contenteditable block model (not ProseMirror/Lexical); undo/redo buttons are always enabled.
+
+## Dashboard redesign (2026-12-06)
+
+- Palette moved to the requested tokens (#F8F9FB canvas, #171A23 text, #747B89 secondary, #E8EAF0 borders, #6366F1 accent, #EEF0FF accent tint); radius 12px; Lucide outline icons (`lucide-react`, 18-20px, stroke 1.75) for the application sidebar and the project sidebar via `components/icons/nav-icons.tsx`. The older custom icon set stays for the rest of the app.
+- Project sidebar: labelled items (no box); icons only below 1100px with tooltips; a scrolling row on phones.
+- Header shows the project's own name on project pages (`PageTitle` portal).
+- Project overview rebuilt: header (status, type, dates, "Open screenplay/AV script/short-form" primary action, actions menu), progress strip (scenes scheduled, scenes logged of scheduled, tasks done of total, percentages only when a real total exists), upcoming shoot days (date, call time, status, acknowledgements), my tasks (due date, priority, assignees, done state), structured details with an Edit link to project settings, activity timeline with avatars. All from live data; empty states have an action.
+- Activity actions without their own wording ("storyboard.created") now read as sentences ("created a storyboard").
+- Not available from the API today, so not shown: shoot location on the shoot-day rows (call sheet summaries carry no location) and a total scene count for a "scenes scheduled" percentage.

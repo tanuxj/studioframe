@@ -58,6 +58,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.title:has(.titleSlot:not(:empty)) .titleDefault {
+  display: none;
+}
 .actions {
   flex: none;
   display: flex;

@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Icon } from "@/components/icons/icons";
+import { NavIcon } from "@/components/icons/nav-icons";
 import { cn } from "@/lib/utils/cn";
-import { findActive, projectStages, stageAccent, toolHref, type ProjectStage } from "./nav-config";
+import { findActive, projectStages, toolHref, type ProjectStage } from "./nav-config";
 import styles from "./navigation.module.css";
 
 export function StageRail({ projectId, stages = projectStages }: { projectId: string; stages?: ProjectStage[] }) {
@@ -13,7 +13,7 @@ export function StageRail({ projectId, stages = projectStages }: { projectId: st
 }
 
 /**
- * Narrow dark icon sidebar, one icon per stage. The label shows as a tooltip and is always in the accessible name.
+ * Project sidebar: one labelled item per stage. Below the laptop width the labels hide and the title attribute is the tooltip.
  * The tools inside a stage are the section tabs above the page (see SectionTabsView).
  */
 export function StageRailView({ projectId, pathname, stages = projectStages }: { projectId: string; pathname: string; stages?: ProjectStage[] }) {
@@ -24,17 +24,16 @@ export function StageRailView({ projectId, pathname, stages = projectStages }: {
         {stages.map((stage) => {
           const first = stage.tools.find((t) => t.available);
           const current = active?.stage.key === stage.key;
-          const style = { "--stage": stageAccent(stage.key) } as React.CSSProperties;
           return (
             <li key={stage.key}>
               {first ? (
-                <Link href={toolHref(projectId, first)} className={cn(styles.stage, current && styles.active)} style={style} title={stage.label} aria-current={current && active?.tool.key === first.key ? "page" : undefined}>
-                  <Icon name={stage.icon} size={20} />
+                <Link href={toolHref(projectId, first)} className={cn(styles.stage, current && styles.active)} title={stage.label} aria-current={current && active?.tool.key === first.key ? "page" : undefined}>
+                  <NavIcon id={stage.key} />
                   <span className={styles.stageLabel}>{stage.label}</span>
                 </Link>
               ) : (
-                <span className={cn(styles.stage, styles.soon)} style={style} aria-disabled="true" title={`${stage.label} (not available yet)`}>
-                  <Icon name={stage.icon} size={20} />
+                <span className={cn(styles.stage, styles.soon)} aria-disabled="true" title={`${stage.label} (not available yet)`}>
+                  <NavIcon id={stage.key} />
                   <span className={styles.stageLabel}>{stage.label}</span>
                 </span>
               )}
@@ -58,7 +57,7 @@ export function SectionTabsView({ projectId, pathname, stages = projectStages }:
   const tools = stage?.tools.filter((t) => t.available) ?? [];
   if (!active || !stage || tools.length < 2) return null;
   return (
-    <nav aria-label={`${stage.label} sections`} className={styles.tabs} style={{ "--stage": stageAccent(stage.key) } as React.CSSProperties}>
+    <nav aria-label={`${stage.label} sections`} className={styles.tabs}>
       <ul>
         {tools.map((tool) => {
           const on = active.tool.key === tool.key;

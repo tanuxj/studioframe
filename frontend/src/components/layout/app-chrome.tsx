@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandMark } from "@/components/layout/brand";
@@ -55,7 +56,10 @@ export function AppChrome({ sidebar, account, children }: { sidebar: ReactNode; 
               <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>
           </button>
-          <p className={styles.title}>{pageTitle(pathname)}</p>
+          <p className={styles.title}>
+            <span className={styles.titleDefault}>{pageTitle(pathname)}</span>
+            <span id="shell-title-slot" className={styles.titleSlot} />
+          </p>
           <div className={styles.actions}>{account}</div>
         </header>
         <main id="main" className={styles.main}>
@@ -115,4 +119,12 @@ export function NotificationsLink({ unread }: { unread: number }) {
       )}
     </Link>
   );
+}
+
+const noopSubscribe = () => () => {};
+
+/** Puts a page's own name (a project's title, say) in the header in place of the generic section name. */
+export function PageTitle({ children }: { children: string }) {
+  const host = useSyncExternalStore(noopSubscribe, () => document.getElementById("shell-title-slot"), () => null);
+  return host ? createPortal(children, host) : null;
 }

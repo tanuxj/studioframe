@@ -44,16 +44,12 @@ a.globalLink.active:hover {
   cursor: default;
 }
 
-/* project sidebar: narrow dark column, one icon per stage, the active stage lit in its own colour */
+/* project sidebar: one labelled item per stage, no box around it */
 .rail {
-  width: 64px;
+  width: 176px;
   flex: none;
   position: sticky;
-  top: 88px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-2);
+  top: 80px;
 }
 .rail > ul {
   list-style: none;
@@ -61,48 +57,38 @@ a.globalLink.active:hover {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 .stage {
-  --stage: var(--color-accent);
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 var(--space-3);
   border-radius: var(--radius-md);
   color: var(--color-text-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
   transition: background var(--motion), color var(--motion);
 }
+.stage svg {
+  flex: none;
+}
 .stageLabel {
-  position: absolute;
-  width: 1px;
-  height: 1px;
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 a.stage:hover {
-  background: var(--color-rail-hover);
+  background: var(--color-surface-hover);
   color: var(--color-text);
   text-decoration: none;
 }
-.stage.active {
-  color: var(--stage);
-  background: color-mix(in srgb, var(--stage) 18%, transparent);
-}
-.stage.active::after {
-  content: none;
-}
-.stage.active::before {
-  content: "";
-  position: absolute;
-  left: -8px;
-  top: 12px;
-  bottom: 12px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--stage);
+.stage.active,
+a.stage.active:hover {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-weight: 600;
 }
 .rail .soon {
   opacity: 0.4;
@@ -111,7 +97,6 @@ a.stage:hover {
 
 /* section tabs: the tools of the current stage, along the top of the work card */
 .tabs {
-  --stage: var(--color-accent);
   margin: calc(var(--space-6) * -1) calc(var(--space-6) * -1) var(--space-5);
   padding: 0 var(--space-5);
   border-bottom: 1px solid var(--color-border);
@@ -149,34 +134,50 @@ a.tab:hover {
   bottom: -1px;
   height: 3px;
   border-radius: 3px 3px 0 0;
-  background: var(--stage);
+  background: var(--color-accent);
 }
 .soon {
   opacity: 0.4;
   cursor: default;
 }
 
+/* laptop and below: icons only (the title attribute is the tooltip) */
+@media (max-width: 1100px) {
+  .rail {
+    width: 44px;
+  }
+  .stage {
+    justify-content: center;
+    padding: 0;
+  }
+  .stageLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+}
+/* phones: the sidebar becomes a scrolling row above the page, labels back on */
 @media (max-width: 800px) {
   .rail {
     width: 100%;
     position: static;
-    padding: var(--space-1) var(--space-2);
   }
   .rail > ul {
     flex-direction: row;
     overflow-x: auto;
+    scrollbar-width: none;
   }
   .stage {
     flex: none;
+    padding: 0 var(--space-3);
   }
-  .stage.active::before {
-    left: 12px;
-    right: 12px;
-    top: auto;
-    bottom: -4px;
+  .stageLabel {
+    position: static;
     width: auto;
-    height: 3px;
-    border-radius: 3px 3px 0 0;
+    height: auto;
+    clip: auto;
   }
   .tabs {
     margin: calc(var(--space-4) * -1) calc(var(--space-4) * -1) var(--space-4);

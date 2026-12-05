@@ -1,0 +1,398 @@
+/* project overview: header, a progress strip, then two columns of plain sections (no card around each) */
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+.head h1 {
+  font-size: 1.625rem;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-meta);
+}
+.logline {
+  margin-top: var(--space-2);
+  max-width: 62ch;
+  color: var(--color-text-muted);
+}
+.headActions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-height);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background var(--motion);
+}
+.primary:hover {
+  background: var(--color-accent-hover);
+  color: var(--color-text-on-accent);
+  text-decoration: none;
+}
+.iconBtn {
+  display: grid;
+  place-items: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background var(--motion), color var(--motion);
+}
+.iconBtn:hover,
+.iconBtn[aria-expanded="true"] {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+.menuWrap {
+  position: relative;
+}
+.menu {
+  position: absolute;
+  z-index: 20;
+  right: 0;
+  top: calc(100% + 4px);
+  min-width: 200px;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-float);
+}
+.menu a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+}
+.menu a:hover {
+  background: var(--color-surface-hover);
+  text-decoration: none;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* progress strip: one bordered band, three columns separated by hairlines */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-6);
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-4) var(--space-5);
+  color: var(--color-text);
+  transition: background var(--motion);
+}
+.stat + .stat {
+  border-left: 1px solid var(--color-border);
+}
+.stat:hover {
+  background: var(--color-canvas);
+  text-decoration: none;
+}
+.statLabel {
+  color: var(--color-text-muted);
+  font-size: var(--text-meta);
+}
+.statValue {
+  font-size: 1.75rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.statTotal {
+  color: var(--color-text-faint);
+  font-weight: 500;
+  font-size: 1.125rem;
+}
+.bar {
+  display: block;
+  height: 4px;
+  margin: var(--space-2) 0 2px;
+  border-radius: 2px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--color-accent);
+}
+.statSub {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+.warn {
+  color: var(--color-danger);
+}
+
+/* body */
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--space-7);
+  align-items: start;
+}
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.section h2 {
+  font-size: 1rem;
+}
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+  margin-bottom: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+.sectionHead a {
+  font-size: var(--text-meta);
+  font-weight: 500;
+}
+.editLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.muted {
+  color: var(--color-text-muted);
+  font-size: var(--text-meta);
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rows > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+.rows > li + li {
+  border-top: 1px solid var(--color-border);
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rowTitle {
+  color: var(--color-text);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rowTitle:hover {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+.struck {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+.dateChip {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 44px;
+  padding: 4px 0;
+  border-radius: var(--radius-md);
+  background: var(--color-canvas);
+  color: var(--color-text-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+.dateChip b {
+  color: var(--color-text);
+  font-size: 1.0625rem;
+  letter-spacing: 0;
+}
+.openIcon {
+  color: var(--color-text-faint);
+  display: grid;
+}
+.doneIcon {
+  color: #3f9d6b;
+  display: grid;
+}
+.chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 500;
+}
+.chipMuted {
+  background: var(--color-canvas);
+  color: var(--color-text-muted);
+}
+.chipOk {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+.chipWarn {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+/* empty states: a small icon, a line, an action */
+.empty {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+}
+.emptyIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+.emptyTitle {
+  font-weight: 600;
+}
+.emptyAction {
+  margin-top: var(--space-2);
+  font-weight: 500;
+}
+
+/* details */
+.facts {
+  margin: 0;
+}
+.facts > div {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+.facts > div + div {
+  border-top: 1px solid var(--color-border);
+}
+.facts dt {
+  color: var(--color-text-muted);
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.prose {
+  margin-top: var(--space-4);
+}
+.prose h3 {
+  margin-bottom: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-meta);
+  font-weight: 600;
+}
+
+/* activity timeline */
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.timeline li {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+.timeline li + li {
+  border-top: 1px solid var(--color-border);
+}
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+.timeline p {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+}
+@media (max-width: 640px) {
+  .head {
+    flex-direction: column;
+  }
+  .stat + .stat {
+    border-left: 0;
+    border-top: 1px solid var(--color-border);
+  }
+  .facts > div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}

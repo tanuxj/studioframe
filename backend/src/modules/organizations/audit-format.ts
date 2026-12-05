@@ -88,6 +88,16 @@ export function describeAudit(e: Pick<AuditView, "action" | "metadata">): string
     case "media.deleted":
       return `deleted ${str(m.fileName) || "a file"}`;
     default:
-      return e.action;
+      return humanizeAction(e.action);
   }
+}
+
+const PAST_TENSE = /^(created|updated|added|removed|deleted|restored|moved|locked|unlocked|published|imported|exported|archived|renamed|set|saved|sent|assigned|completed|scheduled|linked|reordered|duplicated)$/;
+
+/** An action nobody wrote wording for ("storyboard.created") still reads as a sentence ("created a storyboard"). */
+export function humanizeAction(action: string): string {
+  const parts = action.split(/[._]/).filter(Boolean);
+  const verb = parts[parts.length - 1];
+  if (parts.length < 2 || !PAST_TENSE.test(verb)) return action;
+  return `${verb} a ${parts.slice(0, -1).join(" ")}`;
 }
