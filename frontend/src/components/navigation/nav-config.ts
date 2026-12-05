@@ -9,10 +9,10 @@ export type NavItem = { key: string; label: string; icon: IconName; href: string
 export const globalNav: NavItem[] = [
   { key: "home", label: "Home", icon: "studio", href: "/home", available: true },
   { key: "projects", label: "Projects", icon: "reel", href: "/projects", available: true },
-  { key: "tasks", label: "My Tasks", icon: "taskSlate", href: "/tasks", available: true },
+  { key: "tasks", label: "Tasks", icon: "taskSlate", href: "/tasks", available: true },
   { key: "calendar", label: "Calendar", icon: "schedule", href: "/calendar", available: false },
   { key: "contacts", label: "Contacts", icon: "contacts", href: "/contacts", available: true },
-  { key: "media", label: "Media Library", icon: "mediaStrip", href: "/media", available: true },
+  { key: "media", label: "Media", icon: "mediaStrip", href: "/media", available: true },
   { key: "notifications", label: "Notifications", icon: "megaphone", href: "/notifications", available: true },
   { key: "settings", label: "Settings", icon: "settings", href: "/settings", available: true },
 ];

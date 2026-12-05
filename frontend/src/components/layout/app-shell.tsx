@@ -1,25 +1,24 @@
 import type { ReactNode } from "react";
-import { Brand } from "@/components/layout/brand";
+import { AppChrome, NotificationsLink, UserMenu } from "@/components/layout/app-chrome";
 import { GlobalNav } from "@/components/navigation/global-nav";
+import { globalNav } from "@/components/navigation/nav-config";
 import styles from "./app-shell.module.css";
 
-/** Application shell: a white top bar (brand, navigation, organization, account) over a grey work area. */
-export function AppShell({ children, userSlot, orgSlot, badges }: { children: ReactNode; userSlot?: ReactNode; orgSlot?: ReactNode; badges?: Record<string, number> }) {
+/** Application shell: slim sidebar (Home, Projects, Tasks, ...), minimal header, and the work area. */
+export function AppShell({ children, userSlot, orgSlot, userName, unread = 0 }: { children: ReactNode; userSlot?: ReactNode; orgSlot?: ReactNode; userName: string; unread?: number }) {
   return (
-    <div className={styles.shell}>
-      <a href="#main" className={styles.skip}>
-        Skip to content
-      </a>
-      <header className={styles.topbar}>
-        <Brand href="/home" />
-        <GlobalNav badges={badges} />
-        {orgSlot && <div className={styles.user}>{orgSlot}</div>}
-        <div className={styles.user}>{userSlot}</div>
-      </header>
-      <main id="main" className={styles.main}>
-        {children}
-      </main>
-    </div>
+    <AppChrome
+      sidebar={<GlobalNav items={globalNav.filter((i) => i.key !== "notifications")} />}
+      account={
+        <>
+          {orgSlot}
+          <NotificationsLink unread={unread} />
+          <UserMenu name={userName}>{userSlot}</UserMenu>
+        </>
+      }
+    >
+      {children}
+    </AppChrome>
   );
 }
 

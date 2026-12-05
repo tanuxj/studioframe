@@ -14,12 +14,12 @@ async function Gate({ children }: { children: React.ReactNode }) {
   const { user, organization: active, organizations: all, unread } = session;
   return (
     <AppShell
-      badges={{ notifications: unread }}
+      userName={user.name}
+      unread={unread}
       orgSlot={active && <OrganizationSwitcher organizations={all.map((o) => ({ id: o.id, name: o.name }))} activeId={active.id} />}
       userSlot={
-        <form action={signOutAction} style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
-          <span style={{ color: "var(--color-text-muted)" }}>{user.name}</span>
-          <Button type="submit" variant="ghost">
+        <form action={signOutAction}>
+          <Button type="submit" variant="ghost" role="menuitem" style={{ width: "100%", justifyContent: "flex-start" }}>
             Sign out
           </Button>
         </form>

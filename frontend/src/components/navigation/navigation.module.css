@@ -1,4 +1,4 @@
-/* global top navigation: active page in the primary colour with an underline */
+/* global sidebar: icon over label, active item tinted */
 .globalNav ul,
 .rail ul {
   list-style: none;
@@ -7,42 +7,37 @@
 }
 .globalNav ul {
   display: flex;
-  gap: var(--space-1);
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-direction: column;
+  gap: 2px;
 }
 .globalLink {
-  position: relative; /* contains sr-only text so the scroll strip clips it */
-  display: inline-flex;
+  position: relative; /* contains sr-only text */
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-2);
-  height: 60px;
-  padding: 0 var(--space-3);
-  color: var(--color-text);
-  font-size: var(--text-body);
+  gap: 4px;
+  padding: 10px 4px;
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font-size: 11px;
   font-weight: 500;
-  white-space: nowrap;
-  transition: color var(--motion);
+  line-height: 1.2;
+  text-align: center;
+  transition: background var(--motion), color var(--motion);
 }
 .globalLink svg {
-  display: none;
+  width: 20px;
+  height: 20px;
 }
 a.globalLink:hover {
-  color: var(--color-accent);
+  background: var(--color-surface-hover);
+  color: var(--color-text);
   text-decoration: none;
 }
-.active {
+.active,
+a.globalLink.active:hover {
+  background: var(--color-accent-soft);
   color: var(--color-accent);
-}
-.active::after {
-  content: "";
-  position: absolute;
-  left: var(--space-3);
-  right: var(--space-3);
-  bottom: -1px;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: var(--color-accent);
 }
 .soon {
   opacity: 0.4;
@@ -54,8 +49,9 @@ a.globalLink:hover {
   width: 64px;
   flex: none;
   position: sticky;
-  top: 76px;
-  background: var(--color-rail);
+  top: 88px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-2);
 }
@@ -75,7 +71,7 @@ a.globalLink:hover {
   width: 48px;
   height: 48px;
   border-radius: var(--radius-md);
-  color: #a3a6b8;
+  color: var(--color-text-muted);
   transition: background var(--motion), color var(--motion);
 }
 .stageLabel {
@@ -88,7 +84,7 @@ a.globalLink:hover {
 }
 a.stage:hover {
   background: var(--color-rail-hover);
-  color: #ffffff;
+  color: var(--color-text);
   text-decoration: none;
 }
 .stage.active {

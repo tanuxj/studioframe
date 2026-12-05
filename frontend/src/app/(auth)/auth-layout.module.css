@@ -4,29 +4,7 @@
   display: grid;
   place-items: center;
   padding: var(--space-5);
-  background: #0b0b10;
+  background: var(--color-canvas);
   overflow: hidden;
   isolation: isolate;
-}
-.page::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: -15%;
-  bottom: -40%;
-  width: 75%;
-  height: 100%;
-  background: radial-gradient(closest-side, rgba(109, 74, 255, 0.6), rgba(109, 74, 255, 0.2) 55%, transparent);
-  filter: blur(40px);
-}
-.page::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  right: -10%;
-  top: -30%;
-  width: 55%;
-  height: 80%;
-  background: radial-gradient(closest-side, rgba(244, 63, 94, 0.3), transparent);
-  filter: blur(50px);
 }

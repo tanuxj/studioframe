@@ -1,34 +1,9 @@
 .banner {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   padding: var(--space-6);
-  color: #ffffff;
-  background: #000000;
+  background: var(--color-surface);
   margin-bottom: var(--space-5);
-}
-.banner::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: -8%;
-  bottom: -90%;
-  width: 55%;
-  height: 220%;
-  background: radial-gradient(closest-side, rgba(93, 121, 255, 0.8), transparent);
-  filter: blur(30px);
-}
-.banner::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  right: -5%;
-  top: -80%;
-  width: 45%;
-  height: 220%;
-  background: radial-gradient(closest-side, rgba(237, 0, 119, 0.65), transparent);
-  filter: blur(36px);
 }
 .banner h1 {
   font-size: 1.9rem;
@@ -36,7 +11,7 @@
 }
 .banner p {
   margin-top: var(--space-1);
-  color: #c9cce0;
+  color: var(--color-text-muted);
 }
 .actions {
   margin-top: var(--space-5);
@@ -49,10 +24,11 @@
   align-items: center;
   height: 40px;
   padding: 0 var(--space-5);
-  border-radius: var(--radius-pill);
-  background: var(--color-brand);
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
   color: #ffffff;
-  font-weight: 700;
+  font-weight: 600;
+  transition: background var(--motion);
 }
 .pill:hover {
   background: var(--color-brand-hover);
@@ -63,13 +39,15 @@
   align-items: center;
   height: 40px;
   padding: 0 var(--space-5);
-  border-radius: var(--radius-pill);
-  border: 2px solid rgba(255, 255, 255, 0.45);
-  color: #ffffff;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text);
   font-weight: 600;
+  transition: border-color var(--motion), background var(--motion);
 }
 .pillGhost:hover {
-  border-color: #ffffff;
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
   text-decoration: none;
 }
 .sectionHead {
