@@ -193,3 +193,9 @@ Phases 2 to 10 are complete. What remains is listed under each phase's "Not buil
 - Toast component is not built yet (the spec wants small auto-dismiss toasts); it will be added with the first feature that needs one.
 - Dialog focus trapping relies on the native <dialog>; verified in Chrome only so far.
 - Project stage rail exists as a component but is not mounted on a route until projects exist (step 8). All nav `available` flags are false except Home, Projects and Settings (and the project rail's Overview and Settings); flip them as modules ship.
+
+## UI restyle (design system pass)
+
+- New design tokens (violet primary, stage accents, dark icon rail, Inter), public landing and pricing pages, recoloured auth pages.
+- Project shell: icon-only stage rail plus section tabs; project overview shows progress by stage, upcoming published shoot days and the signed-in person's open tasks.
+- Not done: project switcher/notification controls in the top bar, a contextual toolbar, and a restyle check of every remaining screen.

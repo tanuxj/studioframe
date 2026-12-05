@@ -4,7 +4,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { icons, Icon } from "@/components/icons/icons";
 import { GlobalNavView } from "@/components/navigation/global-nav";
-import { StageRailView } from "@/components/navigation/stage-rail";
+import { SectionTabsView, StageRailView } from "@/components/navigation/stage-rail";
 import { findActive, globalNav, projectStages, toolHref } from "@/components/navigation/nav-config";
 
 afterEach(cleanup);
@@ -70,20 +70,30 @@ describe("GlobalNavView", () => {
 describe("StageRailView", () => {
   const stages = projectStages.map((s) => ({ ...s, tools: s.tools.map((t) => ({ ...t, available: s.key === "write" })) }));
 
-  it("expands only the active stage and lists its tools", () => {
+  it("shows one icon per stage, labelled, with the current stage marked", () => {
     render(<StageRailView projectId="p1" pathname="/projects/p1/screenplay" stages={stages} />);
     const rail = screen.getByRole("navigation", { name: "Project" });
-    expect(within(rail).getByRole("link", { name: "Screenplay" })).toHaveAttribute("aria-current", "page");
-    expect(within(rail).getByRole("link", { name: "AV Scripts" })).toHaveAttribute("href", "/projects/p1/av-scripts");
-    // other stages stay collapsed: Visualize's tools are not listed
-    expect(within(rail).queryByText("Storyboards")).toBeNull();
+    expect(within(rail).getByRole("link", { name: "Write" })).toHaveAttribute("href", "/projects/p1/development");
     // stages with nothing built are disabled, not links
     expect(within(rail).queryByRole("link", { name: /Breakdown/ })).toBeNull();
+  });
+
+  it("lists the tools of the current stage as section tabs and marks the current one", () => {
+    render(<SectionTabsView projectId="p1" pathname="/projects/p1/screenplay" stages={stages} />);
+    const tabs = screen.getByRole("navigation", { name: "Write sections" });
+    expect(within(tabs).getByRole("link", { name: "Screenplay" })).toHaveAttribute("aria-current", "page");
+    expect(within(tabs).getByRole("link", { name: "AV Scripts" })).toHaveAttribute("href", "/projects/p1/av-scripts");
+    expect(within(tabs).queryByText("Storyboards")).toBeNull();
+  });
+
+  it("draws no tabs for a stage with a single tool", () => {
+    const { container } = render(<SectionTabsView projectId="p1" pathname="/projects/p1/settings" />);
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("links every stage, each to its first built tool", () => {
     render(<StageRailView projectId="p1" pathname="/projects/p1" />);
     const links = within(screen.getByRole("navigation", { name: "Project" })).queryAllByRole("link");
-    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/projects/p1", "/projects/p1", "/projects/p1/reports", "/projects/p1/development", "/projects/p1/breakdown", "/projects/p1/storyboards", "/projects/p1/stripboard", "/projects/p1/call-sheets", "/projects/p1/post", "/projects/p1/settings"]);
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/projects/p1", "/projects/p1/development", "/projects/p1/breakdown", "/projects/p1/storyboards", "/projects/p1/stripboard", "/projects/p1/call-sheets", "/projects/p1/post", "/projects/p1/settings"]);
   });
 });

@@ -4,7 +4,7 @@
   display: grid;
   place-items: center;
   padding: var(--space-5);
-  background: #000000;
+  background: #0b0b10;
   overflow: hidden;
   isolation: isolate;
 }
@@ -16,7 +16,7 @@
   bottom: -40%;
   width: 75%;
   height: 100%;
-  background: radial-gradient(closest-side, rgba(93, 121, 255, 0.75), rgba(80, 40, 200, 0.35) 55%, transparent);
+  background: radial-gradient(closest-side, rgba(109, 74, 255, 0.6), rgba(109, 74, 255, 0.2) 55%, transparent);
   filter: blur(40px);
 }
 .page::after {
@@ -27,6 +27,6 @@
   top: -30%;
   width: 55%;
   height: 80%;
-  background: radial-gradient(closest-side, rgba(237, 0, 119, 0.55), transparent);
+  background: radial-gradient(closest-side, rgba(244, 63, 94, 0.3), transparent);
   filter: blur(50px);
 }

@@ -9,6 +9,10 @@ import { AppError } from "@/server/errors";
 import { formatDate, formatDateTime } from "@/lib/formatters/date";
 import { describeAudit } from "@/modules/organizations/audit-format";
 import { getProject, listProjectActivity } from "@/lib/backend/projects";
+import { getReport } from "@/lib/backend/budgetpost";
+import { listCallSheets } from "@/lib/backend/callsheets";
+import { listMyTasks } from "@/lib/backend/production";
+import { OverviewPanels } from "@/modules/projects/ui/overview-panels";
 import { defaultWorkspace, projectStatusLabel, projectTypeLabel } from "@/modules/projects/types";
 import { ArchiveButton } from "@/modules/projects/ui/forms";
 import styles from "@/modules/projects/ui/projects.module.css";
@@ -28,6 +32,12 @@ async function Overview({ params }: { params: Promise<{ projectId: string }> }) 
     if (e instanceof AppError && e.code === "not_found") notFound();
     throw e;
   }
+  // Each panel is optional: a role that cannot see a part of the project simply gets no data for it.
+  const [report, sheets, myTasks] = await Promise.all([
+    getReport(projectId).catch(() => null),
+    listCallSheets(projectId).then((r) => r.sheets).catch(() => null),
+    listMyTasks().then((all) => all.filter((t) => t.projectId === projectId)).catch(() => null),
+  ]);
   const dates = project.startDate || project.endDate ? [project.startDate && day(project.startDate), project.endDate && day(project.endDate)].filter(Boolean).join(" to ") : null;
   const facts: [string, string | null][] = [
     ["Type", projectTypeLabel(project.type)],
@@ -50,7 +60,8 @@ async function Overview({ params }: { params: Promise<{ projectId: string }> }) 
           This project is archived and read-only.
         </Banner>
       )}
-      <div className={styles.overview} style={{ marginTop: "var(--space-5)" }}>
+      <OverviewPanels projectId={projectId} report={report} sheets={sheets} tasks={myTasks} />
+      <div className={styles.overview}>
         <div className={styles.page}>
           {project.coverAssetId && (
             // eslint-disable-next-line @next/next/no-img-element

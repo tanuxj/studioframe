@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ProjectLayout } from "@/components/layout/app-shell";
-import { StageRail } from "@/components/navigation/stage-rail";
+import { SectionTabs, StageRail } from "@/components/navigation/stage-rail";
 import { Skeleton } from "@/components/feedback/skeleton";
 import { requireActiveOrganization } from "@/lib/backend/session";
 import { AppError } from "@/server/errors";
@@ -16,7 +16,7 @@ async function Shell({ params, children }: { params: Promise<{ projectId: string
     if (e instanceof AppError && e.code === "not_found") notFound();
     throw e;
   }
-  return <ProjectLayout rail={<StageRail projectId={projectId} />}>{children}</ProjectLayout>;
+  return <ProjectLayout rail={<StageRail projectId={projectId} />} tabs={<SectionTabs projectId={projectId} />}>{children}</ProjectLayout>;
 }
 
 export default function ProjectScopeLayout({ params, children }: { params: Promise<{ projectId: string }>; children: React.ReactNode }) {

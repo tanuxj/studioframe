@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/icons/icons";
 import { cn } from "@/lib/utils/cn";
-import { findActive, projectStages, toolHref, type ProjectStage } from "./nav-config";
+import { findActive, projectStages, stageAccent, toolHref, type ProjectStage } from "./nav-config";
 import styles from "./navigation.module.css";
 
 export function StageRail({ projectId, stages = projectStages }: { projectId: string; stages?: ProjectStage[] }) {
@@ -13,8 +13,8 @@ export function StageRail({ projectId, stages = projectStages }: { projectId: st
 }
 
 /**
- * Compact labelled stage rail. Only the stage that contains the current page is expanded;
- * its tools appear as a short list beneath it. Stages with nothing built yet are shown disabled.
+ * Narrow dark icon sidebar, one icon per stage. The label shows as a tooltip and is always in the accessible name.
+ * The tools inside a stage are the section tabs above the page (see SectionTabsView).
  */
 export function StageRailView({ projectId, pathname, stages = projectStages }: { projectId: string; pathname: string; stages?: ProjectStage[] }) {
   const active = findActive(projectId, pathname);
@@ -22,44 +22,51 @@ export function StageRailView({ projectId, pathname, stages = projectStages }: {
     <nav aria-label="Project" className={styles.rail}>
       <ul>
         {stages.map((stage) => {
-          const open = active?.stage.key === stage.key;
-          const firstAvailable = stage.tools.find((t) => t.available);
-          const stageActive = open;
+          const first = stage.tools.find((t) => t.available);
+          const current = active?.stage.key === stage.key;
+          const style = { "--stage": stageAccent(stage.key) } as React.CSSProperties;
           return (
             <li key={stage.key}>
-              {firstAvailable ? (
-                <Link href={toolHref(projectId, firstAvailable)} className={cn(styles.stage, stageActive && styles.active)} aria-current={stageActive && active?.tool.key === firstAvailable.key ? "page" : undefined}>
+              {first ? (
+                <Link href={toolHref(projectId, first)} className={cn(styles.stage, current && styles.active)} style={style} title={stage.label} aria-current={current && active?.tool.key === first.key ? "page" : undefined}>
                   <Icon name={stage.icon} size={20} />
-                  <span>{stage.label}</span>
+                  <span className={styles.stageLabel}>{stage.label}</span>
                 </Link>
               ) : (
-                <span className={cn(styles.stage, styles.soon)} aria-disabled="true" title="Coming soon">
+                <span className={cn(styles.stage, styles.soon)} style={style} aria-disabled="true" title={`${stage.label} (not available yet)`}>
                   <Icon name={stage.icon} size={20} />
-                  <span>{stage.label}</span>
-                  <span className="sr-only"> (coming soon)</span>
+                  <span className={styles.stageLabel}>{stage.label}</span>
                 </span>
               )}
-              {open && stage.tools.length > 1 && (
-                <ul className={styles.tools}>
-                  {stage.tools.map((tool) => {
-                    const toolActive = active?.tool.key === tool.key;
-                    return (
-                      <li key={tool.key}>
-                        {tool.available ? (
-                          <Link href={toolHref(projectId, tool)} className={cn(styles.tool, toolActive && styles.toolActive)} aria-current={toolActive ? "page" : undefined}>
-                            {tool.label}
-                          </Link>
-                        ) : (
-                          <span className={cn(styles.tool, styles.soon)} aria-disabled="true" title="Coming soon">
-                            {tool.label}
-                            <span className="sr-only"> (coming soon)</span>
-                          </span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+export function SectionTabs({ projectId, stages = projectStages }: { projectId: string; stages?: ProjectStage[] }) {
+  const pathname = usePathname();
+  return <SectionTabsView projectId={projectId} pathname={pathname} stages={stages} />;
+}
+
+/** The tools of the current stage as tabs along the top of the work area. Nothing is drawn for a one-tool stage. */
+export function SectionTabsView({ projectId, pathname, stages = projectStages }: { projectId: string; pathname: string; stages?: ProjectStage[] }) {
+  const active = findActive(projectId, pathname);
+  const stage = active && stages.find((s) => s.key === active.stage.key);
+  const tools = stage?.tools.filter((t) => t.available) ?? [];
+  if (!active || !stage || tools.length < 2) return null;
+  return (
+    <nav aria-label={`${stage.label} sections`} className={styles.tabs} style={{ "--stage": stageAccent(stage.key) } as React.CSSProperties}>
+      <ul>
+        {tools.map((tool) => {
+          const on = active.tool.key === tool.key;
+          return (
+            <li key={tool.key}>
+              <Link href={toolHref(projectId, tool)} className={cn(styles.tab, on && styles.tabActive)} aria-current={on ? "page" : undefined}>
+                {tool.label}
+              </Link>
             </li>
           );
         })}

@@ -98,6 +98,10 @@ export const projectStages: ProjectStage[] = [
   },
 ];
 
+const ACCENTS: Record<string, string> = { write: "var(--stage-write)", breakdown: "var(--stage-breakdown)", visualize: "var(--stage-visualize)", plan: "var(--stage-plan)", shoot: "var(--stage-shoot)", post: "var(--stage-shoot)" };
+/** The colour of a stage; stages without their own accent (overview, settings) use the primary violet. */
+export const stageAccent = (key: string): string => ACCENTS[key] ?? "var(--color-accent)";
+
 /** True when `pathname` is this item's page or a page beneath it. */
 export function isActivePath(pathname: string, href: string, exact = false): boolean {
   if (exact) return pathname === href;
