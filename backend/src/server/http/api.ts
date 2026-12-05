@@ -1,6 +1,8 @@
 import { AppError } from "@/server/errors";
 import { getCurrentUser } from "@/server/auth/current-user";
 import { getActiveOrganization } from "@/server/auth/active-org";
+import { currentContext } from "@/server/http/context";
+import { createLimiter } from "@/server/http/rate-limit";
 
 /** Same-origin check for state-changing requests (defence in depth on top of SameSite=Lax). */
 function sameOrigin(req: Request): boolean {
@@ -30,6 +32,16 @@ export async function route(req: Request, handler: () => Promise<Response>): Pro
   } catch (e) {
     return errorResponse(e);
   }
+}
+
+const publicLimiter = createLimiter(Number(process.env.PUBLIC_LINK_LIMIT ?? 60), 60_000);
+
+/** A public route opened with a private link (no sign-in). Limited per client address to slow down guessing. */
+export async function publicRoute(req: Request, handler: () => Promise<Response>): Promise<Response> {
+  return route(req, async () => {
+    if (!publicLimiter.hit(currentContext().ip ?? "unknown")) throw new AppError("rate_limited", "Too many requests. Wait a minute and try again.");
+    return handler();
+  });
 }
 
 /** A route that needs a signed-in user but no organization (sign-out, the list of my organizations). */

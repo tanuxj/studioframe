@@ -84,6 +84,6 @@ describe("StageRailView", () => {
   it("links every stage, each to its first built tool", () => {
     render(<StageRailView projectId="p1" pathname="/projects/p1" />);
     const links = within(screen.getByRole("navigation", { name: "Project" })).queryAllByRole("link");
-    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/projects/p1", "/projects/p1/development", "/projects/p1/breakdown", "/projects/p1/storyboards", "/projects/p1/stripboard", "/projects/p1/call-sheets", "/projects/p1/post", "/projects/p1/settings"]);
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/projects/p1", "/projects/p1", "/projects/p1/reports", "/projects/p1/development", "/projects/p1/breakdown", "/projects/p1/storyboards", "/projects/p1/stripboard", "/projects/p1/call-sheets", "/projects/p1/post", "/projects/p1/settings"]);
   });
 });

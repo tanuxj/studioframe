@@ -44,12 +44,12 @@ describe("API routes", () => {
   });
 
   it.each(routes.filter((f) => NOT_ORG_SCOPED.some((p) => f.startsWith(p)) && !f.startsWith("routes/health/") && !f.startsWith("routes/session/")))("%s still checks the same origin on writes", (file) => {
-    expect(read(file)).toMatch(/(route|userRoute)\(req/);
+    expect(read(file)).toMatch(/(route|userRoute|publicRoute)\(req/);
   });
 
   it("every route file uses a wrapper that applies the same-origin rule", () => {
     for (const f of routes.filter((r) => !r.startsWith("routes/health/"))) {
-      expect(read(f), f).toMatch(/(orgRoute|userRoute|route)\(/);
+      expect(read(f), f).toMatch(/(orgRoute|userRoute|publicRoute|route)\(/);
     }
   });
 });

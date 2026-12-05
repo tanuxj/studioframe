@@ -26,7 +26,10 @@ export const projectStages: ProjectStage[] = [
     key: "overview",
     label: "Overview",
     icon: "reel",
-    tools: [{ key: "overview", label: "Overview", icon: "reel", path: "", available: true }],
+    tools: [
+      { key: "overview", label: "Overview", icon: "reel", path: "", available: true },
+      { key: "reports", label: "Reports", icon: "documents", path: "/reports", available: true },
+    ],
   },
   {
     key: "write",

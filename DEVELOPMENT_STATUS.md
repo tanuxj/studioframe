@@ -167,9 +167,19 @@ Bugs found only by running the production build, now fixed and guarded: (1) Sequ
   - Not built: approvals by an outside client without an account (a private link like the call sheet one), frame-accurate timecodes (milliseconds only), drawing on frames, per-category budget versions or snapshots, purchase orders, multi-currency conversion, a budget template, comparing two versions side by side, a notification email.
   - Heads-up: migration 0019 must be applied wherever this is deployed.
 
+- Phase 10: reporting and hardening, built as far as it is justified today. Migration 0020 (foreign-key indexes only).
+  - Reports (`/projects/:id/reports`, in the rail under Overview): schedule, shooting progress from the on-set log, tasks, budget (with categories over budget), post-production (awaiting review, overdue, open notes), and team and locations (permits to sort out). Each section appears only if the person's role may see that part of the project; a CSV download carries the same numbers. No new permission: it reuses the existing view permissions.
+  - Security review (`docs/security-review.md`): added a request limit on the public private-link routes (`publicRoute`, 60 a minute per address, `PUBLIC_LINK_LIMIT`), security headers on every page (frame denial, nosniff, referrer policy, permissions policy with the microphone for this site only, HSTS, and a CSP for framing, base, object and form targets), and a CSV fix for negative numbers. Open items are listed there; the main one is that reset links are printed to the server log until an email provider is connected.
+  - Backup and recovery (`docs/backup-recovery.md`, `backend/scripts/backup-db.sh`, `restore-check.sh`): a verified dump, and a restore drill into a scratch database that compares row counts. The drill was run on the development database (restored cleanly, 19 migrations at the time). File (R2) backup steps are written but not run: there is no R2 account here.
+  - Deployment (`docs/deployment.md`): components, environment variables, build and start, reverse proxy rules, R2 CORS, first-start checklist.
+  - Performance: indexed the foreign keys that had no index of their own (project, script, schedule, user and parent references on 50 columns), so deleting a project or an organization and "my" lookups do not scan child tables. Audit columns (created_by and similar) are deliberately left out. No load test was run in this phase.
+  - Tests: 4 integration tests for reports, the limiter tests and the shared-route guard; browser e2e 12/12 (report numbers, CSV, headers, limiter, phone width). Backend 760 passing; frontend 22.
+  - Not built, on purpose: real-time collaboration (two people editing the same screenplay live; saves are version-checked instead, so a second editor gets a clear conflict), further AI assistance (summaries, breakdown suggestions, call sheet drafting) and voice-to-sketch refinements, which need a language-model provider and a decision about what may be sent to it, and billing, which needs a payment provider and a pricing decision. None of these is needed for the rest of the product to work.
+  - Heads-up: migrations 0019 and 0020 must be applied wherever this is deployed. 0020 briefly blocks writes to each table while its index builds, so run it in a quiet period on a large database.
+
 ## Next
 
-Phases 2 to 9 are complete. Next: Phase 10 (advanced capabilities and hardening).
+Phases 2 to 10 are complete. What remains is listed under each phase's "Not built": connect an email provider, pick a real-time collaboration, AI and billing approach if you want them, run an independent penetration test and a load test, and apply migrations 0008 to 0020 wherever this is deployed.
 
 ## Open decisions
 

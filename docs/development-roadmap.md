@@ -81,6 +81,12 @@ Each phase ends with working, tested functionality and an update to `DEVELOPMENT
 1. Data, rules, API and tests: tables for budgets, categories, expenses, post items, versions and review comments; permissions; receipts; CSV; the review loop (done)
 2. Pages: budget with summary, department, vendor and expense views; post-production board and item review page; Phase 9 exit check (done)
 
+## Phase 10 reporting and hardening
+
+1. Project report with CSV; request limit on private links; security headers; foreign-key indexes (done)
+2. Security review, backup and recovery with a restore drill, production deployment guide (done)
+3. Deferred until a decision is made: real-time collaboration, further AI assistance, billing
+
 ## Dependency log
 
 Filled as libraries are added: name, why, alternatives considered.
