@@ -28,6 +28,7 @@ async function Editor({ params }: { params: Promise<{ projectId: string; scriptI
 
   return (
     <ScreenplayEditor
+      projectId={project.id}
       scriptId={script.id}
       initial={{ title: script.title, version: script.version, locked: script.locked, doc: parsed.doc }}
       canEdit={roleHas(org.role, "script:edit")}

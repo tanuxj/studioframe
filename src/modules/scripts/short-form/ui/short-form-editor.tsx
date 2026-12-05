@@ -104,6 +104,9 @@ export function ShortFormEditor({ projectId, scriptId, initial, canEdit, canLock
           <Link className={styles.exportLink} href={`/projects/${projectId}/short-form/${scriptId}/print?view=production`}>
             Production sheet
           </Link>
+          <a className={styles.exportLink} href={`/api/scripts/${scriptId}/export?format=csv`} download>
+            Spreadsheet (.csv)
+          </a>
         </div>
       </div>
 

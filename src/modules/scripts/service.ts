@@ -9,6 +9,8 @@ import { Project } from "@/server/database/models/project";
 import { Script, ScriptRevision, type RevisionKind, type ScriptKind } from "@/server/database/models/script";
 import { User } from "@/server/database/models/user";
 import { emptyAv, validateAv } from "./av/model";
+import { parseFdx } from "./screenplay/fdx";
+import { parseFountain } from "./screenplay/fountain";
 import { emptyScreenplay, validateScreenplay } from "./screenplay/model";
 import { ASPECTS, PLATFORM_KEYS, fromTemplate, retarget, templateByKey, validateShortForm, type Platform } from "./short-form/model";
 import type { Transaction } from "sequelize";
@@ -117,6 +119,36 @@ export async function createScript(userId: string, organizationId: string, proje
     await snapshot(s, "initial", userId, t);
     await recordAudit({ organizationId, actorUserId: userId, action: "script.created", targetType: "project", targetId: projectId, metadata: { scriptId: s.id, title: s.title, kind: s.kind } }, t);
     return { ...summary(s), content: s.content };
+  });
+}
+
+const MAX_IMPORT_CHARS = 2_000_000;
+const importSchema = z.object({
+  format: z.enum(["fountain", "fdx"], { error: "Choose Fountain or Final Draft." }),
+  text: z.string({ error: "Choose a file to import." }).min(1, "The file is empty.").max(MAX_IMPORT_CHARS, "The file is too large to import."),
+  title: titleSchema.optional(),
+});
+
+/** Creates a new screenplay from Fountain or Final Draft text. The result goes through the same validator as a save. */
+export async function importScreenplay(userId: string, organizationId: string, projectId: string, input: unknown): Promise<ScriptView & { blocks: number }> {
+  await authorize(userId, "script:edit", organizationId);
+  const data = parse(importSchema, input);
+  let parsed;
+  try {
+    parsed = data.format === "fdx" ? parseFdx(data.text) : parseFountain(data.text);
+  } catch (e) {
+    throw new AppError("validation", e instanceof Error ? e.message : "This file could not be read.");
+  }
+  if (!parsed.blocks.some((b) => b.text.trim() !== "")) throw new AppError("validation", "No script text was found in that file.");
+  const content = validateContent("screenplay", parsed);
+  const title = data.title ?? (parsed.titlePage.title?.trim().slice(0, 120) || "Imported screenplay");
+  return getSequelize().transaction(async (t) => {
+    const p = await projectFor(organizationId, projectId, t);
+    if (p.archivedAt) throw new AppError("conflict", "This project is archived. Restore it to add scripts.");
+    const s = await Script.create({ organizationId, projectId, kind: "screenplay", title, content, createdBy: userId, updatedBy: userId }, { transaction: t });
+    await snapshot(s, "initial", userId, t, `Imported from ${data.format === "fdx" ? "Final Draft" : "Fountain"}`);
+    await recordAudit({ organizationId, actorUserId: userId, action: "script.imported", targetType: "project", targetId: projectId, metadata: { scriptId: s.id, title: s.title, format: data.format, blocks: parsed.blocks.length } }, t);
+    return { ...summary(s), content: s.content, blocks: parsed.blocks.length };
   });
 }
 

@@ -67,6 +67,8 @@ export function describeAudit(e: Pick<AuditView, "action" | "metadata">): string
       return `removed "${str(m.name)}" from the breakdown`;
     case "breakdown.suggestions_accepted":
       return `accepted ${typeof m.added === "number" ? m.added : "some"} breakdown suggestions`;
+    case "script.imported":
+      return `imported "${str(m.title)}" from a ${m.format === "fdx" ? "Final Draft" : "Fountain"} file`;
     case "script.duplicated":
       return `copied a script as "${str(m.title)}"`;
     case "breakdown.elements_merged":

@@ -1,0 +1,10 @@
+.toolbar { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; width: 8.5in; max-width: 100%; margin: 0 auto var(--space-4); }
+.note { color: var(--color-text-muted); font-size: var(--text-meta); }
+.root { padding-bottom: var(--space-6); }
+
+/* On paper the browser supplies the margins (set by @page on the page), so the sheet drops its own. */
+@media print {
+  .toolbar { display: none !important; }
+  .root .printSheet { width: auto; min-height: 0; margin: 0; padding: 0; border: 0; box-shadow: none; }
+  .root .printTitle { padding-top: 2.5in; }
+}

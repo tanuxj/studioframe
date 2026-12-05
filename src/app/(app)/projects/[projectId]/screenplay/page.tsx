@@ -10,6 +10,7 @@ import { formatDateTime } from "@/lib/formatters/date";
 import { getProject } from "@/modules/projects/service";
 import { listScripts } from "@/modules/scripts/service";
 import { CreateScreenplayForm } from "@/modules/scripts/screenplay/ui/create-form";
+import { ImportScreenplayForm } from "@/modules/scripts/ui/import-form";
 
 export const metadata = { title: "Screenplay · StudioFrame" };
 
@@ -35,7 +36,14 @@ async function Screenplays({ params }: { params: Promise<{ projectId: string }> 
         <EmptyState
           title="No screenplay yet"
           description={canCreate ? "Start a screenplay. It formats itself as you type." : "Nothing has been written here yet."}
-          action={canCreate ? <CreateScreenplayForm projectId={projectId} /> : undefined}
+          action={
+            canCreate ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", alignItems: "center" }}>
+                <CreateScreenplayForm projectId={projectId} />
+                <ImportScreenplayForm projectId={projectId} />
+              </div>
+            ) : undefined
+          }
         />
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
@@ -51,6 +59,7 @@ async function Screenplays({ params }: { params: Promise<{ projectId: string }> 
             ))}
           </ul>
           {canCreate && <CreateScreenplayForm projectId={projectId} label="Add another screenplay" />}
+          {canCreate && <ImportScreenplayForm projectId={projectId} />}
         </div>
       )}
     </>

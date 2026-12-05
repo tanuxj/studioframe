@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 import type { ScriptView } from "../../service";
 import { HistoryDialog } from "../../screenplay/ui/history-dialog";
+import { ExportMenu } from "../../ui/export-menu";
 import { CollabPanel, type CollabAccess } from "@/modules/collab/ui/collab-panel";
 import { ApiError, scriptApi } from "../../screenplay/ui/script-api";
 import { deleteRow, formatDuration, insertRowAfter, moveRow, parseDuration, rowSeconds, totalSeconds, validateAv, type AvDoc, type AvRow } from "../model";
@@ -17,9 +18,9 @@ type Status = "saved" | "dirty" | "saving" | "offline" | "conflict" | "error";
 const SAVE_DELAY_MS = 1500;
 const RETRY_MS = 5000;
 
-type Props = { scriptId: string; initial: { title: string; version: number; locked: boolean; doc: AvDoc }; canEdit: boolean; canLock: boolean; archived: boolean; collab: CollabAccess | null };
+type Props = { projectId: string; scriptId: string; initial: { title: string; version: number; locked: boolean; doc: AvDoc }; canEdit: boolean; canLock: boolean; archived: boolean; collab: CollabAccess | null };
 
-export function AvEditor({ scriptId, initial, canEdit, canLock, archived, collab }: Props) {
+export function AvEditor({ projectId, scriptId, initial, canEdit, canLock, archived, collab }: Props) {
   const [activeRow, setActiveRow] = useState<string | null>(null);
   const [rows, setRows] = useState<AvRow[]>(initial.doc.rows);
   const [meta, setMeta] = useState(initial.doc.meta);
@@ -249,6 +250,14 @@ export function AvEditor({ scriptId, initial, canEdit, canLock, archived, collab
               onJump={(id) => tableRef.current?.querySelector<HTMLElement>(`[data-row="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center" })}
             />
           )}
+          <ExportMenu
+            items={[
+              { label: "Spreadsheet (.csv)", hint: "Row, start, seconds, video, audio", href: `/api/scripts/${scriptId}/export?format=csv`, download: true },
+              { label: "PDF: full script", href: `/projects/${projectId}/av-scripts/${scriptId}/print?view=full` },
+              { label: "PDF: voice-over only", hint: "What the talent reads, with timings", href: `/projects/${projectId}/av-scripts/${scriptId}/print?view=vo` },
+              { label: "PDF: video only", hint: "What the crew shoots", href: `/projects/${projectId}/av-scripts/${scriptId}/print?view=video` },
+            ]}
+          />
           {editable && <Button onClick={() => setVersionOpen(true)}>Save version</Button>}
           {canLock && !archived && <Button onClick={toggleLock}>{locked ? "Unlock" : "Lock script"}</Button>}
         </div>

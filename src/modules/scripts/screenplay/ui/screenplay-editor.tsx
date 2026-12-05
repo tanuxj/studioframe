@@ -15,6 +15,7 @@ import { assignSceneNumbers, clearSceneNumbers, extractCharacters, extractScenes
 import { paginate } from "../paginate";
 import { caretOnEdgeLine, getCaretOffset, isSelectionCollapsed, setCaretOffset } from "./dom";
 import { HistoryDialog } from "./history-dialog";
+import { ExportMenu } from "../../ui/export-menu";
 import { CollabPanel, type CollabAccess } from "@/modules/collab/ui/collab-panel";
 import { BlockView, PageMark, pageMarks, TitlePageView } from "./page-view";
 import { ApiError, scriptApi } from "./script-api";
@@ -34,6 +35,7 @@ function computeDerived(doc: ScreenplayDoc) {
 }
 
 type Props = {
+  projectId: string;
   scriptId: string;
   initial: { title: string; version: number; locked: boolean; doc: ScreenplayDoc };
   canEdit: boolean;
@@ -42,7 +44,7 @@ type Props = {
   collab: CollabAccess | null;
 };
 
-export function ScreenplayEditor({ scriptId, initial, canEdit, canLock, archived, collab }: Props) {
+export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLock, archived, collab }: Props) {
   const [blocks, setBlocks] = useState<Block[]>(initial.doc.blocks);
   const [titlePage, setTitlePage] = useState<TitlePage>(initial.doc.titlePage);
   const [title, setTitle] = useState(initial.title);
@@ -685,6 +687,13 @@ export function ScreenplayEditor({ scriptId, initial, canEdit, canLock, archived
                 onJump={jumpToScene}
               />
             )}
+            <ExportMenu
+              items={[
+                { label: "Fountain (.fountain)", hint: "Plain text that other screenwriting apps open", href: `/api/scripts/${scriptId}/export?format=fountain`, download: true },
+                { label: "Final Draft (.fdx)", hint: "Opens in Final Draft and most screenwriting tools", href: `/api/scripts/${scriptId}/export?format=fdx`, download: true },
+                { label: "Print or save as PDF", hint: "Courier Prime 12pt on US Letter", href: `/projects/${projectId}/screenplay/${scriptId}/print` },
+              ]}
+            />
             <Button onClick={() => setFindOpen((o) => !o)} aria-expanded={findOpen}>
               Find
             </Button>
