@@ -8,6 +8,7 @@ import { roleHas } from "@/server/permissions/defaults";
 import { listProjects } from "@/lib/backend/projects";
 import { projectStatusLabel, projectTypeLabel } from "@/modules/projects/types";
 import { cn } from "@/lib/utils/cn";
+import { coverGradient, initials } from "@/lib/utils/cover";
 import styles from "@/modules/projects/ui/projects.module.css";
 
 export const metadata = { title: "Projects · StudioFrame" };
@@ -26,7 +27,7 @@ async function List({ searchParams }: { searchParams: Promise<{ show?: string }>
         description={`${org.name}`}
         action={
           canCreate && (
-            <Link href="/projects/new" style={{ padding: "var(--space-2) var(--space-4)", background: "var(--color-accent)", color: "var(--color-text-on-accent)", borderRadius: "var(--radius-md)", fontWeight: 600 }}>
+            <Link href="/projects/new" style={{ padding: "var(--space-2) var(--space-4)", background: "var(--color-accent)", color: "var(--color-text-on-accent)", borderRadius: "var(--radius-md)", fontWeight: 600, display: "inline-block" }}>
               New project
             </Link>
           )
@@ -56,8 +57,8 @@ async function List({ searchParams }: { searchParams: Promise<{ show?: string }>
                   // eslint-disable-next-line @next/next/no-img-element
                   <img className={styles.cover} src={`/api/media/${p.coverAssetId}/download`} alt="" loading="lazy" />
                 ) : (
-                  <div className={styles.coverEmpty} aria-hidden="true">
-                    <Icon name="reel" size={24} />
+                  <div className={styles.coverEmpty} aria-hidden="true" style={{ background: coverGradient(p.id) }}>
+                    {initials(p.title)}
                   </div>
                 )}
                 <div className={styles.cardBody}>

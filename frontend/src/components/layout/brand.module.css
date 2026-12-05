@@ -1,0 +1,25 @@
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #475766;
+  flex: none;
+}
+.brand:hover {
+  text-decoration: none;
+}
+.mark {
+  color: var(--color-mark);
+}
+.word {
+  font-size: 24px;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.word b {
+  font-weight: 600;
+}
+.onDark {
+  color: #ffffff;
+}

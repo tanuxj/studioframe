@@ -10,6 +10,10 @@ Phases 0 and 1 complete. Phase 2 (project workspace, screenplay and script edito
 
 The repository now follows the PostEsy layout: `backend/` (Express + TypeScript API, Docker: Postgres, S3-compatible store, API on :3010) and `frontend/` (Next.js, proxies `/api`). Services, models and migrations moved unchanged; each former Next.js route handler became an Express route (`backend/src/routes`), plus new endpoints for session, auth, organizations and projects that pages and forms use. Verified: backend 520+ tests (including 15 over real HTTP), frontend 22 tests, both typechecks, lint, production build, and the 65-check browser run of the schedule against the Docker backend. See README for commands.
 
+## UI restyle (2026-12-05)
+
+The look now follows the StudioBinder website and app (colours and fonts read from the live site): Helvetica Neue, near-black text (#1d1d1f), periwinkle #5d79ff for links, active tabs and primary buttons, magenta #ed0077 pill for the big calls to action, a white top bar with uppercase links and a blue underline on the active one, a dark project rail, a white work card on a light grey canvas, and a black hero with a blue and magenta glow. New: landing page at `/` (signed-in visitors go to Home), branded auth pages, Home banner with project cards, generated cover gradients for projects without an image. Tokens live in `frontend/src/app/globals.css`; the one-teal-accent rule is retired. 65-check schedule run passes on the new look.
+
 ## Built and verified
 
 - Step 1: Next.js 16 + TypeScript scaffold, `/api/health`, Vitest (1 test), ESLint, `pnpm build` passes.

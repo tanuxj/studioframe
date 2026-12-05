@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils/cn";
 import { Spinner } from "@/components/feedback/spinner";
 import styles from "./button.module.css";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "cta";
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: Variant;

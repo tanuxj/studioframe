@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { Brand } from "@/components/layout/brand";
 import { GlobalNav } from "@/components/navigation/global-nav";
 import styles from "./app-shell.module.css";
 
-/** Application shell: a slim light top bar (brand + global navigation) over a calm work area. */
+/** Application shell: a white top bar (brand, uppercase navigation, organization, account) over a grey work area. */
 export function AppShell({ children, userSlot, orgSlot, badges }: { children: ReactNode; userSlot?: ReactNode; orgSlot?: ReactNode; badges?: Record<string, number> }) {
   return (
     <div className={styles.shell}>
@@ -11,9 +11,7 @@ export function AppShell({ children, userSlot, orgSlot, badges }: { children: Re
         Skip to content
       </a>
       <header className={styles.topbar}>
-        <Link href="/home" className={styles.brand}>
-          StudioFrame
-        </Link>
+        <Brand href="/home" />
         <GlobalNav badges={badges} />
         {orgSlot && <div className={styles.user}>{orgSlot}</div>}
         <div className={styles.user}>{userSlot}</div>

@@ -1,0 +1,354 @@
+/* Marketing landing page: white header, black hero with colour glow, magenta pill CTA. */
+.page {
+  background: #ffffff;
+  color: var(--color-text);
+}
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  height: 60px;
+  padding: 0 var(--space-5);
+  background: #ffffff;
+  border-bottom: 1px solid var(--color-border);
+}
+.header nav {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.header nav a.link {
+  color: var(--color-text);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.header nav a.link:hover {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+.signup {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 var(--space-3);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  color: var(--color-accent);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.signup:hover {
+  background: var(--color-accent-soft);
+  text-decoration: none;
+}
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: #000000;
+  color: #ffffff;
+  text-align: center;
+  padding: 120px var(--space-5) 140px;
+  isolation: isolate;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -20%;
+  bottom: -45%;
+  width: 90%;
+  height: 120%;
+  background: radial-gradient(closest-side, rgba(93, 121, 255, 0.85), rgba(80, 40, 200, 0.45) 55%, transparent 100%);
+  filter: blur(40px);
+  transform: rotate(-18deg);
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -10%;
+  bottom: -50%;
+  width: 70%;
+  height: 110%;
+  background: radial-gradient(closest-side, rgba(237, 0, 119, 0.7), rgba(237, 0, 119, 0.2) 60%, transparent 100%);
+  filter: blur(50px);
+}
+.hero h1 {
+  max-width: 980px;
+  margin: 0 auto;
+  font-size: clamp(2.5rem, 7vw, 5.5rem);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+.hero p.sub {
+  margin: var(--space-5) auto 0;
+  max-width: 640px;
+  font-size: clamp(1rem, 2vw, 1.4rem);
+  font-weight: 600;
+  color: #ffffff;
+}
+.hero .actions {
+  margin-top: var(--space-6);
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.ctaPill {
+  display: inline-flex;
+  align-items: center;
+  height: 52px;
+  padding: 0 var(--space-7);
+  border-radius: var(--radius-pill);
+  background: var(--color-brand);
+  color: #ffffff;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.ctaPill:hover {
+  background: var(--color-brand-hover);
+  text-decoration: none;
+}
+.ghostPill {
+  display: inline-flex;
+  align-items: center;
+  height: 52px;
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-pill);
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  color: #ffffff;
+  font-weight: 600;
+}
+.ghostPill:hover {
+  border-color: #ffffff;
+  text-decoration: none;
+}
+
+/* the five stages, as pills under the hero */
+.stages {
+  position: relative;
+  margin: -34px auto 0;
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding: 0 var(--space-4);
+}
+.stages a {
+  padding: 12px 28px;
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  color: var(--color-text);
+  font-weight: 700;
+  box-shadow: var(--shadow-card);
+}
+.stages a:hover {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.section {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 96px var(--space-5) 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-8);
+  align-items: center;
+}
+.section:nth-of-type(even) .copy {
+  order: 2;
+}
+.kicker {
+  color: var(--color-brand);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.section h2 {
+  margin-top: var(--space-2);
+  font-size: clamp(1.8rem, 3.2vw, 2.6rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.section p {
+  margin-top: var(--space-4);
+  font-size: 1.1rem;
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+.section ul {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.section li {
+  position: relative;
+  padding-left: 26px;
+  font-weight: 500;
+}
+.section li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.soon {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-selected);
+  color: var(--color-accent);
+  font-size: 12px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.more {
+  display: inline-block;
+  margin-top: var(--space-5);
+  font-weight: 700;
+}
+
+/* little product mock-ups built from the real colours */
+.mock {
+  background: var(--color-canvas);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float);
+  padding: var(--space-4);
+  display: grid;
+  gap: 8px;
+}
+.mockBar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.mockBar i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-border-strong);
+}
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 600;
+  color: #1d1d1f;
+}
+.strip span {
+  margin-left: auto;
+  font-weight: 500;
+  opacity: 0.7;
+}
+.intDay { background: #fff7bf; }
+.extDay { background: #ffe0a8; }
+.intNight { background: #bde0ff; }
+.extNight { background: #c9f0c4; }
+.dayBreak { background: #1d1d1f; color: #fff; }
+.page .mockText {
+  font-family: var(--font-script);
+  font-size: 13px;
+  line-height: 1.5;
+  background: #ffffff;
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+  color: #111;
+}
+.mockText b { display: block; margin-top: 8px; text-align: center; }
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tag {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  color: #1d1d1f;
+}
+.frames {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+.frame {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #e4e8ff, #ffffff);
+  border: 1px solid var(--color-border);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.closing {
+  margin-top: 120px;
+  background: #000000;
+  color: #ffffff;
+  text-align: center;
+  padding: 96px var(--space-5);
+}
+.closing h2 {
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  letter-spacing: -0.02em;
+}
+.closing p {
+  margin: var(--space-4) auto var(--space-6);
+  max-width: 520px;
+  color: #a1a6b3;
+  font-size: 1.1rem;
+}
+.footer {
+  background: #0b0b0d;
+  color: #a1a6b3;
+  padding: var(--space-6) var(--space-5);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  font-size: var(--text-meta);
+}
+.footer a {
+  color: #a1a6b3;
+  margin-left: var(--space-4);
+}
+
+@media (max-width: 860px) {
+  .section {
+    grid-template-columns: 1fr;
+    gap: var(--space-5);
+    padding-top: 64px;
+  }
+  .section:nth-of-type(even) .copy {
+    order: 0;
+  }
+  .hero {
+    padding: 72px var(--space-4) 100px;
+  }
+}

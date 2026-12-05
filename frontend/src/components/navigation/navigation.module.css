@@ -1,4 +1,4 @@
-/* global top navigation */
+/* global top navigation: uppercase links, active one in blue with an underline (StudioBinder header) */
 .globalNav ul,
 .rail ul {
   list-style: none;
@@ -16,36 +16,51 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  height: 32px;
+  height: 60px;
   padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-  color: var(--color-text-muted);
+  color: var(--color-text);
+  font-size: 12.5px;
   font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   white-space: nowrap;
-  transition: background var(--motion), color var(--motion);
+  transition: color var(--motion);
+}
+.globalLink svg {
+  display: none;
 }
 a.globalLink:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text);
+  color: var(--color-accent);
   text-decoration: none;
 }
 .active {
   color: var(--color-accent);
-  background: var(--color-accent-soft);
 }
-a.active:hover {
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
+.active::after {
+  content: "";
+  position: absolute;
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--color-accent);
 }
 .soon {
-  opacity: 0.5;
+  opacity: 0.4;
   cursor: default;
 }
 
-/* project stage rail */
+/* project stage rail: dark column with icons, the active stage lit in blue */
 .rail {
-  width: 176px;
+  width: 196px;
   flex: none;
+  position: sticky;
+  top: 76px;
+  background: var(--color-rail);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-2);
+  color: #c4c7da;
 }
 .rail > ul {
   display: flex;
@@ -57,22 +72,20 @@ a.active:hover {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  height: 40px;
+  height: 42px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-md);
-  color: var(--color-text-muted);
+  color: #c4c7da;
   font-weight: 500;
-  border-left: 2px solid transparent;
 }
 a.stage:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text);
+  background: var(--color-rail-hover);
+  color: #ffffff;
   text-decoration: none;
 }
 .stage.active {
-  color: var(--color-accent);
-  background: transparent;
-  border-left-color: var(--color-accent);
+  color: #ffffff;
+  background: var(--color-accent);
 }
 .tools {
   display: flex;
@@ -83,23 +96,27 @@ a.stage:hover {
 .tool {
   position: relative;
   display: block;
-  padding: 4px 0;
-  color: var(--color-text-muted);
+  padding: 5px 0;
+  color: #9a9eb6;
   font-size: var(--text-meta);
 }
 a.tool:hover {
-  color: var(--color-text);
+  color: #ffffff;
   text-decoration: none;
 }
 .toolActive {
-  color: var(--color-accent);
-  font-weight: 500;
+  color: #ffffff;
+  font-weight: 600;
+}
+.rail .soon {
+  opacity: 0.45;
 }
 
 @media (max-width: 800px) {
   .rail {
     width: 100%;
     min-width: 0;
+    position: static;
   }
   .rail > ul {
     flex-direction: row;
@@ -107,15 +124,20 @@ a.tool:hover {
   }
   .stage {
     flex: none;
-    border-left: 0;
-    border-bottom: 2px solid transparent;
-  }
-  .stage.active {
-    border-bottom-color: var(--color-accent);
   }
   .tools {
     display: none;
   }
 }
 
-.badge { min-width: 16px; padding: 0 5px; border-radius: 8px; background: var(--color-accent); color: var(--color-text-on-accent); font-size: 11px; line-height: 16px; text-align: center; }
+.badge {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--color-brand);
+  color: var(--color-text-on-accent);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+  letter-spacing: 0;
+}

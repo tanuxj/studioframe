@@ -3,24 +3,18 @@
   display: flex;
   flex-direction: column;
 }
+/* white top bar, uppercase links, like the StudioBinder header */
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   align-items: center;
   gap: var(--space-5);
-  height: 52px;
+  height: 60px;
   padding: 0 var(--space-5);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
-}
-.brand {
-  font-weight: 700;
-  font-size: var(--text-heading);
-  color: var(--color-text);
-  letter-spacing: -0.01em;
-  flex: none;
-}
-.brand:hover {
-  text-decoration: none;
 }
 .topbar nav {
   flex: 1;
@@ -43,21 +37,27 @@
   background: var(--color-surface);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
-  z-index: 10;
+  z-index: 30;
 }
 .skip:focus {
   left: var(--space-2);
 }
 
+/* project workspace: dark rail on the left, white work card on the right */
 .project {
   min-width: 0;
   display: flex;
-  gap: var(--space-6);
+  gap: var(--space-5);
   align-items: flex-start;
 }
 .work {
   flex: 1;
   min-width: 0;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-6);
+  min-height: 70vh;
 }
 @media (max-width: 800px) {
   .project {
@@ -85,5 +85,9 @@
   }
   .project > :not(.work) {
     display: none;
+  }
+  .work {
+    padding: 0;
+    box-shadow: none;
   }
 }
