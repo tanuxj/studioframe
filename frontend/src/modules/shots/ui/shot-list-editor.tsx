@@ -453,7 +453,7 @@ export function ShotListEditor({ projectId, initial, targets: initialTargets, ca
                       return (
                         <tr
                           key={s.id}
-                          className={cn(openId === s.id && styles.selected, picked.has(s.id) && styles.picked, overId === s.id && dragId !== s.id && styles.dropTarget, dragId === s.id && styles.dragging)}
+                          className={cn(openId === s.id && styles.selected, picked.has(s.id) && styles.picked, overId === s.id && dragId !== s.id && styles.dropTarget, dragId === s.id && styles.dragging, canReorder && !busy && styles.grab)}
                           data-testid="shot-row"
                           draggable={canReorder && !busy}
                           onDragStart={(e) => {
