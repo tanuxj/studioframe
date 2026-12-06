@@ -10,6 +10,7 @@ async function Tabs() {
   const tabs = [{ href: "/settings", label: "General" }];
   if (roleHas(org.role, "members:view")) tabs.push({ href: "/settings/members", label: "Members" });
   if (roleHas(org.role, "audit:view")) tabs.push({ href: "/settings/activity", label: "Activity" });
+  tabs.push({ href: "/settings/account", label: "Account" });
   return <SettingsTabs tabs={tabs} />;
 }
 

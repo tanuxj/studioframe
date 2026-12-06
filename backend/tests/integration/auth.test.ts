@@ -203,3 +203,47 @@ describe("password reset", () => {
     await rejects(auth.resetPassword({ token: verifyToken, password: "a brand new passphrase" }));
   });
 });
+
+describe("account: password and devices", () => {
+  it("changes the password, keeps this device and signs the others out", async () => {
+    const here = await auth.signUp(good, { ip: "203.0.113.5", userAgent: "Mozilla/5.0 (Windows NT 10.0) Chrome/120.0 Safari/537.36" });
+    const phone = await auth.signIn({ email: good.email, password: good.password }, { ip: "198.51.100.7", userAgent: "Mozilla/5.0 (iPhone) Safari/604.1" });
+    const me = (await auth.getSessionUser(here.sessionToken))!;
+    const list = await auth.listSessions(me.id, me.sessionId);
+    expect(list.map((s) => [s.device, s.current]).sort()).toEqual([["Chrome on Windows", true], ["Safari on iOS", false]]);
+    expect(await auth.changePassword(me.id, me.sessionId, { currentPassword: good.password, newPassword: "a brand new passphrase" })).toEqual({ otherSessionsEnded: 1 });
+    expect(await auth.getSessionUser(here.sessionToken)).not.toBeNull();
+    expect(await auth.getSessionUser(phone.sessionToken)).toBeNull();
+    await rejects(auth.signIn({ email: good.email, password: good.password }, meta));
+    expect((await auth.signIn({ email: good.email, password: "a brand new passphrase" }, meta)).user.email).toBe(good.email);
+  });
+
+  it("checks the current password, the new one's rules, and throttles guessing", async () => {
+    const r = await auth.signUp(good, meta);
+    const me = (await auth.getSessionUser(r.sessionToken))!;
+    const wrong = await rejects(auth.changePassword(me.id, me.sessionId, { currentPassword: "nope nope nope", newPassword: "a brand new passphrase" }));
+    expect(wrong.fields?.currentPassword).toBeTruthy();
+    expect((await rejects(auth.changePassword(me.id, me.sessionId, { currentPassword: good.password, newPassword: "short" }))).fields?.newPassword).toBeTruthy();
+    expect((await rejects(auth.changePassword(me.id, me.sessionId, { currentPassword: good.password, newPassword: good.password }))).fields?.newPassword).toBeTruthy();
+    for (let i = 0; i < 4; i++) await rejects(auth.changePassword(me.id, me.sessionId, { currentPassword: "nope nope nope", newPassword: "a brand new passphrase" }));
+    expect((await rejects(auth.changePassword(me.id, me.sessionId, { currentPassword: good.password, newPassword: "a brand new passphrase" }))).code).toBe("rate_limited");
+  });
+
+  it("signs out one device or all the others, and never touches someone else's session", async () => {
+    const a = await auth.signUp(good, meta);
+    const b = await auth.signIn({ email: good.email, password: good.password }, meta);
+    const c = await auth.signIn({ email: good.email, password: good.password }, meta);
+    const me = (await auth.getSessionUser(a.sessionToken))!;
+    const other = await auth.signUp({ name: "Bob", email: "bob@example.com", password: "correct horse battery" }, meta);
+    const bob = (await auth.getSessionUser(other.sessionToken))!;
+    expect((await rejects(auth.revokeSession(me.id, bob.sessionId))).code).toBe("not_found");
+    expect((await rejects(auth.revokeSession(me.id, "not-a-uuid"))).code).toBe("not_found");
+    const bId = (await auth.getSessionUser(b.sessionToken))!.sessionId;
+    await auth.revokeSession(me.id, bId);
+    expect(await auth.getSessionUser(b.sessionToken)).toBeNull();
+    expect(await auth.revokeOtherSessions(me.id, me.sessionId)).toEqual({ ended: 1 });
+    expect(await auth.getSessionUser(c.sessionToken)).toBeNull();
+    expect(await auth.getSessionUser(a.sessionToken)).not.toBeNull();
+    expect(await auth.getSessionUser(other.sessionToken)).not.toBeNull();
+  });
+});

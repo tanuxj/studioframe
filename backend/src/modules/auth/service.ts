@@ -1,10 +1,12 @@
 import { UniqueConstraintError } from "sequelize";
+import { z } from "zod";
+import { isUuid } from "@/server/permissions/authorize";
 import { AppError } from "@/server/errors";
 import { generateToken, hashPassword, hashToken, verifyAgainstDummy, verifyPassword } from "@/server/auth/crypto";
 import type { User } from "@/server/database/models/user";
 import { sendPasswordResetEmail, sendVerificationEmail } from "./emails";
 import * as repo from "./repo";
-import { emailOnlySchema, parse, resetPasswordSchema, signInSchema, signUpSchema } from "./validation";
+import { emailOnlySchema, parse, passwordRule, resetPasswordSchema, signInSchema, signUpSchema } from "./validation";
 
 export const SESSION_DAYS = 30;
 const VERIFY_HOURS = 24;
@@ -116,4 +118,51 @@ export async function resetPassword(input: unknown): Promise<void> {
   await repo.markEmailVerified(userId); // receiving the email proves the address
   await repo.revokeAllSessions(userId); // anyone holding an old session is signed out
   await repo.clearFailures((await repo.findUserById(userId))!.email);
+}
+
+// Account: password and signed-in devices.
+const changePasswordSchema = z
+  .object({ currentPassword: z.string().min(1, "Enter your current password.").max(128), newPassword: passwordRule })
+  .refine((v) => v.currentPassword !== v.newPassword, { path: ["newPassword"], message: "Choose a password different from the current one." });
+
+export type SessionSummary = { id: string; device: string; ip: string | null; lastSeenAt: Date; createdAt: Date; current: boolean };
+
+/** A short, readable device name from a user agent string. */
+export function deviceName(ua: string | null): string {
+  if (!ua) return "Unknown device";
+  const browser = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Browser";
+  const os = /Windows/.test(ua) ? "Windows" : /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Mac OS X/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "";
+  return os ? `${browser} on ${os}` : browser;
+}
+
+/** Change the password after proving the current one. Every other device is signed out; this one stays. */
+export async function changePassword(userId: string, currentSessionId: string, input: unknown): Promise<{ otherSessionsEnded: number }> {
+  const { currentPassword, newPassword } = parse(changePasswordSchema, input);
+  const user = await repo.findUserById(userId);
+  if (!user || user.disabledAt) throw new AppError("unauthenticated", "Sign in to continue.");
+  const since = new Date(Date.now() - THROTTLE_WINDOW_MS);
+  if ((await repo.countFailures({ email: user.email }, since)) >= MAX_FAILURES_PER_EMAIL) throw new AppError("rate_limited", "Too many attempts. Wait 15 minutes.");
+  if (!(await verifyPassword(user.passwordHash, currentPassword))) {
+    await repo.recordFailedAttempt(user.email, null);
+    throw new AppError("validation", "That is not your current password.", { currentPassword: "That is not your current password." });
+  }
+  await repo.setPassword(userId, await hashPassword(newPassword));
+  await repo.clearFailures(user.email);
+  const [otherSessionsEnded] = await repo.revokeOtherSessions(userId, currentSessionId);
+  return { otherSessionsEnded };
+}
+
+export async function listSessions(userId: string, currentSessionId: string): Promise<SessionSummary[]> {
+  const rows = await repo.listLiveSessions(userId);
+  return rows.map((s) => ({ id: s.id, device: deviceName(s.userAgent), ip: s.ip, lastSeenAt: s.lastSeenAt, createdAt: s.createdAt, current: s.id === currentSessionId }));
+}
+
+/** Sign one device out. Another person's session id is simply "not found". */
+export async function revokeSession(userId: string, sessionId: string): Promise<void> {
+  if (!isUuid(sessionId) || (await repo.revokeSessionById(userId, sessionId))[0] === 0) throw new AppError("not_found", "Session not found.");
+}
+
+export async function revokeOtherSessions(userId: string, currentSessionId: string): Promise<{ ended: number }> {
+  const [ended] = await repo.revokeOtherSessions(userId, currentSessionId);
+  return { ended };
 }

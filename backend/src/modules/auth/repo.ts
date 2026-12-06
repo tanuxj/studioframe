@@ -35,6 +35,10 @@ export const touchSession = (id: string, minIntervalSeconds: number) =>
 
 export const revokeSessionByHash = (tokenHash: string) => Session.update({ revokedAt: new Date() }, { where: { tokenHash, revokedAt: null } });
 
+export const revokeOtherSessions = (userId: string, keepSessionId: string) => Session.update({ revokedAt: new Date() }, { where: { userId, revokedAt: null, id: { [Op.ne]: keepSessionId } } });
+export const revokeSessionById = (userId: string, id: string) => Session.update({ revokedAt: new Date() }, { where: { userId, id, revokedAt: null } });
+export const listLiveSessions = (userId: string) => Session.findAll({ where: { userId, revokedAt: null, expiresAt: { [Op.gt]: literal("now()") } }, order: [["lastSeenAt", "DESC"]], limit: 50 });
+
 export const revokeAllSessions = (userId: string) => Session.update({ revokedAt: new Date() }, { where: { userId, revokedAt: null } });
 
 export async function createAuthToken(v: { userId: string; purpose: AuthTokenPurpose; tokenHash: string; expiresAt: Date }) {
