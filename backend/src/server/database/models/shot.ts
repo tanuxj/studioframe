@@ -31,6 +31,7 @@ export class Shot extends Model<InferAttributes<Shot>, InferCreationAttributes<S
   declare organizationId: string;
   declare shotListId: string;
   declare position: number;
+  declare shotNumber: CreationOptional<string | null>;
   declare description: CreationOptional<string | null>;
   declare shotSize: CreationOptional<string | null>;
   declare cameraAngle: CreationOptional<string | null>;
@@ -63,6 +64,7 @@ Shot.init(
     organizationId: { type: DataTypes.UUID, allowNull: false },
     shotListId: { type: DataTypes.UUID, allowNull: false },
     position: { type: DataTypes.INTEGER, allowNull: false },
+    shotNumber: DataTypes.TEXT,
     description: text(),
     shotSize: text(),
     cameraAngle: text(),

@@ -247,3 +247,15 @@ describe("account: password and devices", () => {
     expect(await auth.getSessionUser(other.sessionToken)).not.toBeNull();
   });
 });
+
+describe("pruning old failed logins", () => {
+  it("removes failures older than a day and keeps recent ones", async () => {
+    const { LoginAttempt } = await import("@/server/database/models/login-attempt");
+    await LoginAttempt.create({ email: "old@example.com", ip: null });
+    await LoginAttempt.create({ email: "new@example.com", ip: null });
+    await sequelize.query("UPDATE login_attempts SET created_at = now() - interval '2 days' WHERE email = 'old@example.com'");
+    expect(await auth.pruneOldAttempts(1)).toBe(1);
+    expect((await LoginAttempt.findAll()).map((a) => a.email)).toEqual(["new@example.com"]);
+    expect(await auth.pruneOldAttempts(0)).toBe(0);
+  });
+});

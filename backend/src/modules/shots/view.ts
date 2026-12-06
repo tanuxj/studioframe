@@ -18,7 +18,7 @@ const rank = (list: readonly { key: string }[], key: string) => {
 
 /** The text a search looks through: description, every note and the readable names of size, angle and movement. */
 function haystack(s: ShotView, sceneLabel: string): string {
-  return [s.description, s.lens, s.cameraSetup, s.framing, s.equipment, s.lightingNotes, s.audioNotes, s.departmentNotes, sizeLabel(s.shotSize), angleLabel(s.cameraAngle), moveLabel(s.cameraMovement), sceneLabel, String(s.position)].filter(Boolean).join(" ").toLowerCase();
+  return [s.description, s.lens, s.cameraSetup, s.framing, s.equipment, s.lightingNotes, s.audioNotes, s.departmentNotes, sizeLabel(s.shotSize), angleLabel(s.cameraAngle), moveLabel(s.cameraMovement), sceneLabel, String(s.position), s.number].filter(Boolean).join(" ").toLowerCase();
 }
 
 /** Filter, sort and group shots for display. Never changes the stored order. */

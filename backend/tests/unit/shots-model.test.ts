@@ -6,6 +6,7 @@ import type { ShotView } from "@/modules/shots/service";
 const shot = (n: number, extra: Partial<ShotView> = {}): ShotView => ({
   id: `s${n}`,
   position: n,
+  number: String(n),
   description: null,
   shotSize: null,
   cameraAngle: null,

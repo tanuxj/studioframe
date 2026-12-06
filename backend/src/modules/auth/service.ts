@@ -68,10 +68,17 @@ export async function signIn(input: unknown, meta: RequestMeta): Promise<Session
   const ok = user ? await verifyPassword(user.passwordHash, password) : (await verifyAgainstDummy(password), false);
   if (!user || !ok || user.disabledAt) {
     await repo.recordFailedAttempt(email, meta.ip);
+    await pruneOldAttempts();
     throw new AppError("unauthenticated", "Incorrect email or password.");
   }
   await repo.clearFailures(email);
   return openSession(user, meta);
+}
+
+/** Failed-login rows only matter inside the throttle window. Roughly one failure in fifty clears the ones older than a day. */
+export async function pruneOldAttempts(chance = 0.02): Promise<number> {
+  if (Math.random() >= chance) return 0;
+  return repo.pruneAttempts(new Date(Date.now() - 24 * 3_600_000));
 }
 
 export async function signOut(sessionToken: string): Promise<void> {

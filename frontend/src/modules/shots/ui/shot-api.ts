@@ -26,7 +26,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
 
 /** The fields of a shot a person can change; every one is optional so a request carries only what changed. */
-export type ShotPatch = Partial<Pick<ShotView, "description" | "shotSize" | "cameraAngle" | "cameraMovement" | "lens" | "cameraSetup" | "framing" | "durationSeconds" | "equipment" | "lightingNotes" | "audioNotes" | "departmentNotes" | "priority" | "status" | "shootingDay" | "scene" | "frameId" | "floorPlanId">>;
+export type ShotPatch = Partial<Pick<ShotView, "description" | "shotSize" | "cameraAngle" | "cameraMovement" | "lens" | "cameraSetup" | "framing" | "durationSeconds" | "equipment" | "lightingNotes" | "audioNotes" | "departmentNotes" | "priority" | "status" | "shootingDay" | "scene" | "frameId" | "floorPlanId">> & { shotNumber?: string | null };
 
 export function shotApi(projectId: string, listId: string) {
   const base = `/api/projects/${projectId}/shot-lists`;

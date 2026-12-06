@@ -30,6 +30,7 @@ async function err(p: Promise<unknown>): Promise<AppError> {
 
 let ownerId: string, orgId: string, projectId: string, otherOwnerId: string, otherOrgId: string, otherProjectId: string;
 const mk = (title = "Day 1") => sl.createShotList(ownerId, orgId, projectId, { title });
+const exportShotListText = async (listId: string) => (await exportShotList(ownerId, orgId, projectId, listId, "csv")).body;
 const order = async (listId: string) => (await sl.getShotList(ownerId, orgId, projectId, listId)).shots.map((s) => s.description);
 
 beforeEach(async () => {
@@ -98,6 +99,24 @@ describe("shot lists", () => {
     await sl.deleteShot(ownerId, orgId, projectId, l.id, copy.id);
     await sl.deleteShot(ownerId, orgId, projectId, l.id, c.id);
     expect((await err(sl.deleteShot(ownerId, orgId, projectId, l.id, a))).code).toBe("conflict");
+  });
+
+  it("lets a shot carry its own number, which survives moves, is not copied, and is exported", async () => {
+    const l = await mk();
+    const a = l.shots[0].id;
+    const b = await sl.createShot(ownerId, orgId, projectId, l.id, { description: "B" });
+    const set = await sl.updateShot(ownerId, orgId, projectId, l.id, a, { shotNumber: "12A", description: "A" });
+    expect(set).toMatchObject({ number: "12A", position: 1 });
+    expect(b.number).toBe("2");
+    await sl.reorderShots(ownerId, orgId, projectId, l.id, { ids: [b.id, a] });
+    const after = (await sl.getShotList(ownerId, orgId, projectId, l.id)).shots;
+    expect(after.map((s) => s.number)).toEqual(["1", "12A"]);
+    expect((await sl.duplicateShot(ownerId, orgId, projectId, l.id, a)).number).toBe("3");
+    expect((await sl.getShotList(ownerId, orgId, projectId, l.id)).shots.find((s) => s.id === a)!.number).toBe("12A");
+    expect((await err(sl.updateShot(ownerId, orgId, projectId, l.id, a, { shotNumber: "bad number!" }))).code).toBe("validation");
+    expect((await err(sl.updateShot(ownerId, orgId, projectId, l.id, a, { shotNumber: "x".repeat(13) }))).code).toBe("validation");
+    expect((await exportShotListText(l.id)).split(String.fromCharCode(13, 10))[2].startsWith("12A,")).toBe(true);
+    expect((await sl.updateShot(ownerId, orgId, projectId, l.id, a, { shotNumber: "" })).number).toBe("2");
   });
 
   it("reorders only with the complete set of shots", async () => {

@@ -236,3 +236,13 @@ The screenplay editor already existed (steps 1-3 of Phase 2). A brief for a "new
 - **Schedule**: "Sort days by date" (`POST .../days/sort`), shown only when the days are out of order.
 - **Account** (`/settings/account`): change password (current password required, throttled, signs out every other device), list of signed-in devices, sign out one or all others.
 - Not done in this batch: change email, account deletion, a scheduled job to prune old login attempts, and everything in "Needs a provider or a decision".
+
+## Leftovers, batch 2 (2026-12-06)
+
+- **Import into an existing screenplay**: More actions → "Import into this script" (`POST /api/scripts/:id/import`, `{format, text, mode}`). "Add after the last scene" or "Replace everything"; the old text is snapshotted in the version history either way, and a brand-new script's empty placeholder is replaced rather than followed. Needs script:edit; locked scripts and non-screenplays are refused.
+- **Custom shot numbers** (migration 0021, `shots.shot_number`): a shot can carry its own number like 12A; empty means its position. Shown in the table, cards, panel and CSV export; not copied when a shot is duplicated.
+- **Login attempts** older than a day are pruned opportunistically (about one failure in fifty).
+- Tenancy guard: `routes/account/` is listed as user-scoped (documented in the test).
+- Verified: full backend suite (799 tests), frontend typecheck/lint/tests, browser runs for the calendar, sort days, account page, import-into and shot numbers.
+- Migration 0021 must be applied wherever this is deployed.
+- Still not built: bold/italic/underline, revision colours, character notes, drag-and-drop shot ordering, bulk edit, shots reading their day from the schedule, crew/location availability, project templates and collaborators, distraction-free mode, change email, account deletion, toasts, Unicode PDF font, and everything that needs a provider or a decision.

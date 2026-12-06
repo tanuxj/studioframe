@@ -20,7 +20,7 @@ export async function exportShotList(userId: string, organizationId: string, pro
   const view = await getShotList(userId, organizationId, projectId, listId);
   const rows = shotRows(view).map((r) =>
     line([
-      r.shot.position,
+      r.shot.number,
       r.scene,
       r.shot.description,
       r.size,

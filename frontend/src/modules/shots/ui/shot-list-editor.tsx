@@ -34,6 +34,7 @@ const parseScene = (v: string): SceneLink => {
 };
 
 type Draft = {
+  shotNumber: string;
   description: string;
   shotSize: string;
   cameraAngle: string;
@@ -55,6 +56,7 @@ type Draft = {
 };
 
 const toDraft = (s: ShotView): Draft => ({
+  shotNumber: s.number === String(s.position) ? "" : s.number,
   description: s.description ?? "",
   shotSize: s.shotSize ?? "",
   cameraAngle: s.cameraAngle ?? "",
@@ -83,6 +85,10 @@ function diff(shot: ShotView, d: Draft): { patch: ShotPatch } | { error: string 
     if (d[k] !== base[k]) patch[k] = d[k].trim() || null;
   };
   (["description", "lens", "cameraSetup", "framing", "equipment", "lightingNotes", "audioNotes", "departmentNotes"] as const).forEach(text);
+  if (d.shotNumber.trim() !== base.shotNumber) {
+    if (d.shotNumber.trim() && !/^[A-Za-z0-9][A-Za-z0-9._-]{0,11}$/.test(d.shotNumber.trim())) return { error: "Use up to 12 letters, numbers, dots or dashes for the shot number, like 12A." };
+    patch.shotNumber = d.shotNumber.trim() || null;
+  }
   if (d.shotSize !== base.shotSize) patch.shotSize = d.shotSize || null;
   if (d.cameraAngle !== base.cameraAngle) patch.cameraAngle = d.cameraAngle || null;
   if (d.cameraMovement !== base.cameraMovement) patch.cameraMovement = d.cameraMovement || null;
@@ -356,7 +362,7 @@ export function ShotListEditor({ projectId, initial, targets: initialTargets, ca
                       const f = frameOf(s);
                       return (
                         <tr key={s.id} className={cn(openId === s.id && styles.selected)} data-testid="shot-row">
-                          <td className={styles.num}>{s.position}</td>
+                          <td className={styles.num}>{s.number}</td>
                           <td className={styles.frameCell}>{f ? <FrameThumb doc={f.drawing} /> : <span className={styles.noFrame}>None</span>}</td>
                           <td className={styles.sceneCell}>{sceneLabelOf(s.scene) || <span className={styles.muted}>No scene</span>}</td>
                           <td className={styles.desc}>{s.description || <span className={styles.muted}>No description</span>}</td>
@@ -408,7 +414,7 @@ export function ShotListEditor({ projectId, initial, targets: initialTargets, ca
                           <button type="button" className={styles.cardOpen} aria-label={`Open shot ${s.position}`} onClick={() => setOpenId(s.id)}>
                             <div className={styles.cardPic}>{f ? <FrameThumb doc={f.drawing} /> : <span className={styles.noFrame}>No frame yet</span>}</div>
                             <div className={styles.cardHead}>
-                              <strong>Shot {s.position}</strong>
+                              <strong>Shot {s.number}</strong>
                               <span className={cn(styles.badge, styles[`s_${s.status}`])}>{statusLabel(s.status)}</span>
                             </div>
                             <div className={styles.chips}>{[sizeShort(s.shotSize), angleLabel(s.cameraAngle), moveLabel(s.cameraMovement), clock(s.durationSeconds)].filter(Boolean).join(" · ") || "No camera details"}</div>
@@ -522,13 +528,16 @@ function ShotPanel({ shot, projectId, list, targets, editable, canMakeFrames, sk
   return (
     <aside className={styles.panel} aria-label={`Shot ${shot.position}`} data-testid="shot-panel">
       <div className={styles.panelHead}>
-        <h2>Shot {shot.position}</h2>
+        <h2>Shot {shot.number}</h2>
         <Button variant="ghost" onClick={onClose}>
           Close
         </Button>
       </div>
       {error && <Banner tone="error">{error}</Banner>}
 
+      <Field label="Shot number" hint={`Leave empty to use ${shot.position}. Use your own, like 12A, to keep numbers steady while shots move.`}>
+        <Input value={draft.shotNumber} disabled={dis} maxLength={12} placeholder={String(shot.position)} onChange={(e) => d("shotNumber", e.target.value)} />
+      </Field>
       <Field label="Description">
         <Textarea rows={3} value={draft.description} disabled={dis} maxLength={2000} onChange={(e) => d("description", e.target.value)} />
       </Field>

@@ -24,6 +24,7 @@ const NOT_ORG_SCOPED = [
   "routes/auth/", // sign-up, sign-in and the token flows
   "routes/shared/", // public share links: the token is the credential
   "routes/organizations/", // my organizations: listing, creating, switching (membership-checked)
+  "routes/account/", // my password and my signed-in devices: scoped to the user, never to an organization
   "routes/invitations/", // the single-use invitation token is the authority
 ];
 

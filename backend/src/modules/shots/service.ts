@@ -21,6 +21,8 @@ export type ShotFrameRef = { id: string; storyboardId: string; storyboardTitle: 
 export type ShotView = {
   id: string;
   position: number;
+  /** The number printed for the shot: the writer's own (12A) or, when empty, its position. */
+  number: string;
   description: string | null;
   shotSize: string | null;
   cameraAngle: string | null;
@@ -58,7 +60,9 @@ const titleSchema = z.string({ error: "Enter a title." }).trim().min(1, "Enter a
 const long = z.string().trim().max(2000, "Use at most 2000 characters.").nullable().optional();
 const short = z.string().trim().max(200, "Use at most 200 characters.").nullable().optional();
 const sceneSchema = z.object({ scriptId: z.string(), sceneBlockId: z.string().min(1).max(64) }).nullable();
+const shotNumber = z.string().trim().max(12, "Use at most 12 characters.").regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, "Use letters, numbers, dots and dashes, like 12A.").nullable().optional().or(z.literal("").transform(() => null));
 const shotFields = {
+  shotNumber,
   description: long,
   shotSize: z.enum(SHOT_SIZE_KEYS).nullable().optional(),
   cameraAngle: z.enum(ANGLE_KEYS).nullable().optional(),
@@ -138,6 +142,7 @@ async function applyPatch(organizationId: string, projectId: string, shot: Shot,
   if (d.scene !== undefined) await checkScene(organizationId, projectId, d.scene, t);
   if (d.frameId !== undefined) await checkFrame(organizationId, projectId, d.frameId, t);
   if (d.floorPlanId !== undefined) await checkPlan(organizationId, projectId, d.floorPlanId, t);
+  if (d.shotNumber !== undefined) shot.shotNumber = d.shotNumber ? d.shotNumber : null;
   if (d.description !== undefined) shot.description = blank(d.description);
   if (d.shotSize !== undefined) shot.shotSize = d.shotSize;
   if (d.cameraAngle !== undefined) shot.cameraAngle = d.cameraAngle;
@@ -164,6 +169,7 @@ async function applyPatch(organizationId: string, projectId: string, shot: Shot,
 const shotView = (s: Shot): ShotView => ({
   id: s.id,
   position: s.position,
+  number: s.shotNumber ?? String(s.position),
   description: s.description,
   shotSize: s.shotSize,
   cameraAngle: s.cameraAngle,
@@ -355,7 +361,7 @@ export async function duplicateShot(userId: string, organizationId: string, proj
     await Shot.increment("position", { by: 1, where: { organizationId, shotListId: l.id, position: { [Op.gt]: src.position } }, transaction: t });
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { id: _id, createdAt: _c, updatedAt: _u, ...rest } = src.get({ plain: true });
-    const copy = await Shot.create({ ...rest, position: src.position + 1, status: "planned", updatedBy: userId }, { transaction: t });
+    const copy = await Shot.create({ ...rest, position: src.position + 1, shotNumber: null, status: "planned", updatedBy: userId }, { transaction: t });
     await renumber(organizationId, l.id, t);
     await touch(l, userId, t);
     return shotView(await copy.reload({ transaction: t }));
