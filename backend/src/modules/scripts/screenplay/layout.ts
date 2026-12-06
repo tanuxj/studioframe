@@ -73,6 +73,7 @@ export function layoutScreenplay(doc: ScreenplayDoc): PageLayout[] {
   let dualPage = 0;
   let dualRow = 0;
   let rightRow = 0;
+  let speaker = "";
 
   const emit = (p: number, row: number, b: Block, text: string, col: number) => {
     while (pages.length <= p) pages.push([]);
@@ -105,6 +106,7 @@ export function layoutScreenplay(doc: ScreenplayDoc): PageLayout[] {
       page = info.startPage - 1;
       used = 0;
     }
+    if (b.type === "character" && !b.dual) speaker = b.text.toUpperCase().replace(/\s*\(CONT'D\)\s*$/i, "").trim();
     const before = used === 0 || !prevExists ? 0 : SPACE_BEFORE[b.type];
     let row = used + before;
     const placed = place(b, lines);
@@ -112,14 +114,21 @@ export function layoutScreenplay(doc: ScreenplayDoc): PageLayout[] {
       dualPage = page;
       dualRow = row;
     }
-    for (const l of placed) {
-      if (row >= LINES_PER_PAGE) {
+    // Speech that runs over a page break: close the page with (MORE) and open the next with the speaker's name and (CONT'D).
+    const splittable = b.type === "dialogue" && !b.dual && speaker !== "";
+    placed.forEach((l, li) => {
+      if (splittable && li > 0 && row >= LINES_PER_PAGE - 1 && !(li === placed.length - 1 && row === LINES_PER_PAGE - 1)) {
+        emit(page, row, b, "(MORE)", COL.character ?? 0);
+        page++;
+        emit(page, 0, b, `${speaker} (CONT'D)`, COL.character ?? 0);
+        row = 1;
+      } else if (row >= LINES_PER_PAGE) {
         page++;
         row = 0;
       }
       emit(page, row, b, l.text, l.col);
       row++;
-    }
+    });
     used = row;
     prevExists = true;
   });

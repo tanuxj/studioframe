@@ -36,6 +36,22 @@ describe("wrapText", () => {
   });
 });
 
+describe("dialogue that runs over a page break", () => {
+  it("ends the page with (MORE) and starts the next with the speaker and (CONT'D)", () => {
+    const blocks: Block[] = [block("scene_heading", "INT. ROOM - DAY"), ...Array.from({ length: 4 }, () => block("action", "The room is quiet and nothing moves for a long while. ".repeat(8).trim())), block("character", "ARJUN"), block("dialogue", "I thought you would never come back to this place again. ".repeat(14).trim())];
+    const text = renderPlainText(doc(blocks));
+    expect(text).toContain("(MORE)");
+    expect(text).toContain("ARJUN (CONT'D)");
+    const pages = layoutScreenplay(doc(blocks));
+    for (const pg of pages) expect(Math.max(...pg.map((l) => l.row))).toBeLessThan(LINES_PER_PAGE);
+    const more = pages.findIndex((pg) => pg.some((l) => l.text === "(MORE)"));
+    expect(pages[more + 1][0].text).toBe("ARJUN (CONT'D)");
+  });
+  it("never adds markers when the speech fits on its page", () => {
+    expect(renderPlainText(longScript(2))).not.toContain("(MORE)");
+  });
+});
+
 describe("layoutScreenplay", () => {
   it("puts every block on the page the editor's pagination says, and fits 55 rows", () => {
     const d = longScript(30);

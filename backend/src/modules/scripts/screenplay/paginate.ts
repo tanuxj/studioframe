@@ -76,7 +76,8 @@ const lineCount = (b: Block): number => wrapLines(b.type === "scene_heading" || 
 
 /**
  * Lay the script out on pages. Rules: a scene heading never ends a page alone; a character cue stays with its first
- * line of speech; long action and dialogue may split across pages (at least two lines on each side).
+ * line of speech; long action and dialogue may split across pages (at least two lines on each side). A speech that
+ * splits adds (MORE) and a "NAME (CONT'D)" line, which `layoutScreenplay` prints and this counts.
  * Dual dialogue is laid out as one column pair, so the right side takes no vertical space of its own.
  */
 export function paginate(doc: ScreenplayDoc): Pagination {
@@ -84,6 +85,7 @@ export function paginate(doc: ScreenplayDoc): Pagination {
   let page = 1;
   let used = 0; // lines used on the current page
   let prev: Block | null = null;
+  let hasSpeaker = false;
 
   const blocks = doc.blocks;
   for (let i = 0; i < blocks.length; i++) {
@@ -96,6 +98,7 @@ export function paginate(doc: ScreenplayDoc): Pagination {
       continue;
     }
     const rightSide = b.dual === "right";
+    if (b.type === "character" && !b.dual) hasSpeaker = true;
     // Right-hand dual dialogue sits beside the left side: no extra height beyond what exceeds the left column.
     const lines = lineCount(b);
     let before = used === 0 || !prev ? 0 : SPACE_BEFORE[b.type];
@@ -120,7 +123,16 @@ export function paginate(doc: ScreenplayDoc): Pagination {
     const room = LINES_PER_PAGE - used - before;
     if (lines <= room) {
       used += before + lines;
-    } else if ((b.type === "action" || b.type === "dialogue") && room >= 2 && lines - room >= 2) {
+    } else if (b.type === "dialogue" && !b.dual && hasSpeaker && room - 1 >= 2 && lines - (room - 1) >= 2) {
+      // A speech that runs over the page break gets "(MORE)" on this page and "NAME (CONT'D)" on the next, each taking a line.
+      let rest = lines - (room - 1);
+      page++;
+      while (1 + rest > LINES_PER_PAGE) {
+        rest -= LINES_PER_PAGE - 2;
+        page++;
+      }
+      used = 1 + rest;
+    } else if (b.type === "action" && room >= 2 && lines - room >= 2) {
       // Split across the page break: the remainder starts the next page.
       page++;
       used = lines - room;
