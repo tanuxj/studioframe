@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/backend/session";
 import { text, toState, type FormState } from "@/lib/backend/form";
@@ -28,4 +29,24 @@ export async function signOutOtherDevicesAction(): Promise<void> {
   await requireUser();
   await account.revokeOtherSessions();
   revalidatePath("/settings/account");
+}
+
+export async function changeEmailAction(_prev: FormState, form: FormData): Promise<FormState> {
+  await requireUser();
+  try {
+    await account.requestEmailChange({ newEmail: text(form, "newEmail"), password: text(form, "password") });
+    return { notice: "If that address can be used, a confirmation link is on its way. Your email changes once you open it." };
+  } catch (e) {
+    return toState(e);
+  }
+}
+
+export async function deleteAccountAction(_prev: FormState, form: FormData): Promise<FormState> {
+  await requireUser();
+  try {
+    await account.deleteAccount({ password: text(form, "password"), confirm: text(form, "confirm") });
+  } catch (e) {
+    return toState(e);
+  }
+  redirect("/sign-in");
 }

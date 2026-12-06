@@ -13,6 +13,10 @@ type Props = {
   scene: SceneContext | null;
   character: CharacterContext | null;
   breakdownHref: string;
+  /** The writer's note about the character in focus, and whether it can be changed. */
+  note: string;
+  canEditNote: boolean;
+  onSaveNote: (name: string, notes: string) => void;
   onJumpScene: (blockId: string) => void;
   onJumpCharacter: (name: string) => void;
   onClose: () => void;
@@ -22,7 +26,7 @@ type Props = {
  * What the writer is looking at, and nothing else: the scene around the caret, and the character when the caret is in
  * their cue or speech. Everything here is read from the script itself.
  */
-export function ContextPanel({ scene, character, breakdownHref, onJumpScene, onJumpCharacter, onClose }: Props) {
+export function ContextPanel({ scene, character, breakdownHref, note, canEditNote, onSaveNote, onJumpScene, onJumpCharacter, onClose }: Props) {
   return (
     <aside className={styles.panel} aria-label="Details">
       <div className={styles.top}>
@@ -46,6 +50,24 @@ export function ContextPanel({ scene, character, breakdownHref, onJumpScene, onJ
           <p className={styles.muted}>
             {character.lines} {character.lines === 1 ? "speech" : "speeches"} in {character.scenes.length} {character.scenes.length === 1 ? "scene" : "scenes"}
           </p>
+          {(canEditNote || note) && (
+            <label className={styles.noteLabel}>
+              <span className={styles.kicker}>Notes</span>
+              <textarea
+                key={`${character.name}:${note}`}
+                className={styles.note}
+                rows={4}
+                maxLength={4000}
+                defaultValue={note}
+                readOnly={!canEditNote}
+                placeholder="Who they are, how they speak, what they want."
+                aria-label={`Notes about ${character.name}`}
+                onBlur={(e) => {
+                  if (canEditNote && e.target.value.trim() !== note) onSaveNote(character.name, e.target.value);
+                }}
+              />
+            </label>
+          )}
           <ul className={styles.list}>
             {character.scenes.map((s) => (
               <li key={s.blockId}>

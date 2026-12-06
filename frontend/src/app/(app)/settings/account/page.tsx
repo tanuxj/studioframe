@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { requireUser } from "@/lib/backend/session";
 import { listSessions } from "@/lib/backend/account";
-import { ChangePasswordForm, SignOutDeviceButton, SignOutOthersButton } from "@/modules/auth/ui/account-forms";
+import { ChangeEmailForm, ChangePasswordForm, DeleteAccountForm, SignOutDeviceButton, SignOutOthersButton } from "@/modules/auth/ui/account-forms";
 import styles from "@/modules/organizations/ui/organizations.module.css";
 
 export const metadata = { title: "Account · StudioFrame" };
@@ -18,6 +18,11 @@ async function Account() {
         <p className={styles.muted}>
           {user.name} · {user.email}
         </p>
+      </section>
+      <section className={styles.section} aria-labelledby="acct-email">
+        <h2 id="acct-email">Change email</h2>
+        <p className={styles.muted}>We send a link to the new address. Until you open it, you keep signing in with the old one.</p>
+        <ChangeEmailForm />
       </section>
       <section className={styles.section} aria-labelledby="acct-password">
         <h2 id="acct-password">Change password</h2>
@@ -46,6 +51,13 @@ async function Account() {
             <SignOutOthersButton />
           </div>
         )}
+      </section>
+      <section className={styles.section} aria-labelledby="acct-delete">
+        <h2 id="acct-delete">Delete account</h2>
+        <p className={styles.muted}>
+          This removes your sign-in for good. Workspaces where you are the only member are deleted with everything in them. If you are the only owner of a workspace that has other people, name another owner first.
+        </p>
+        <DeleteAccountForm />
       </section>
     </div>
   );

@@ -129,3 +129,8 @@
   font-weight: 600;
   font-size: var(--text-body);
 }
+
+.noteLabel { display: grid; gap: 4px; margin: var(--space-3) 0; }
+.note { font: inherit; font-size: var(--text-meta); width: 100%; resize: vertical; padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); }
+.note:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.note[readonly] { background: var(--color-canvas); }

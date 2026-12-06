@@ -27,4 +27,6 @@ export const signInSchema = z.object({
 export const emailOnlySchema = z.object({ email });
 export const resetPasswordSchema = z.object({ token: z.string().min(1), password: passwordRule });
 
+export const emailRule = email;
+
 export { parse } from "@/server/validation";

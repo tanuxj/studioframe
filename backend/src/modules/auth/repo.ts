@@ -41,7 +41,7 @@ export const listLiveSessions = (userId: string) => Session.findAll({ where: { u
 
 export const revokeAllSessions = (userId: string) => Session.update({ revokedAt: new Date() }, { where: { userId, revokedAt: null } });
 
-export async function createAuthToken(v: { userId: string; purpose: AuthTokenPurpose; tokenHash: string; expiresAt: Date }) {
+export async function createAuthToken(v: { userId: string; purpose: AuthTokenPurpose; tokenHash: string; expiresAt: Date; payload?: string | null }) {
   // A new link replaces any earlier unused one of the same kind.
   await AuthToken.destroy({ where: { userId: v.userId, purpose: v.purpose, usedAt: null } });
   return AuthToken.create(v);
@@ -69,3 +69,16 @@ export const countFailures = (where: { email?: string; ip?: string }, since: Dat
 export const clearFailures = (email: string) => LoginAttempt.destroy({ where: { email } });
 
 export const pruneAttempts = (olderThan: Date) => LoginAttempt.destroy({ where: { createdAt: { [Op.lt]: olderThan } } });
+
+/** Like consumeAuthToken, but also hands back what the token carried (the new email for an email change). */
+export async function consumeAuthTokenWithPayload(purpose: AuthTokenPurpose, tokenHash: string): Promise<{ userId: string; payload: string | null } | null> {
+  const rows = await getSequelize().query<{ user_id: string; payload: string | null }>(
+    `UPDATE auth_tokens SET used_at = now()
+       WHERE token_hash = :tokenHash AND purpose = :purpose AND used_at IS NULL AND expires_at > now()
+       RETURNING user_id, payload`,
+    { replacements: { tokenHash, purpose }, type: QueryTypes.SELECT },
+  );
+  return rows[0] ? { userId: rows[0].user_id, payload: rows[0].payload } : null;
+}
+
+export const setEmail = (userId: string, email: string) => User.update({ email, emailVerifiedAt: new Date() }, { where: { id: userId } });

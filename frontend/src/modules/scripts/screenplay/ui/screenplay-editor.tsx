@@ -83,6 +83,33 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
   const [navOpen, setNavOpen] = useState(true);
   const [focusMode, setFocusMode] = useState(false);
   const toast = useToast();
+  const [charNotes, setCharNotes] = useState<Record<string, string> | null>(null);
+  const loadCharNotes = async () => {
+    try {
+      const res = await fetch(`/api/projects/${projectId}/character-notes`, { headers: { accept: "application/json" } });
+      const body = (await res.json().catch(() => null)) as { data?: Record<string, string> } | null;
+      setCharNotes(res.ok && body?.data ? body.data : {});
+    } catch {
+      setCharNotes({});
+    }
+  };
+  const saveCharNote = async (name: string, notes: string) => {
+    try {
+      const res = await fetch(`/api/projects/${projectId}/character-notes`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, notes }) });
+      const body = (await res.json().catch(() => null)) as { data?: { name: string; notes: string }; error?: { message?: string } } | null;
+      if (!res.ok || !body?.data) throw new Error(body?.error?.message ?? "The note could not be saved.");
+      const saved = body.data;
+      setCharNotes((all) => {
+        const next = { ...(all ?? {}) };
+        if (saved.notes) next[saved.name] = saved.notes;
+        else delete next[saved.name];
+        return next;
+      });
+      toast.show(saved.notes ? "Note saved." : "Note removed.");
+    } catch (e) {
+      toast.show(e instanceof Error ? e.message : "The note could not be saved.", "error");
+    }
+  };
   const [sceneQuery, setSceneQuery] = useState("");
   const [panelOpen, setPanelOpen] = useState(false);
   const [titleOpen, setTitleOpen] = useState(false);
@@ -780,7 +807,10 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
                 onJump={jumpToScene}
               />
             )}
-            <IconButton label={panelOpen ? "Hide details" : "Show details"} active={panelOpen} onClick={() => setPanelOpen((o) => !o)}>
+            <IconButton label={panelOpen ? "Hide details" : "Show details"} active={panelOpen} onClick={() => {
+                if (!panelOpen && charNotes === null) void loadCharNotes();
+                setPanelOpen((o) => !o);
+              }}>
               <PanelRight size={18} strokeWidth={1.75} aria-hidden="true" />
             </IconButton>
           </div>
@@ -921,7 +951,7 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
         </div>
       </div>
       {panelOpen && (
-        <ContextPanel scene={sceneContext} character={characterContext} breakdownHref={`/projects/${projectId}/breakdown/${scriptId}`} onJumpScene={jumpToScene} onJumpCharacter={jumpToCharacter} onClose={() => setPanelOpen(false)} />
+        <ContextPanel scene={sceneContext} character={characterContext} breakdownHref={`/projects/${projectId}/breakdown/${scriptId}`} note={characterContext ? (charNotes?.[characterContext.name.toUpperCase()] ?? "") : ""} canEditNote={editable} onSaveNote={(n, t) => void saveCharNote(n, t)} onJumpScene={jumpToScene} onJumpCharacter={jumpToCharacter} onClose={() => setPanelOpen(false)} />
       )}
 
       <HistoryDialog key={historyKey} scriptId={scriptId} open={historyOpen} onClose={() => setHistoryOpen(false)} canRestore={canEdit && !locked && !archived} onRestored={adoptRemote} />

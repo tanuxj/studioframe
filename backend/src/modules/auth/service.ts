@@ -4,9 +4,13 @@ import { isUuid } from "@/server/permissions/authorize";
 import { AppError } from "@/server/errors";
 import { generateToken, hashPassword, hashToken, verifyAgainstDummy, verifyPassword } from "@/server/auth/crypto";
 import type { User } from "@/server/database/models/user";
-import { sendPasswordResetEmail, sendVerificationEmail } from "./emails";
+import { sendEmailChangeLink, sendEmailChangedNotice, sendPasswordResetEmail, sendVerificationEmail } from "./emails";
+import { getStorage } from "@/server/storage";
+import { MediaAsset } from "@/server/database/models/media";
+import { Membership, Organization } from "@/server/database/models/organization";
+import { recordAudit } from "@/server/audit/audit";
 import * as repo from "./repo";
-import { emailOnlySchema, parse, passwordRule, resetPasswordSchema, signInSchema, signUpSchema } from "./validation";
+import { emailOnlySchema, emailRule, parse, passwordRule, resetPasswordSchema, signInSchema, signUpSchema } from "./validation";
 
 export const SESSION_DAYS = 30;
 const VERIFY_HOURS = 24;
@@ -102,9 +106,25 @@ export async function resendVerification(userId: string): Promise<void> {
 }
 
 export async function verifyEmail(token: string): Promise<void> {
-  const userId = await repo.consumeAuthToken("verify_email", hashToken(token));
-  if (!userId) throw new AppError("validation", "This confirmation link is invalid or has expired.");
-  await repo.markEmailVerified(userId);
+  const hash = hashToken(token);
+  const userId = await repo.consumeAuthToken("verify_email", hash);
+  if (userId) {
+    await repo.markEmailVerified(userId);
+    return;
+  }
+  const change = await repo.consumeAuthTokenWithPayload("change_email", hash);
+  if (!change?.payload) throw new AppError("validation", "This confirmation link is invalid or has expired.");
+  const user = await repo.findUserById(change.userId);
+  if (!user) throw new AppError("validation", "This confirmation link is invalid or has expired.");
+  if (await repo.findUserByEmail(change.payload)) throw new AppError("conflict", "That email address is already used by another account.");
+  const old = user.email;
+  try {
+    await repo.setEmail(user.id, change.payload);
+  } catch (e) {
+    if (e instanceof UniqueConstraintError) throw new AppError("conflict", "That email address is already used by another account.");
+    throw e;
+  }
+  await sendEmailChangedNotice(old, user.name, change.payload).catch((e) => console.error("email change notice failed", e));
 }
 
 /** Always resolves the same way so the response does not reveal which emails have accounts. */
@@ -172,4 +192,66 @@ export async function revokeSession(userId: string, sessionId: string): Promise<
 export async function revokeOtherSessions(userId: string, currentSessionId: string): Promise<{ ended: number }> {
   const [ended] = await repo.revokeOtherSessions(userId, currentSessionId);
   return { ended };
+}
+
+const changeEmailSchema = z.object({ newEmail: emailRule, password: z.string().min(1, "Enter your password.").max(128) });
+const deleteAccountSchema = z.object({ password: z.string().min(1, "Enter your password.").max(128), confirm: z.string() });
+
+/** Prove the password, then check own throttle. Shared by the sensitive account actions. */
+async function confirmPassword(userId: string, password: string): Promise<User> {
+  const user = await repo.findUserById(userId);
+  if (!user || user.disabledAt) throw new AppError("unauthenticated", "Sign in to continue.");
+  const since = new Date(Date.now() - THROTTLE_WINDOW_MS);
+  if ((await repo.countFailures({ email: user.email }, since)) >= MAX_FAILURES_PER_EMAIL) throw new AppError("rate_limited", "Too many attempts. Wait 15 minutes.");
+  if (!(await verifyPassword(user.passwordHash, password))) {
+    await repo.recordFailedAttempt(user.email, null);
+    throw new AppError("validation", "That is not your password.", { password: "That is not your password." });
+  }
+  await repo.clearFailures(user.email);
+  return user;
+}
+
+/** Send a confirmation link to the new address. The account keeps its old address until the link is used. Always answers the same, so it never reveals whether an address is taken. */
+export async function requestEmailChange(userId: string, input: unknown): Promise<void> {
+  const { newEmail, password } = parse(changeEmailSchema, input);
+  const user = await confirmPassword(userId, password);
+  if (newEmail === user.email) throw new AppError("validation", "That is already your email address.", { newEmail: "That is already your email address." });
+  if (await repo.findUserByEmail(newEmail)) return;
+  const token = generateToken();
+  await repo.createAuthToken({ userId, purpose: "change_email", tokenHash: hashToken(token), expiresAt: hoursFromNow(RESET_HOURS), payload: newEmail });
+  await sendEmailChangeLink(newEmail, user.name, token);
+}
+
+/**
+ * Delete the account. Workspaces where this person is the only member go with it (files included). A workspace that has
+ * other members must keep an owner, so someone who is its only owner has to hand it over first.
+ */
+export async function deleteAccount(userId: string, input: unknown): Promise<{ workspacesDeleted: number }> {
+  const { password, confirm } = parse(deleteAccountSchema, input);
+  if (confirm !== "DELETE") throw new AppError("validation", "Type DELETE to confirm.", { confirm: "Type DELETE to confirm." });
+  const user = await confirmPassword(userId, password);
+  const mine = await Membership.findAll({ where: { userId } });
+  const blockers: string[] = [];
+  const alone: string[] = [];
+  const staying: { id: string; name: string }[] = [];
+  for (const m of mine) {
+    const org = await Organization.findByPk(m.organizationId);
+    if (!org) continue;
+    const others = await Membership.findAll({ where: { organizationId: org.id } });
+    const rest = others.filter((o) => o.userId !== userId);
+    if (rest.length === 0) alone.push(org.id);
+    else if (m.role === "owner" && !rest.some((o) => o.role === "owner")) blockers.push(org.name);
+    else staying.push({ id: org.id, name: org.name });
+  }
+  if (blockers.length) throw new AppError("conflict", `Name another owner for ${blockers.join(", ")}, or remove its other members, before deleting your account.`);
+  const keys: string[] = [];
+  for (const orgId of alone) for (const a of await MediaAsset.findAll({ where: { organizationId: orgId }, attributes: ["objectKey"] })) keys.push(a.objectKey);
+  const sequelize = (await import("@/server/database/connection")).getSequelize();
+  await sequelize.transaction(async (t) => {
+    for (const o of staying) await recordAudit({ organizationId: o.id, actorUserId: userId, action: "member.account_deleted", targetType: "organization", targetId: o.id, metadata: { name: user.name } }, t);
+    for (const orgId of alone) await Organization.destroy({ where: { id: orgId }, transaction: t });
+    await user.destroy({ transaction: t });
+  });
+  await Promise.all(keys.map((k) => getStorage().deleteObject(k).catch((e) => console.error("file cleanup failed", e))));
+  return { workspacesDeleted: alone.length };
 }

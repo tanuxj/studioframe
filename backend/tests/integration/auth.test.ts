@@ -7,6 +7,8 @@ import { setMailer, type Mail } from "@/server/email/mailer";
 import { hashToken } from "@/server/auth/crypto";
 import { AppError } from "@/server/errors";
 import * as auth from "@/modules/auth/service";
+import * as orgs from "@/modules/organizations/service";
+import { Organization, Membership } from "@/server/database/models/organization";
 
 const sequelize = getSequelize();
 const meta = { ip: "203.0.113.5", userAgent: "vitest" };
@@ -245,6 +247,64 @@ describe("account: password and devices", () => {
     expect(await auth.getSessionUser(c.sessionToken)).toBeNull();
     expect(await auth.getSessionUser(a.sessionToken)).not.toBeNull();
     expect(await auth.getSessionUser(other.sessionToken)).not.toBeNull();
+  });
+});
+
+describe("account: email and deletion", () => {
+  it("changes the email only after the link to the new address is used", async () => {
+    const r = await auth.signUp(good, meta);
+    const me = (await auth.getSessionUser(r.sessionToken))!;
+    outbox = [];
+    await auth.requestEmailChange(me.id, { newEmail: "Ada.New@Example.com", password: good.password });
+    expect(outbox).toHaveLength(1);
+    expect(outbox[0].to).toBe("ada.new@example.com");
+    expect((await User.findByPk(me.id))!.email).toBe(good.email);
+    const token = tokenFrom(outbox[0]);
+    outbox = [];
+    await auth.verifyEmail(token);
+    expect((await User.findByPk(me.id))!.email).toBe("ada.new@example.com");
+    expect(outbox.map((m) => m.to)).toEqual([good.email]);
+    await rejects(auth.verifyEmail(token));
+    expect((await auth.signIn({ email: "ada.new@example.com", password: good.password }, meta)).user.id).toBe(me.id);
+  });
+
+  it("checks the password, refuses the same or a taken address quietly, and a taken one fails at the link", async () => {
+    const r = await auth.signUp(good, meta);
+    const me = (await auth.getSessionUser(r.sessionToken))!;
+    await auth.signUp({ name: "Bob", email: "bob@example.com", password: "correct horse battery" }, meta);
+    outbox = [];
+    expect((await rejects(auth.requestEmailChange(me.id, { newEmail: "x@example.com", password: "wrong wrong wrong" }))).fields?.password).toBeTruthy();
+    expect((await rejects(auth.requestEmailChange(me.id, { newEmail: good.email, password: good.password }))).fields?.newEmail).toBeTruthy();
+    expect((await rejects(auth.requestEmailChange(me.id, { newEmail: "not an email", password: good.password }))).code).toBe("validation");
+    await auth.requestEmailChange(me.id, { newEmail: "bob@example.com", password: good.password });
+    expect(outbox).toHaveLength(0);
+    await auth.requestEmailChange(me.id, { newEmail: "free@example.com", password: good.password });
+    const token = tokenFrom(outbox[0]);
+    await auth.signUp({ name: "Fay", email: "free@example.com", password: "correct horse battery" }, meta);
+    expect((await rejects(auth.verifyEmail(token))).code).toBe("conflict");
+    expect((await User.findByPk(me.id))!.email).toBe(good.email);
+  });
+
+  it("deletes the account and the workspaces only it belonged to, but not while it is the only owner of a shared one", async () => {
+    const r = await auth.signUp(good, meta);
+    const me = (await auth.getSessionUser(r.sessionToken))!;
+    const mine = await orgs.createOrganization(me.id, { name: "Solo" });
+    const shared = await orgs.createOrganization(me.id, { name: "Shared" });
+    const bob = await auth.signUp({ name: "Bob", email: "bob@example.com", password: "correct horse battery" }, meta);
+    const bobId = (await auth.getSessionUser(bob.sessionToken))!.id;
+    await Membership.create({ organizationId: shared.id, userId: bobId, role: "producer" as never });
+    expect((await rejects(auth.deleteAccount(me.id, { password: good.password, confirm: "delete" }))).fields?.confirm).toBeTruthy();
+    expect((await rejects(auth.deleteAccount(me.id, { password: "wrong wrong wrong", confirm: "DELETE" }))).fields?.password).toBeTruthy();
+    const blocked = await rejects(auth.deleteAccount(me.id, { password: good.password, confirm: "DELETE" }));
+    expect(blocked.code).toBe("conflict");
+    expect(blocked.message).toContain("Shared");
+    expect(await User.findByPk(me.id)).not.toBeNull();
+    await Membership.update({ role: "owner" as never }, { where: { organizationId: shared.id, userId: bobId } });
+    expect(await auth.deleteAccount(me.id, { password: good.password, confirm: "DELETE" })).toEqual({ workspacesDeleted: 1 });
+    expect(await User.findByPk(me.id)).toBeNull();
+    expect(await Organization.findByPk(mine.id)).toBeNull();
+    expect(await Organization.findByPk(shared.id)).not.toBeNull();
+    expect(await auth.getSessionUser(r.sessionToken)).toBeNull();
   });
 });
 

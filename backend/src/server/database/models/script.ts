@@ -70,3 +70,27 @@ ScriptRevision.init(
   { sequelize: getSequelize(), modelName: "ScriptRevision", tableName: "script_revisions", updatedAt: false },
 );
 ScriptRevision.belongsTo(User, { foreignKey: "savedBy", as: "author" });
+
+export class CharacterNote extends Model<InferAttributes<CharacterNote>, InferCreationAttributes<CharacterNote>> {
+  declare id: CreationOptional<string>;
+  declare organizationId: string;
+  declare projectId: string;
+  declare name: string;
+  declare notes: string;
+  declare updatedBy: string | null;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+CharacterNote.init(
+  {
+    id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+    organizationId: { type: DataTypes.UUID, allowNull: false },
+    projectId: { type: DataTypes.UUID, allowNull: false },
+    name: { type: DataTypes.TEXT, allowNull: false },
+    notes: { type: DataTypes.TEXT, allowNull: false },
+    updatedBy: DataTypes.UUID,
+    createdAt: DataTypes.DATE,
+    updatedAt: DataTypes.DATE,
+  },
+  { sequelize: getSequelize(), modelName: "CharacterNote", tableName: "character_notes" },
+);
