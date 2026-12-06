@@ -151,6 +151,18 @@ describe("shooting days", () => {
     expect((await get(s.id)).days.map((d) => [d.label, d.position])).toEqual([["B", 1], ["C", 2], ["A", 3]]);
   });
 
+  it("sorts days by date, keeping undated days last and equal dates in order", async () => {
+    const s = await mk();
+    await day(s.id, { title: "Undated", kind: "prep" });
+    await day(s.id, { title: "Late", kind: "prep", date: "2026-06-03" });
+    await day(s.id, { title: "Early", kind: "prep", date: "2026-06-01" });
+    await day(s.id, { title: "Early too", kind: "prep", date: "2026-06-01" });
+    expect(await sc.sortDaysByDate(ownerId, orgId, projectId, s.id)).toEqual({ moved: 4 });
+    expect((await get(s.id)).days.map((d) => d.label)).toEqual(["Early", "Early too", "Late", "Undated"]);
+    expect(await sc.sortDaysByDate(ownerId, orgId, projectId, s.id)).toEqual({ moved: 0 });
+    await expect(sc.sortDaysByDate(otherOwnerId, otherOrgId, projectId, s.id)).rejects.toBeInstanceOf(AppError);
+  });
+
   it("refuses to change a day with scenes into a non-shooting day, and deleting returns scenes to the pool", async () => {
     const s = await mk();
     const d = await day(s.id);

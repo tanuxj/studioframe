@@ -35,6 +35,7 @@ export function scheduleApi(projectId: string, scheduleId: string) {
   return {
     get: () => call<ScheduleView>(b, { cache: "no-store" }),
     rename: (title: string) => call<{ title: string }>(b, json("PATCH", { title })),
+    sortDays: () => call<{ moved: number }>(`${b}/days/sort`, json("POST", {})),
     addDay: (input: DayInput) => call<{ id: string }>(`${b}/days`, json("POST", input)),
     updateDay: (id: string, input: DayInput & { index?: number }) => call<void>(`${b}/days/${id}`, json("PATCH", input)),
     deleteDay: (id: string) => call<{ scenesUnscheduled: number }>(`${b}/days/${id}`, { method: "DELETE" }),

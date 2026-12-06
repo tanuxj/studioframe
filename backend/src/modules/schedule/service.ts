@@ -394,6 +394,25 @@ export async function updateDay(userId: string, organizationId: string, projectI
   });
 }
 
+/** Put the days in date order. Days without a date keep their relative order and go last; equal dates keep theirs. Returns how many days moved. */
+export async function sortDaysByDate(userId: string, organizationId: string, projectId: string, scheduleId: string): Promise<{ moved: number }> {
+  await authorize(userId, "schedule:edit", organizationId);
+  return getSequelize().transaction(async (t) => {
+    const s = await writable(organizationId, projectId, scheduleId, t);
+    const all = await ScheduleDay.findAll({ where: { organizationId, scheduleId: s.id }, order: [["position", "ASC"], ["id", "ASC"]], transaction: t });
+    const sorted = [...all].sort((a, b) => (a.dayDate && b.dayDate ? a.dayDate.localeCompare(b.dayDate) : a.dayDate ? -1 : b.dayDate ? 1 : 0));
+    let moved = 0;
+    for (let i = 0; i < sorted.length; i++) {
+      if (sorted[i].position !== i + 1) {
+        await sorted[i].update({ position: i + 1 }, { transaction: t });
+        moved++;
+      }
+    }
+    if (moved > 0) await touch(s, userId, t);
+    return { moved };
+  });
+}
+
 /** Deleting a day takes its strips with it; the scenes go back to the unscheduled list. Returns how many scenes that was. */
 export async function deleteDay(userId: string, organizationId: string, projectId: string, scheduleId: string, dayId: string): Promise<{ scenesUnscheduled: number }> {
   await authorize(userId, "schedule:edit", organizationId);

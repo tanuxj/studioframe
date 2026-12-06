@@ -67,6 +67,7 @@ export function ScheduleBoard({ projectId, initial, canEdit, archived, initialTa
   const sceneOf = useMemo(() => new Map(view.scenes.map((s) => [s.blockId, s])), [view.scenes]);
   const stripsOf = (dayId: string) => view.strips.filter((s) => s.dayId === dayId).sort((a, b) => a.position - b.position);
   const shootDays = view.days.filter((d) => d.kind === "shoot");
+  const daysOutOfOrder = view.days.some((d, i) => i > 0 && d.date && view.days[i - 1].date && d.date < view.days[i - 1].date!) || view.days.some((d, i) => i > 0 && d.date && !view.days[i - 1].date);
   const scheduled = new Set(view.strips.filter((s) => s.kind === "scene").map((s) => s.sceneBlockId));
   const pool = view.scenes.filter((s) => !scheduled.has(s.blockId));
   const warnings = view.conflicts.filter((c) => c.severity === "warning").length;
@@ -489,6 +490,11 @@ export function ScheduleBoard({ projectId, initial, canEdit, archived, initialTa
               {editable && view.days.length > 0 && (
                 <div className={styles.addDay}>
                   <Button onClick={() => setDayDialog({})}>Add a day</Button>
+                  {daysOutOfOrder && (
+                    <Button disabled={busy} onClick={() => void run(() => api.sortDays())}>
+                      Sort days by date
+                    </Button>
+                  )}
                 </div>
               )}
             </div>
