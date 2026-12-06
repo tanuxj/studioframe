@@ -137,3 +137,34 @@ ScheduleVersion.init(
   },
   { sequelize: getSequelize(), modelName: "ScheduleVersion", tableName: "schedule_versions", updatedAt: false },
 );
+
+export class ScheduleResourceUnavailability extends Model<InferAttributes<ScheduleResourceUnavailability>, InferCreationAttributes<ScheduleResourceUnavailability>> {
+  declare id: CreationOptional<string>;
+  declare organizationId: string;
+  declare projectId: string;
+  declare kind: "crew" | "location";
+  declare personId: CreationOptional<string | null>;
+  declare locationId: CreationOptional<string | null>;
+  declare dateFrom: string;
+  declare dateTo: string;
+  declare note: CreationOptional<string | null>;
+  declare createdBy: string | null;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+ScheduleResourceUnavailability.init(
+  {
+    id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+    organizationId: { type: DataTypes.UUID, allowNull: false },
+    projectId: { type: DataTypes.UUID, allowNull: false },
+    kind: { type: DataTypes.TEXT, allowNull: false },
+    personId: DataTypes.UUID,
+    locationId: DataTypes.UUID,
+    dateFrom: { type: DataTypes.DATEONLY, allowNull: false },
+    dateTo: { type: DataTypes.DATEONLY, allowNull: false },
+    note: text(),
+    createdBy: DataTypes.UUID,
+    ...stamps(),
+  },
+  { sequelize: getSequelize(), modelName: "ScheduleResourceUnavailability", tableName: "schedule_resource_unavailability" },
+);

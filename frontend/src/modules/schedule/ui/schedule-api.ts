@@ -44,6 +44,8 @@ export function scheduleApi(projectId: string, scheduleId: string) {
     moveStrip: (id: string, dayId: string, index?: number) => call<void>(`${b}/strips/${id}/move`, json("POST", { dayId, index })),
     deleteStrip: (id: string) => call<void>(`${b}/strips/${id}`, { method: "DELETE" }),
     addAvailability: (input: { elementId: string; from: string; to: string; note?: string | null }) => call<{ id: string }>(`${root}/availability`, json("POST", input)),
+    addResourceAvailability: (input: { kind: "crew" | "location"; subjectId: string; from: string; to: string; note?: string | null }) => call<{ id: string }>(`${root}/availability/resources`, json("POST", input)),
+    deleteResourceAvailability: (id: string) => call<void>(`${root}/availability/resources/${id}`, { method: "DELETE" }),
     deleteAvailability: (id: string) => call<void>(`${root}/availability/${id}`, { method: "DELETE" }),
     saveVersion: (label: string) => call<VersionSummary>(`${b}/versions`, json("POST", { label })),
     restoreVersion: (id: string) => call<void>(`${b}/versions/${id}/restore`, { method: "POST" }),

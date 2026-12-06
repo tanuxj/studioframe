@@ -13,7 +13,7 @@ import { DayDialog, StripDialog } from "./dialogs";
 import { fmtDate } from "./format";
 import { useToast } from "@/components/feedback/toast";
 import { ScheduleApiError, scheduleApi, type DayInput } from "./schedule-api";
-import { AvailabilityPanel, VersionsPanel } from "./side-panels";
+import { AvailabilityPanel, ResourceAvailabilityPanel, VersionsPanel } from "./side-panels";
 import styles from "./schedule.module.css";
 
 export type Tab = "stripboard" | "calendar" | "availability" | "versions";
@@ -39,6 +39,8 @@ export function ScheduleBoard({ projectId, initial, canEdit, archived, initialTa
   const [stripDialog, setStripDialog] = useState<string | null>(null);
   const [confirmDay, setConfirmDay] = useState<DayView | null>(null);
   const [drag, setDrag] = useState<Drag>(null);
+  const [dayDrag, setDayDrag] = useState<string | null>(null);
+  const [dayOver, setDayOver] = useState<string | null>(null);
   const [over, setOver] = useState<Over>(null);
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<"none" | "location">("none");
@@ -228,10 +230,52 @@ export function ScheduleBoard({ projectId, initial, canEdit, archived, initialTa
     const index = view.days.findIndex((d) => d.id === day.id);
     const isOver = over && over !== "pool" && over.dayId === day.id;
     return (
-      <section key={day.id} id={`day-${day.id}`} className={cn(styles.day, isOver && styles.dayOver)} aria-label={day.label} data-testid="day" data-day={day.id}>
+      <section
+        key={day.id}
+        id={`day-${day.id}`}
+        className={cn(styles.day, isOver && styles.dayOver, dayOver === day.id && dayDrag !== day.id && styles.dayDropTarget, dayDrag === day.id && styles.dragging)}
+        aria-label={day.label}
+        data-testid="day"
+        data-day={day.id}
+        onDragOver={(e) => {
+          if (!dayDrag) return;
+          e.preventDefault();
+          if (dayOver !== day.id) setDayOver(day.id);
+        }}
+        onDrop={(e) => {
+          if (!dayDrag) return;
+          e.preventDefault();
+          const from = dayDrag;
+          setDayDrag(null);
+          setDayOver(null);
+          if (from !== day.id) void run(() => api.updateDay(from, { index }));
+        }}
+      >
         <header className={styles.dayHead}>
           <div className={styles.dayTitle}>
             <h3>
+              {editable && (
+                <span
+                  className={styles.dayGrip}
+                  draggable={!busy}
+                  role="img"
+                  aria-label={`Drag ${day.label} to another place`}
+                  title="Drag to move this day"
+                  data-testid="day-grip"
+                  onDragStart={(e) => {
+                    e.dataTransfer.effectAllowed = "move";
+                    const card = e.currentTarget.closest("section");
+                    if (card) e.dataTransfer.setDragImage(card, 16, 16);
+                    setDayDrag(day.id);
+                  }}
+                  onDragEnd={() => {
+                    setDayDrag(null);
+                    setDayOver(null);
+                  }}
+                >
+                  ⠿
+                </span>
+              )}
               {day.label}
               {day.kind !== "shoot" && <span className={styles.muted}> · {dayKindLabel(day.kind)}</span>}
             </h3>
@@ -507,7 +551,10 @@ export function ScheduleBoard({ projectId, initial, canEdit, archived, initialTa
       {tab === "calendar" && <CalendarView view={view} today={today} editable={editable} onOpenDay={(id) => setDayDialog({ day: view.days.find((d) => d.id === id) })} onAddDay={(date) => setDayDialog({ date })} />}
 
       {tab === "availability" && (
+        <>
         <AvailabilityPanel projectId={projectId} view={view} editable={editable} run={run} onAdd={(input) => api.addAvailability(input)} onRemove={(id) => api.deleteAvailability(id)} />
+        <ResourceAvailabilityPanel view={view} editable={editable} run={run} onAdd={(input) => api.addResourceAvailability(input)} onRemove={(id) => api.deleteResourceAvailability(id)} />
+        </>
       )}
 
       {tab === "versions" && <VersionsPanel view={view} editable={editable} run={run} onSave={(label) => api.saveVersion(label)} onRestore={(id) => api.restoreVersion(id)} onDelete={(id) => api.deleteVersion(id)} />}

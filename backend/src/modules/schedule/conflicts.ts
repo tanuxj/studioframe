@@ -7,7 +7,7 @@ import { LONG_DAY_MINUTES, addDays, daysBetween } from "./model";
 export type Conflict = {
   /** `warning` needs attention; `info` is worth knowing. */
   severity: "warning" | "info";
-  code: "cast_unavailable" | "long_day" | "orphan_scene" | "same_date" | "holiday" | "no_date" | "out_of_order" | "location_move";
+  code: "cast_unavailable" | "long_day" | "orphan_scene" | "same_date" | "holiday" | "no_date" | "out_of_order" | "location_move" | "location_unavailable" | "crew_unavailable";
   message: string;
   dayId: string;
   stripId?: string;
@@ -18,6 +18,9 @@ export type ConflictStrip = { id: string; dayId: string; position: number; kind:
 export type ConflictScene = { blockId: string; label: string; location: string; castIds: string[] };
 export type ConflictUnavailability = { elementId: string; name: string; from: string; to: string };
 
+/** A crew member or a location that is not available between two dates. For crew, `departments` names the call-sheet departments they would work in. */
+export type ConflictResource = { kind: "crew" | "location"; name: string; from: string; to: string; department?: string | null; personId?: string };
+
 export type ConflictInput = {
   days: ConflictDay[];
   strips: ConflictStrip[];
@@ -25,6 +28,10 @@ export type ConflictInput = {
   scenes: Map<string, ConflictScene>;
   castNames: Map<string, string>;
   unavailability: ConflictUnavailability[];
+  /** Crew and location availability; optional so older callers keep working. */
+  resources?: ConflictResource[];
+  /** Per shooting day: the person ids and departments on its call sheet. A day without a call sheet is simply not checked for crew. */
+  dayCalls?: Map<string, { personIds: Set<string>; departments: Set<string> }>;
 };
 
 const byPosition = <T extends { position: number }>(a: T, b: T) => a.position - b.position;
@@ -55,6 +62,17 @@ export function findConflicts(input: ConflictInput): Conflict[] {
       lastDated = d;
     }
 
+    if (d.date) {
+      const calls = input.dayCalls?.get(d.id);
+      if (calls) {
+        for (const r of input.resources ?? []) {
+          if (r.kind !== "crew" || !(r.from <= d.date && d.date <= r.to)) continue;
+          const listed = (r.personId && calls.personIds.has(r.personId)) || (r.department && calls.departments.has(r.department.toLowerCase()));
+          if (listed) out.push({ severity: "warning", code: "crew_unavailable", dayId: d.id, message: `${r.name} is not available on ${d.date} (${d.label}) but is called on that day's call sheet${r.department ? ` (${r.department})` : ""}.` });
+        }
+      }
+    }
+
     const total = strips.reduce((n, s) => n + s.minutes, 0);
     if (total > LONG_DAY_MINUTES) out.push({ severity: "warning", code: "long_day", dayId: d.id, message: `${d.label} is planned for ${Math.floor(total / 60)}h ${total % 60}m, which is over ${LONG_DAY_MINUTES / 60} hours.` });
 
@@ -71,6 +89,10 @@ export function findConflicts(input: ConflictInput): Conflict[] {
       if (prevLocation && scene.location !== prevLocation && !moved) out.push({ severity: "info", code: "location_move", dayId: d.id, stripId: s.id, message: `${scene.label} is at ${scene.location || "another location"}, not ${prevLocation}, with no company move before it.` });
       prevLocation = scene.location;
       moved = false;
+      if (d.date && scene.location) {
+        const hit = (input.resources ?? []).find((r) => r.kind === "location" && r.name.trim().toLowerCase() === scene.location.trim().toLowerCase() && r.from <= d.date! && d.date! <= r.to);
+        if (hit) out.push({ severity: "warning", code: "location_unavailable", dayId: d.id, stripId: s.id, message: `${hit.name} is not available on ${d.date} (${d.label}) but ${scene.label} is shot there.` });
+      }
       if (d.date) {
         for (const id of scene.castIds) {
           const hit = input.unavailability.find((u) => u.elementId === id && u.from <= d.date! && d.date! <= u.to);

@@ -8,7 +8,9 @@ import { authorize, isUuid } from "@/server/permissions/authorize";
 import { Project } from "@/server/database/models/project";
 import { Script } from "@/server/database/models/script";
 import { BreakdownElement, BreakdownItem } from "@/server/database/models/breakdown";
-import { Schedule, ScheduleDay, ScheduleStrip, ScheduleUnavailability, ScheduleVersion } from "@/server/database/models/schedule";
+import { Schedule, ScheduleDay, ScheduleResourceUnavailability, ScheduleStrip, ScheduleUnavailability, ScheduleVersion } from "@/server/database/models/schedule";
+import { Location, ProjectPerson } from "@/server/database/models/production";
+import { CallSheet } from "@/server/database/models/call-sheet";
 import { validateScreenplay } from "../scripts/screenplay/model";
 import { extractScenes } from "../scripts/screenplay/outline";
 import { findConflicts, type Conflict } from "./conflicts";
@@ -50,6 +52,7 @@ export type SceneInfo = {
 export type DayView = { id: string; position: number; date: string | null; kind: string; title: string | null; callTime: string | null; notes: string | null; dayNumber: number | null; label: string };
 export type StripView = { id: string; dayId: string; position: number; kind: string; sceneBlockId: string | null; label: string | null; minutes: number; customMinutes: number | null; notes: string | null };
 export type UnavailabilityView = { id: string; elementId: string; name: string; from: string; to: string; note: string | null };
+export type ResourceUnavailabilityView = { id: string; kind: "crew" | "location"; subjectId: string; name: string; detail: string | null; from: string; to: string; note: string | null };
 export type VersionSummary = { id: string; label: string; createdAt: Date; dayCount: number; stripCount: number };
 export type ScheduleSummary = { id: string; projectId: string; title: string; dayCount: number; scheduledScenes: number; totalScenes: number; updatedAt: Date };
 export type ScheduleView = {
@@ -63,6 +66,10 @@ export type ScheduleView = {
   strips: StripView[];
   castElements: { id: string; name: string }[];
   unavailability: UnavailabilityView[];
+  /** Crew and locations that cannot be used on some dates, and the people and places that can be picked. */
+  resourceUnavailability: ResourceUnavailabilityView[];
+  crew: { id: string; name: string; department: string | null }[];
+  places: { id: string; name: string }[];
   versions: VersionSummary[];
   conflicts: Conflict[];
   updatedAt: Date;
@@ -97,6 +104,9 @@ const updateStripSchema = z.object({ label: z.string().trim().max(120, "Use at m
 const moveStripSchema = z.object({ dayId: z.string(), index: z.number().int().min(0).max(MAX_STRIPS).optional() });
 const unavailabilitySchema = z
   .object({ elementId: z.string(), from: dateSchema, to: dateSchema, note: noteSchema.nullable().optional() })
+  .refine((d) => d.to >= d.from, { message: "The last date cannot be before the first.", path: ["to"] });
+const resourceSchema = z
+  .object({ kind: z.enum(["crew", "location"], { error: "Choose crew or location." }), subjectId: z.string(), from: dateSchema, to: dateSchema, note: noteSchema.nullable().optional() })
   .refine((d) => d.to >= d.from, { message: "The last date cannot be before the first.", path: ["to"] });
 const versionSchema = z.object({ label: z.string().trim().max(120, "Use at most 120 characters.").optional() });
 
@@ -290,6 +300,28 @@ export async function getSchedule(userId: string, organizationId: string, projec
     const fallback = r.kind === "scene" ? (scene?.estimateMinutes ?? 30) : (BREAK_DEFAULT_MINUTES[r.kind] ?? 0);
     return { id: r.id, dayId: r.dayId, position: r.position, kind: r.kind, sceneBlockId: r.sceneBlockId, label: r.label, minutes: r.minutes ?? fallback, customMinutes: r.minutes, notes: r.notes };
   });
+  const [resRows, peopleRows, placeRows, sheetRows] = await Promise.all([
+    ScheduleResourceUnavailability.findAll({ where: { organizationId, projectId }, order: [["dateFrom", "ASC"], ["id", "ASC"]], limit: MAX_UNAVAILABILITY }),
+    ProjectPerson.findAll({ where: { organizationId, projectId, kind: "crew" }, order: [["name", "ASC"]], limit: 500 }),
+    Location.findAll({ where: { organizationId, projectId }, order: [["name", "ASC"]], limit: 500 }),
+    dayRows.length ? CallSheet.findAll({ where: { organizationId, projectId, dayId: { [Op.in]: dayRows.map((d) => d.id) } }, attributes: ["dayId", "content"] }) : Promise.resolve([] as CallSheet[]),
+  ]);
+  const personOf = new Map(peopleRows.map((x) => [x.id, x]));
+  const placeOf = new Map(placeRows.map((x) => [x.id, x]));
+  const resourceUnavailability: ResourceUnavailabilityView[] = resRows.flatMap((u) => {
+    const subject = u.kind === "crew" ? personOf.get(u.personId ?? "") : placeOf.get(u.locationId ?? "");
+    if (!subject) return [];
+    return [{ id: u.id, kind: u.kind, subjectId: subject.id, name: subject.name, detail: u.kind === "crew" ? ((subject as ProjectPerson).department ?? null) : null, from: u.dateFrom, to: u.dateTo, note: u.note }];
+  });
+  const dayCalls = new Map<string, { personIds: Set<string>; departments: Set<string> }>();
+  for (const sheet of sheetRows) {
+    if (!sheet.dayId) continue;
+    const content = (sheet.content ?? {}) as { castCalls?: { personId?: string | null }[]; crewCalls?: { department?: string }[] };
+    const entry = dayCalls.get(sheet.dayId) ?? { personIds: new Set<string>(), departments: new Set<string>() };
+    for (const c of content.castCalls ?? []) if (c.personId) entry.personIds.add(c.personId);
+    for (const c of content.crewCalls ?? []) if (c.department) entry.departments.add(c.department.toLowerCase());
+    dayCalls.set(sheet.dayId, entry);
+  }
   const nameOf = new Map(loaded.castElements.map((c) => [c.id, c.name]));
   const unavailability: UnavailabilityView[] = unRows.map((u) => ({ id: u.id, elementId: u.elementId, name: nameOf.get(u.elementId) ?? "Unknown", from: u.dateFrom, to: u.dateTo, note: u.note }));
   const versions: VersionSummary[] = versionRows.map((v) => {
@@ -303,9 +335,11 @@ export async function getSchedule(userId: string, organizationId: string, projec
     scenes: new Map(loaded.scenes.map((x) => [x.blockId, { blockId: x.blockId, label: `Scene ${x.number ?? x.index}`, location: x.location, castIds: x.cast.map((c) => c.id) }])),
     castNames: nameOf,
     unavailability: unavailability.map((u) => ({ elementId: u.elementId, name: u.name, from: u.from, to: u.to })),
+    resources: resourceUnavailability.map((r) => ({ kind: r.kind, name: r.name, from: r.from, to: r.to, department: r.detail, personId: r.kind === "crew" ? r.subjectId : undefined })),
+    dayCalls,
   });
 
-  return { id: s.id, projectId, title: s.title, scriptId: s.scriptId, scriptTitle: loaded.scriptTitle, scenes: loaded.scenes, days, strips, castElements: loaded.castElements, unavailability, versions, conflicts, updatedAt: s.updatedAt };
+  return { id: s.id, projectId, title: s.title, scriptId: s.scriptId, scriptTitle: loaded.scriptTitle, scenes: loaded.scenes, days, strips, castElements: loaded.castElements, unavailability, resourceUnavailability, crew: peopleRows.map((x) => ({ id: x.id, name: x.name, department: x.department ?? null })), places: placeRows.map((x) => ({ id: x.id, name: x.name })), versions, conflicts, updatedAt: s.updatedAt };
 }
 
 /** The screenplays a new schedule could use, for the create form. */
@@ -530,6 +564,32 @@ export async function deleteUnavailability(userId: string, organizationId: strin
     const p = await projectFor(organizationId, projectId, t);
     if (p.archivedAt) throw new AppError("conflict", "This project is archived. Restore it to change availability.");
     const row = isUuid(id) ? await ScheduleUnavailability.findOne({ where: { id, organizationId, projectId }, transaction: t }) : null;
+    if (!row) throw notFound("Availability entry");
+    await row.destroy({ transaction: t });
+  });
+}
+
+export async function addResourceUnavailability(userId: string, organizationId: string, projectId: string, input: unknown): Promise<{ id: string }> {
+  await authorize(userId, "schedule:edit", organizationId);
+  const d = parse(resourceSchema, input);
+  return getSequelize().transaction(async (t) => {
+    const p = await projectFor(organizationId, projectId, t);
+    if (p.archivedAt) throw new AppError("conflict", "This project is archived. Restore it to change availability.");
+    const person = d.kind === "crew" && isUuid(d.subjectId) ? await ProjectPerson.findOne({ where: { id: d.subjectId, organizationId, projectId, kind: "crew" }, transaction: t }) : null;
+    const place = d.kind === "location" && isUuid(d.subjectId) ? await Location.findOne({ where: { id: d.subjectId, organizationId, projectId }, transaction: t }) : null;
+    if (!person && !place) throw new AppError("validation", d.kind === "crew" ? "Choose a crew member from this project." : "Choose a location from this project.", { subjectId: "Choose one from the list." });
+    if ((await ScheduleResourceUnavailability.count({ where: { organizationId, projectId }, transaction: t })) >= MAX_UNAVAILABILITY) throw new AppError("validation", "There are too many availability entries. Remove some first.");
+    const row = await ScheduleResourceUnavailability.create({ organizationId, projectId, kind: d.kind, personId: person?.id ?? null, locationId: place?.id ?? null, dateFrom: d.from, dateTo: d.to, note: blank(d.note), createdBy: userId }, { transaction: t });
+    return { id: row.id };
+  });
+}
+
+export async function deleteResourceUnavailability(userId: string, organizationId: string, projectId: string, id: string): Promise<void> {
+  await authorize(userId, "schedule:edit", organizationId);
+  await getSequelize().transaction(async (t) => {
+    const p = await projectFor(organizationId, projectId, t);
+    if (p.archivedAt) throw new AppError("conflict", "This project is archived. Restore it to change availability.");
+    const row = isUuid(id) ? await ScheduleResourceUnavailability.findOne({ where: { id, organizationId, projectId }, transaction: t }) : null;
     if (!row) throw notFound("Availability entry");
     await row.destroy({ transaction: t });
   });

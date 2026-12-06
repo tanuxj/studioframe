@@ -10,6 +10,9 @@ import * as projects from "@/modules/projects/service";
 import * as scripts from "@/modules/scripts/service";
 import * as bd from "@/modules/breakdown/service";
 import * as sc from "@/modules/schedule/service";
+import * as people from "@/modules/people/service";
+import * as locs from "@/modules/locations/service";
+import * as cs from "@/modules/callsheets/service";
 import { exportSchedule } from "@/modules/schedule/export";
 import { parseFountain } from "@/modules/scripts/screenplay/fountain";
 
@@ -161,6 +164,40 @@ describe("shooting days", () => {
     expect((await get(s.id)).days.map((d) => d.label)).toEqual(["Early", "Early too", "Late", "Undated"]);
     expect(await sc.sortDaysByDate(ownerId, orgId, projectId, s.id)).toEqual({ moved: 0 });
     await expect(sc.sortDaysByDate(otherOwnerId, otherOrgId, projectId, s.id)).rejects.toBeInstanceOf(AppError);
+  });
+
+  it("warns when a location or a called crew member is not available, and validates the entries", async () => {
+    const s = await mk();
+    const d = await day(s.id, { kind: "shoot", date: "2026-03-02" });
+    await sc.createStrip(ownerId, orgId, projectId, s.id, { kind: "scene", dayId: d.id, sceneBlockId: blocks[0] });
+    const kitchen = await locs.createLocation(ownerId, orgId, projectId, { name: "Kitchen" });
+    const sam = await people.createPerson(ownerId, orgId, projectId, { kind: "crew", name: "Sam", department: "Camera" });
+    const eli = await people.createPerson(ownerId, orgId, projectId, { kind: "crew", name: "Eli", department: "Sound" });
+    const placeAway = await sc.addResourceUnavailability(ownerId, orgId, projectId, { kind: "location", subjectId: kitchen.id, from: "2026-03-01", to: "2026-03-03", note: "Closed" });
+    await sc.addResourceUnavailability(ownerId, orgId, projectId, { kind: "crew", subjectId: sam.id, from: "2026-03-02", to: "2026-03-02" });
+    await sc.addResourceUnavailability(ownerId, orgId, projectId, { kind: "crew", subjectId: eli.id, from: "2026-03-04", to: "2026-03-04" });
+    let v = await get(s.id);
+    expect(v.resourceUnavailability.map((r) => [r.kind, r.name])).toEqual([["location", "Kitchen"], ["crew", "Sam"], ["crew", "Eli"]]);
+    expect(v.crew.map((c) => c.name)).toEqual(["Eli", "Sam"]);
+    expect(v.places.map((c) => c.name)).toEqual(["Kitchen"]);
+    expect(v.conflicts.map((c) => c.code)).toContain("location_unavailable");
+    expect(v.conflicts.map((c) => c.code)).not.toContain("crew_unavailable");
+    const sheet = await cs.generateCallSheet(ownerId, orgId, projectId, { scheduleId: s.id, dayId: d.id });
+    const current = await cs.getCallSheet(ownerId, orgId, projectId, sheet.id);
+    await cs.updateCallSheet(ownerId, orgId, projectId, sheet.id, { baseVersion: current.version, content: { ...current.content, castCalls: current.content.castCalls.map(({ phone, ...c }) => c), crewCalls: [{ department: "camera", call: "06:00", notes: null }] } });
+    v = await get(s.id);
+    const crewWarnings = v.conflicts.filter((c) => c.code === "crew_unavailable");
+    expect(crewWarnings).toHaveLength(1);
+    expect(crewWarnings[0].message).toContain("Sam");
+    await sc.deleteResourceUnavailability(ownerId, orgId, projectId, placeAway.id);
+    expect((await get(s.id)).conflicts.map((c) => c.code)).not.toContain("location_unavailable");
+
+    const err = async (p: Promise<unknown>) => ((await p.then(() => null, (e) => e)) as AppError | null);
+    expect((await err(sc.addResourceUnavailability(ownerId, orgId, projectId, { kind: "crew", subjectId: kitchen.id, from: "2026-03-02", to: "2026-03-02" })))?.code).toBe("validation");
+    expect((await err(sc.addResourceUnavailability(ownerId, orgId, projectId, { kind: "location", subjectId: kitchen.id, from: "2026-03-05", to: "2026-03-02" })))?.code).toBe("validation");
+    expect((await err(sc.addResourceUnavailability(ownerId, orgId, projectId, { kind: "bus", subjectId: kitchen.id, from: "2026-03-02", to: "2026-03-02" })))?.code).toBe("validation");
+    expect((await err(sc.addResourceUnavailability(otherOwnerId, otherOrgId, projectId, { kind: "location", subjectId: kitchen.id, from: "2026-03-02", to: "2026-03-02" })))?.code).toBe("not_found");
+    expect((await err(sc.deleteResourceUnavailability(otherOwnerId, otherOrgId, projectId, placeAway.id)))?.code).toBe("not_found");
   });
 
   it("refuses to change a day with scenes into a non-shooting day, and deleting returns scenes to the pool", async () => {
