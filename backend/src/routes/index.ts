@@ -143,18 +143,19 @@ import * as r138 from "./scripts/[id]/route";
 import * as r139 from "./scripts/[id]/comments/route";
 import * as r140 from "./scripts/[id]/duplicate/route";
 import * as r141 from "./scripts/[id]/export/route";
-import * as r142 from "./scripts/[id]/lock/route";
-import * as r143 from "./scripts/[id]/restore/route";
-import * as r144 from "./scripts/[id]/revisions/route";
-import * as r145 from "./scripts/[id]/revisions/[revisionId]/route";
-import * as r146 from "./scripts/[id]/tasks/route";
-import * as r147 from "./session/route";
-import * as r148 from "./shared/call-sheets/[token]/route";
-import * as r149 from "./shared/call-sheets/[token]/acknowledge/route";
-import * as r150 from "./shared/files/[token]/route";
-import * as r151 from "./sketch/availability/route";
-import * as r152 from "./tasks/mine/route";
-import * as r153 from "./tasks/[taskId]/route";
+import * as r142 from "./scripts/[id]/import/route";
+import * as r143 from "./scripts/[id]/lock/route";
+import * as r144 from "./scripts/[id]/restore/route";
+import * as r145 from "./scripts/[id]/revisions/route";
+import * as r146 from "./scripts/[id]/revisions/[revisionId]/route";
+import * as r147 from "./scripts/[id]/tasks/route";
+import * as r148 from "./session/route";
+import * as r149 from "./shared/call-sheets/[token]/route";
+import * as r150 from "./shared/call-sheets/[token]/acknowledge/route";
+import * as r151 from "./shared/files/[token]/route";
+import * as r152 from "./sketch/availability/route";
+import * as r153 from "./tasks/mine/route";
+import * as r154 from "./tasks/[taskId]/route";
 
 export const routes: RouteEntry[] = [
   { path: "/api/account/password", module: r0 },
@@ -299,16 +300,17 @@ export const routes: RouteEntry[] = [
   { path: "/api/scripts/:id/comments", module: r139 },
   { path: "/api/scripts/:id/duplicate", module: r140 },
   { path: "/api/scripts/:id/export", module: r141 },
-  { path: "/api/scripts/:id/lock", module: r142 },
-  { path: "/api/scripts/:id/restore", module: r143 },
-  { path: "/api/scripts/:id/revisions", module: r144 },
-  { path: "/api/scripts/:id/revisions/:revisionId", module: r145 },
-  { path: "/api/scripts/:id/tasks", module: r146 },
-  { path: "/api/session", module: r147 },
-  { path: "/api/shared/call-sheets/:token", module: r148 },
-  { path: "/api/shared/call-sheets/:token/acknowledge", module: r149 },
-  { path: "/api/shared/files/:token", module: r150 },
-  { path: "/api/sketch/availability", module: r151 },
-  { path: "/api/tasks/mine", module: r152 },
-  { path: "/api/tasks/:taskId", module: r153 },
+  { path: "/api/scripts/:id/import", module: r142 },
+  { path: "/api/scripts/:id/lock", module: r143 },
+  { path: "/api/scripts/:id/restore", module: r144 },
+  { path: "/api/scripts/:id/revisions", module: r145 },
+  { path: "/api/scripts/:id/revisions/:revisionId", module: r146 },
+  { path: "/api/scripts/:id/tasks", module: r147 },
+  { path: "/api/session", module: r148 },
+  { path: "/api/shared/call-sheets/:token", module: r149 },
+  { path: "/api/shared/call-sheets/:token/acknowledge", module: r150 },
+  { path: "/api/shared/files/:token", module: r151 },
+  { path: "/api/sketch/availability", module: r152 },
+  { path: "/api/tasks/mine", module: r153 },
+  { path: "/api/tasks/:taskId", module: r154 },
 ];

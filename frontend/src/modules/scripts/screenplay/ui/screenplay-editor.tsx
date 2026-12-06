@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Download, Ellipsis, FileText, Hash, History as HistoryIcon, Lock, PanelLeftOpen, PanelRight, Printer, Redo2, Save, Search, Undo2, Unlock } from "lucide-react";
+import { ArrowLeft, Download, Ellipsis, FileText, Hash, History as HistoryIcon, Lock, PanelLeftOpen, PanelRight, Printer, Redo2, Save, Search, Undo2, Unlock, Upload } from "lucide-react";
 import { Banner } from "@/components/feedback/banner";
 import { Dialog } from "@/components/dialogs/dialog";
 import { Field, Input, Select, Textarea } from "@/components/forms/field";
@@ -18,6 +18,7 @@ import { paginate } from "@/modules/scripts/screenplay/paginate";
 import { caretOnEdgeLine, getCaretOffset, isSelectionCollapsed, setCaretOffset } from "./dom";
 import { HistoryDialog } from "./history-dialog";
 import { Navigator } from "./navigator";
+import { ImportIntoDialog } from "./import-into-dialog";
 import { ContextPanel } from "./context-panel";
 import { Menu, menuLabel, menuSeparator } from "@/components/ui/menu";
 import { IconButton } from "@/components/ui/icon-button";
@@ -62,6 +63,7 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
   const [focusTick, setFocusTick] = useState(0);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [versionOpen, setVersionOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [versionLabel, setVersionLabel] = useState("");
   const [versionBusy, setVersionBusy] = useState(false);
   const [derived, setDerived] = useState(() => computeDerived(initial.doc));
@@ -699,6 +701,7 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
                 { kind: "item", label: "Version history", hint: "Look back and restore an earlier version", icon: <HistoryIcon size={16} strokeWidth={1.75} />, onSelect: () => { setHistoryKey((k) => k + 1); setHistoryOpen(true); } },
                 ...(editable ? [{ kind: "item" as const, label: "Save a named version", hint: "Mark a point you may want to return to", icon: <Save size={16} strokeWidth={1.75} />, onSelect: () => setVersionOpen(true) }] : []),
                 { kind: "item", label: "Title page", hint: "Title, author, draft date, contact", icon: <FileText size={16} strokeWidth={1.75} />, onSelect: () => setTitleOpen(true) },
+                ...(editable ? [{ kind: "item" as const, label: "Import into this script", hint: "Add a Fountain or Final Draft file, or replace the script", icon: <Upload size={16} strokeWidth={1.75} />, onSelect: () => setImportOpen(true) }] : []),
                 menuSeparator,
                 menuLabel("Export"),
                 { kind: "item", label: "PDF", hint: "Courier 12pt, US Letter, print-ready", icon: <Download size={16} strokeWidth={1.75} />, href: `/api/scripts/${scriptId}/export?format=pdf`, download: true },
@@ -921,6 +924,7 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
           <Input value={renameTo} maxLength={60} onChange={(e) => setRenameTo(e.target.value)} />
         </Field>
       </Dialog>
+      <ImportIntoDialog open={importOpen} onClose={() => setImportOpen(false)} scriptId={scriptId} saveFirst={() => doSave()} />
       <Dialog
         open={versionOpen}
         onClose={() => setVersionOpen(false)}

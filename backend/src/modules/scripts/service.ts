@@ -159,6 +159,38 @@ export async function importScreenplay(userId: string, organizationId: string, p
   });
 }
 
+const importIntoSchema = importSchema.omit({ title: true }).extend({ mode: z.enum(["append", "replace"], { error: "Choose whether to add to the end or replace the script." }) });
+
+/** Brings Fountain or Final Draft text into an existing screenplay: added after the last scene, or replacing everything (the old version is kept in the history). */
+export async function importIntoScreenplay(userId: string, organizationId: string, scriptId: string, input: unknown): Promise<ScriptView & { blocks: number }> {
+  await authorize(userId, "script:edit", organizationId);
+  const data = parse(importIntoSchema, input);
+  let parsed;
+  try {
+    parsed = data.format === "fdx" ? parseFdx(data.text) : parseFountain(data.text);
+  } catch (e) {
+    throw new AppError("validation", e instanceof Error ? e.message : "This file could not be read.");
+  }
+  if (!parsed.blocks.some((b) => b.text.trim() !== "")) throw new AppError("validation", "No script text was found in that file.");
+  const from = data.format === "fdx" ? "Final Draft" : "Fountain";
+  return getSequelize().transaction(async (t) => {
+    const s = await findScript(organizationId, scriptId, t, true);
+    if (s.kind !== "screenplay") throw new AppError("validation", "Only a screenplay can take an import.");
+    await assertEditable(s, organizationId, t);
+    const old = validateContent("screenplay", s.content) as typeof parsed;
+    // A brand-new script holds one empty heading: the import takes its place instead of following it.
+    const keep = old.blocks.filter((b, i) => b.text.trim() !== "" || old.blocks.length > 1 || i > 0);
+    const base = old.blocks.length === 1 && old.blocks[0].text.trim() === "" ? [] : keep;
+    const merged = data.mode === "replace" ? { ...parsed, settings: old.settings } : { ...old, blocks: [...base, ...parsed.blocks] };
+    const content = validateContent("screenplay", merged);
+    await snapshot(s, "restore", userId, t, `Before importing ${from}`);
+    await s.update({ content, version: s.version + 1, updatedBy: userId }, { transaction: t });
+    await snapshot(s, "manual", userId, t, `Imported from ${from} (${data.mode === "replace" ? "replaced the script" : "added at the end"})`);
+    await recordAudit({ organizationId, actorUserId: userId, action: "script.imported", targetType: "project", targetId: s.projectId, metadata: { scriptId: s.id, title: s.title, format: data.format, mode: data.mode, blocks: parsed.blocks.length } }, t);
+    return { ...summary(s), content: s.content, blocks: parsed.blocks.length };
+  });
+}
+
 export async function listScripts(userId: string, organizationId: string, projectId: string): Promise<ScriptSummary[]> {
   await authorize(userId, "script:view", organizationId);
   await projectFor(organizationId, projectId);

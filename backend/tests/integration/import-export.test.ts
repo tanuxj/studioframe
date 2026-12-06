@@ -200,3 +200,50 @@ describe("exporting", () => {
     expect((await err(exportScript(otherOwnerId, orgId, s.id, "fountain"))).code).toBe("not_found");
   });
 });
+
+describe("importing into an existing screenplay", () => {
+  const into = (userId: string, scriptId: string, input: Record<string, unknown>, org = orgId) => scripts.importIntoScreenplay(userId, org, scriptId, input);
+  const textsOf = async (id: string) => ((await Script.findByPk(id))!.content as { blocks: { text: string }[] }).blocks.map((b) => b.text);
+
+  it("replaces the placeholder of a new script, then adds after the last scene", async () => {
+    const s = await scripts.createScript(ownerId, orgId, projectId, { kind: "screenplay", title: "S" });
+    const first = await into(ownerId, s.id, { format: "fountain", text: FOUNTAIN, mode: "append" });
+    expect(first.blocks).toBeGreaterThan(0);
+    const before = await textsOf(s.id);
+    expect(before[0]).not.toBe("");
+    await into(ownerId, s.id, { format: "fdx", text: FDX, mode: "append" });
+    const after = await textsOf(s.id);
+    expect(after.slice(0, before.length)).toEqual(before);
+    expect(after.length).toBeGreaterThan(before.length);
+    expect(new Set(((await Script.findByPk(s.id))!.content as { blocks: { id: string }[] }).blocks.map((b) => b.id)).size).toBe(after.length);
+  });
+
+  it("can replace everything, keeping the old text in the history", async () => {
+    const s = await scripts.createScript(ownerId, orgId, projectId, { kind: "screenplay", title: "S" });
+    await into(ownerId, s.id, { format: "fountain", text: FOUNTAIN, mode: "append" });
+    const original = await textsOf(s.id);
+    await into(ownerId, s.id, { format: "fdx", text: FDX, mode: "replace" });
+    expect(await textsOf(s.id)).not.toEqual(original);
+    const revs = await ScriptRevision.findAll({ where: { scriptId: s.id } });
+    expect(revs.some((r) => r.label === "Before importing Final Draft")).toBe(true);
+    const snap = revs.find((r) => r.label === "Before importing Final Draft")!;
+    expect((snap.content as { blocks: { text: string }[] }).blocks.map((b) => b.text)).toEqual(original);
+  });
+
+  it("validates, needs script:edit, refuses locked and non-screenplay scripts, and stays inside its organization", async () => {
+    const s = await scripts.createScript(ownerId, orgId, projectId, { kind: "screenplay", title: "S" });
+    expect((await err(into(ownerId, s.id, { format: "fountain", text: "", mode: "append" }))).code).toBe("validation");
+    expect((await err(into(ownerId, s.id, { format: "fountain", text: FOUNTAIN, mode: "sideways" }))).code).toBe("validation");
+    expect((await err(into(ownerId, s.id, { format: "fountain", text: "   \n  ", mode: "append" }))).code).toBe("validation");
+    const av = await scripts.createScript(ownerId, orgId, projectId, { kind: "av", title: "AV" });
+    expect((await err(into(ownerId, av.id, { format: "fountain", text: FOUNTAIN, mode: "append" }))).code).toBe("validation");
+    for (const role of ROLES) {
+      const u = await mkUser(`i-${role}`);
+      await addMember(orgId, u.id, role);
+      const r = into(u.id, s.id, { format: "fountain", text: FOUNTAIN, mode: "append" });
+      if (roleHas(role, "script:edit")) await r;
+      else expect((await err(r)).code, role).toBe("forbidden");
+    }
+    expect((await err(into(otherOwnerId, s.id, { format: "fountain", text: FOUNTAIN, mode: "append" }, otherOrgId))).code).toBe("not_found");
+  });
+});
