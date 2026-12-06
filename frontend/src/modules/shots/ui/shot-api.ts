@@ -40,6 +40,8 @@ export function shotApi(projectId: string, listId: string) {
     duplicateShot: (id: string) => call<ShotView>(`${b}/shots/${id}/duplicate`, { method: "POST" }),
     deleteShot: (id: string) => call<void>(`${b}/shots/${id}`, { method: "DELETE" }),
     makeFrame: (id: string, storyboardId?: string | null) => call<{ frameId: string; storyboardId: string }>(`${b}/shots/${id}/frame`, json("POST", { storyboardId: storyboardId ?? null })),
+    bulkUpdate: (ids: string[], patch: Pick<ShotPatch, "status" | "priority" | "shootingDay" | "shotSize" | "cameraAngle" | "cameraMovement">) => call<{ updated: number }>(`${b}/shots/bulk`, json("PATCH", { ids, patch })),
+    bulkDelete: (ids: string[]) => call<{ deleted: number }>(`${b}/shots/bulk`, json("DELETE", { ids })),
     reorder: (ids: string[]) => call<void>(`${b}/order`, json("PUT", { ids })),
     exportHref: `${b}/export?format=csv`,
   };

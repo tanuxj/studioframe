@@ -11,6 +11,7 @@ import type { DayView, ScheduleView, SceneInfo, StripView } from "@/modules/sche
 import { CalendarView } from "./calendar-view";
 import { DayDialog, StripDialog } from "./dialogs";
 import { fmtDate } from "./format";
+import { useToast } from "@/components/feedback/toast";
 import { ScheduleApiError, scheduleApi, type DayInput } from "./schedule-api";
 import { AvailabilityPanel, VersionsPanel } from "./side-panels";
 import styles from "./schedule.module.css";
@@ -29,6 +30,7 @@ type Over = { dayId: string; index: number } | "pool" | null;
 
 export function ScheduleBoard({ projectId, initial, canEdit, archived, initialTab, today }: Props) {
   const api = useMemo(() => scheduleApi(projectId, initial.id), [projectId, initial.id]);
+  const toast = useToast();
   const [view, setView] = useState(initial);
   const [tab, setTab] = useState<Tab>(initialTab);
   const [error, setError] = useState<string | null>(null);
@@ -491,7 +493,7 @@ export function ScheduleBoard({ projectId, initial, canEdit, archived, initialTa
                 <div className={styles.addDay}>
                   <Button onClick={() => setDayDialog({})}>Add a day</Button>
                   {daysOutOfOrder && (
-                    <Button disabled={busy} onClick={() => void run(() => api.sortDays())}>
+                    <Button disabled={busy} onClick={() => void run(() => api.sortDays()).then((ok) => ok && toast.show("Days are now in date order."))}>
                       Sort days by date
                     </Button>
                   )}

@@ -25,10 +25,10 @@ export function AppShell({ children, userSlot, orgSlot, userName, unread = 0 }: 
 /** Project workspace layout: stage rail on the left, one focused work area on the right. */
 export function ProjectLayout({ rail, tabs, children }: { rail: ReactNode; tabs?: ReactNode; children: ReactNode }) {
   return (
-    <div className={styles.project}>
-      {rail}
+    <div className={styles.project} data-chrome-project="">
+      <div data-chrome="rail" style={{ display: "contents" }}>{rail}</div>
       <div className={styles.work}>
-        {tabs}
+        <div data-chrome="tabs" style={{ display: "contents" }}>{tabs}</div>
         {children}
       </div>
     </div>

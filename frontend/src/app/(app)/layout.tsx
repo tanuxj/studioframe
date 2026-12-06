@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
+import { ToastProvider } from "@/components/feedback/toast";
 import { Skeleton } from "@/components/feedback/skeleton";
 import { Button } from "@/components/ui/button";
 import { getSession } from "@/lib/backend/session";
@@ -25,7 +26,7 @@ async function Gate({ children }: { children: React.ReactNode }) {
         </form>
       }
     >
-      {children}
+      <ToastProvider>{children}</ToastProvider>
     </AppShell>
   );
 }

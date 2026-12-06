@@ -37,7 +37,7 @@ export async function exportShotList(userId: string, organizationId: string, pro
       r.shot.departmentNotes,
       r.priority,
       r.status,
-      r.shot.shootingDay,
+      r.shot.scheduledDay?.number ?? r.shot.shootingDay,
       r.frame,
       r.plan,
     ]),

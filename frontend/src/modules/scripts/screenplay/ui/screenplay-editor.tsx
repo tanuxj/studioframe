@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Download, Ellipsis, FileText, Hash, History as HistoryIcon, Lock, PanelLeftOpen, PanelRight, Printer, Redo2, Save, Search, Undo2, Unlock, Upload } from "lucide-react";
+import { ArrowLeft, Download, Ellipsis, FileText, Hash, History as HistoryIcon, Maximize2, Minimize2, Lock, PanelLeftOpen, PanelRight, Printer, Redo2, Save, Search, Undo2, Unlock, Upload } from "lucide-react";
 import { Banner } from "@/components/feedback/banner";
 import { Dialog } from "@/components/dialogs/dialog";
 import { Field, Input, Select, Textarea } from "@/components/forms/field";
@@ -18,6 +18,7 @@ import { paginate } from "@/modules/scripts/screenplay/paginate";
 import { caretOnEdgeLine, getCaretOffset, isSelectionCollapsed, setCaretOffset } from "./dom";
 import { HistoryDialog } from "./history-dialog";
 import { Navigator } from "./navigator";
+import { useToast } from "@/components/feedback/toast";
 import { ImportIntoDialog } from "./import-into-dialog";
 import { ContextPanel } from "./context-panel";
 import { Menu, menuLabel, menuSeparator } from "@/components/ui/menu";
@@ -80,6 +81,8 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameTo, setRenameTo] = useState("");
   const [navOpen, setNavOpen] = useState(true);
+  const [focusMode, setFocusMode] = useState(false);
+  const toast = useToast();
   const [sceneQuery, setSceneQuery] = useState("");
   const [panelOpen, setPanelOpen] = useState(false);
   const [titleOpen, setTitleOpen] = useState(false);
@@ -166,6 +169,20 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
     },
     [scriptId],
   );
+
+  // Focus mode: the app sidebar, header and project navigation step aside (see globals.css). Escape or the button brings them back.
+  useEffect(() => {
+    if (!focusMode) return;
+    document.documentElement.dataset.focus = "true";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.querySelector("dialog[open], [role=menu]")) setFocusMode(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      delete document.documentElement.dataset.focus;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [focusMode]);
 
   useEffect(() => {
     saveRef.current = doSave;
@@ -523,6 +540,7 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
     if (ok) {
       setVersionOpen(false);
       setVersionLabel("");
+      toast.show("Version saved. Find it in Version history.");
     }
   };
 
@@ -701,6 +719,7 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
                 { kind: "item", label: "Version history", hint: "Look back and restore an earlier version", icon: <HistoryIcon size={16} strokeWidth={1.75} />, onSelect: () => { setHistoryKey((k) => k + 1); setHistoryOpen(true); } },
                 ...(editable ? [{ kind: "item" as const, label: "Save a named version", hint: "Mark a point you may want to return to", icon: <Save size={16} strokeWidth={1.75} />, onSelect: () => setVersionOpen(true) }] : []),
                 { kind: "item", label: "Title page", hint: "Title, author, draft date, contact", icon: <FileText size={16} strokeWidth={1.75} />, onSelect: () => setTitleOpen(true) },
+                { kind: "item" as const, label: focusMode ? "Leave focus mode" : "Focus mode", hint: "Hide the app and project menus so only the page remains", icon: focusMode ? <Minimize2 size={16} strokeWidth={1.75} /> : <Maximize2 size={16} strokeWidth={1.75} />, onSelect: () => setFocusMode((f) => !f) },
                 ...(editable ? [{ kind: "item" as const, label: "Import into this script", hint: "Add a Fountain or Final Draft file, or replace the script", icon: <Upload size={16} strokeWidth={1.75} />, onSelect: () => setImportOpen(true) }] : []),
                 menuSeparator,
                 menuLabel("Export"),
@@ -924,6 +943,11 @@ export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLoc
           <Input value={renameTo} maxLength={60} onChange={(e) => setRenameTo(e.target.value)} />
         </Field>
       </Dialog>
+      {focusMode && (
+        <button type="button" className={styles.exitFocus} onClick={() => setFocusMode(false)}>
+          <Minimize2 size={14} strokeWidth={1.75} aria-hidden="true" /> Leave focus mode
+        </button>
+      )}
       <ImportIntoDialog open={importOpen} onClose={() => setImportOpen(false)} scriptId={scriptId} saveFirst={() => doSave()} />
       <Dialog
         open={versionOpen}

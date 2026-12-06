@@ -12,6 +12,8 @@ import * as scripts from "@/modules/scripts/service";
 import * as sb from "@/modules/storyboards/service";
 import * as fp from "@/modules/floorplans/service";
 import * as sl from "@/modules/shots/service";
+import { DEFAULT_VIEW, arrange } from "@/modules/shots/view";
+import * as schedule from "@/modules/schedule/service";
 import { exportShotList } from "@/modules/shots/export";
 import { parseFountain } from "@/modules/scripts/screenplay/fountain";
 
@@ -117,6 +119,49 @@ describe("shot lists", () => {
     expect((await err(sl.updateShot(ownerId, orgId, projectId, l.id, a, { shotNumber: "x".repeat(13) }))).code).toBe("validation");
     expect((await exportShotListText(l.id)).split(String.fromCharCode(13, 10))[2].startsWith("12A,")).toBe(true);
     expect((await sl.updateShot(ownerId, orgId, projectId, l.id, a, { shotNumber: "" })).number).toBe("2");
+  });
+
+  it("takes a shot's day from the schedule when its scene is planned on a shooting day", async () => {
+    const script = await scripts.createScript(ownerId, orgId, projectId, { title: "Draft", kind: "screenplay" });
+    await scripts.saveScript(ownerId, orgId, script.id, { baseVersion: script.version, content: parseFountain("INT. KITCHEN - NIGHT\n\nBob stirs.\n\nEXT. STREET - DAY\n\nAmy runs.") });
+    const heads = ((await scripts.getScript(ownerId, orgId, script.id)).content as { blocks: { id: string; type: string }[] }).blocks.filter((b) => b.type === "scene_heading");
+    const sch = await schedule.createSchedule(ownerId, orgId, projectId, { title: "Main" });
+    await schedule.createDay(ownerId, orgId, projectId, sch.id, { kind: "prep", date: "2026-06-01" });
+    await schedule.createDay(ownerId, orgId, projectId, sch.id, { kind: "shoot", date: "2026-06-02" });
+    const second = await schedule.createDay(ownerId, orgId, projectId, sch.id, { kind: "shoot", date: "2026-06-03" });
+    await schedule.createStrip(ownerId, orgId, projectId, sch.id, { kind: "scene", dayId: second.id, sceneBlockId: heads[0].id });
+    const l = await mk();
+    const a = l.shots[0].id;
+    const b = (await sl.createShot(ownerId, orgId, projectId, l.id, { description: "unplanned scene" })).id;
+    await sl.updateShot(ownerId, orgId, projectId, l.id, a, { scene: { scriptId: script.id, sceneBlockId: heads[0].id }, shootingDay: 9 });
+    await sl.updateShot(ownerId, orgId, projectId, l.id, b, { scene: { scriptId: script.id, sceneBlockId: heads[1].id }, shootingDay: 4 });
+    const shots = (await sl.getShotList(ownerId, orgId, projectId, l.id)).shots;
+    expect(shots[0].scheduledDay).toEqual({ number: 2, date: "2026-06-03" });
+    expect(shots[0].shootingDay).toBe(9);
+    expect(shots[1].scheduledDay).toBeNull();
+    const csvRows = (await exportShotListText(l.id)).split(String.fromCharCode(13, 10));
+    expect(csvRows[1].split(",").includes("2")).toBe(true);
+    const grouped = arrange(shots, { ...DEFAULT_VIEW, group: "day" }, () => "");
+    expect(grouped.map((g) => g.label)).toEqual(["Day 2", "Day 4"]);
+  });
+
+  it("changes or removes several shots at once, all or nothing", async () => {
+    const l = await mk();
+    const a = l.shots[0].id;
+    const b = (await sl.createShot(ownerId, orgId, projectId, l.id, { description: "B" })).id;
+    const c = (await sl.createShot(ownerId, orgId, projectId, l.id, { description: "C" })).id;
+    expect(await sl.bulkUpdateShots(ownerId, orgId, projectId, l.id, { ids: [a, b], patch: { status: "shot", shootingDay: 3, priority: "must" } })).toEqual({ updated: 2 });
+    const shots = (await sl.getShotList(ownerId, orgId, projectId, l.id)).shots;
+    expect(shots.map((s) => [s.status, s.shootingDay, s.priority])).toEqual([["shot", 3, "must"], ["shot", 3, "must"], ["planned", null, "normal"]]);
+    expect((await err(sl.bulkUpdateShots(ownerId, orgId, projectId, l.id, { ids: [a, "00000000-0000-4000-8000-000000000000"], patch: { status: "planned" } }))).code).toBe("not_found");
+    expect((await sl.getShotList(ownerId, orgId, projectId, l.id)).shots[0].status).toBe("shot");
+    expect((await err(sl.bulkUpdateShots(ownerId, orgId, projectId, l.id, { ids: [a], patch: {} }))).code).toBe("validation");
+    expect((await err(sl.bulkUpdateShots(ownerId, orgId, projectId, l.id, { ids: [a], patch: { description: "nope" } }))).code).toBe("validation");
+    expect((await err(sl.bulkUpdateShots(ownerId, orgId, projectId, l.id, { ids: [a], patch: { shootingDay: 0 } }))).code).toBe("validation");
+    expect((await err(sl.bulkDeleteShots(ownerId, orgId, projectId, l.id, { ids: [a, b, c] }))).code).toBe("conflict");
+    expect(await sl.bulkDeleteShots(ownerId, orgId, projectId, l.id, { ids: [a, c] })).toEqual({ deleted: 2 });
+    expect((await sl.getShotList(ownerId, orgId, projectId, l.id)).shots.map((s) => [s.id, s.position])).toEqual([[b, 1]]);
+    expect((await err(sl.bulkUpdateShots(otherOwnerId, otherOrgId, projectId, l.id, { ids: [b], patch: { status: "planned" } }))).code).toBe("not_found");
   });
 
   it("reorders only with the complete set of shots", async () => {

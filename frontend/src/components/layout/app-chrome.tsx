@@ -42,15 +42,15 @@ export function AppChrome({ sidebar, account, children }: { sidebar: ReactNode; 
       <a href="#main" className={styles.skip}>
         Skip to content
       </a>
-      <aside className={cn(styles.sidebar, open && styles.sidebarOpen)} aria-label="Sidebar">
+      <aside className={cn(styles.sidebar, open && styles.sidebarOpen)} aria-label="Sidebar" data-chrome="sidebar">
         <Link href="/home" className={styles.logo} aria-label="StudioFrame home">
           <BrandMark size={28} />
         </Link>
         {sidebar}
       </aside>
       {open && <button type="button" className={styles.scrim} aria-label="Close menu" onClick={() => setOpen(false)} />}
-      <div className={styles.body}>
-        <header className={styles.topbar}>
+      <div className={styles.body} data-chrome-body="">
+        <header className={styles.topbar} data-chrome="topbar">
           <button type="button" className={styles.menuButton} aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
               <path d="M4 7h16M4 12h16M4 17h16" />

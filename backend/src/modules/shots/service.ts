@@ -5,6 +5,8 @@ import { parse } from "@/server/validation";
 import { getSequelize } from "@/server/database/connection";
 import { recordAudit } from "@/server/audit/audit";
 import { authorize, isUuid } from "@/server/permissions/authorize";
+import { roleHas } from "@/server/permissions/defaults";
+import { Schedule, ScheduleDay, ScheduleStrip } from "@/server/database/models/schedule";
 import { Project } from "@/server/database/models/project";
 import { Script } from "@/server/database/models/script";
 import { FloorPlan } from "@/server/database/models/floor-plan";
@@ -38,6 +40,8 @@ export type ShotView = {
   priority: string;
   status: string;
   shootingDay: number | null;
+  /** When the shot's scene is on the schedule: that shooting day. It wins over the typed day in lists and exports. */
+  scheduledDay?: { number: number; date: string | null } | null;
   scene: SceneLink;
   frameId: string | null;
   floorPlanId: string | null;
@@ -86,6 +90,11 @@ const createListSchema = z.object({ title: titleSchema });
 const updateListSchema = z.object({ title: titleSchema.optional() });
 const patchSchema = z.object(shotFields);
 const createShotSchema = z.object({ ...shotFields, afterShotId: z.string().nullable().optional() });
+const bulkSchema = z.object({
+  ids: z.array(z.string()).min(1, "Choose at least one shot.").max(MAX_SHOTS),
+  patch: patchSchema.pick({ status: true, priority: true, shootingDay: true, shotSize: true, cameraAngle: true, cameraMovement: true }).refine((p) => Object.values(p).some((v) => v !== undefined), "Choose something to change."),
+});
+const bulkDeleteSchema = z.object({ ids: z.array(z.string()).min(1, "Choose at least one shot.").max(MAX_SHOTS) });
 const orderSchema = z.object({ ids: z.array(z.string()).min(1).max(MAX_SHOTS) });
 const makeFrameSchema = z.object({ storyboardId: z.string().nullable().optional() });
 
@@ -232,8 +241,26 @@ export async function listShotLists(userId: string, organizationId: string, proj
   });
 }
 
+/** For each scene on the project's schedules, the first shooting day it is planned on (days are numbered in order, shooting days only). */
+async function scheduledDays(organizationId: string, projectId: string): Promise<Map<string, { number: number; date: string | null }>> {
+  const out = new Map<string, { number: number; date: string | null }>();
+  const schedules = await Schedule.findAll({ where: { organizationId, projectId }, order: [["createdAt", "ASC"], ["id", "ASC"]], limit: 50 });
+  for (const sch of schedules) {
+    const days = await ScheduleDay.findAll({ where: { organizationId, scheduleId: sch.id }, order: [["position", "ASC"], ["id", "ASC"]] });
+    const numbered = new Map<string, { number: number; date: string | null }>();
+    let n = 0;
+    for (const d of days) if (d.kind === "shoot") numbered.set(d.id, { number: ++n, date: d.dayDate ?? null });
+    const strips = await ScheduleStrip.findAll({ where: { organizationId, scheduleId: sch.id, kind: "scene" }, order: [["position", "ASC"], ["id", "ASC"]] });
+    for (const st of strips) {
+      const day = numbered.get(st.dayId);
+      if (st.sceneBlockId && day && !out.has(st.sceneBlockId)) out.set(st.sceneBlockId, day);
+    }
+  }
+  return out;
+}
+
 export async function getShotList(userId: string, organizationId: string, projectId: string, listId: string): Promise<ShotListView> {
-  await authorize(userId, "shotlist:view", organizationId);
+  const member = await authorize(userId, "shotlist:view", organizationId);
   await projectFor(organizationId, projectId);
   const l = await listFor(organizationId, projectId, listId);
   const shots = await Shot.findAll({ where: { organizationId, shotListId: l.id }, order: [["position", "ASC"], ["id", "ASC"]], limit: MAX_SHOTS });
@@ -255,7 +282,9 @@ export async function getShotList(userId: string, organizationId: string, projec
   const floorPlans: Record<string, { id: string; title: string }> = {};
   if (planIds.length) for (const p of await FloorPlan.findAll({ where: { organizationId, projectId, id: { [Op.in]: planIds } } })) floorPlans[p.id] = { id: p.id, title: p.title };
 
-  return { id: l.id, projectId: l.projectId, title: l.title, shots: shots.map(shotView), frames, floorPlans, scenes: await sceneOptions(organizationId, projectId), updatedAt: l.updatedAt };
+  const days = roleHas(member.role, "schedule:view") ? await scheduledDays(organizationId, projectId) : new Map<string, { number: number; date: string | null }>();
+  const withDay = (s: Shot): ShotView => ({ ...shotView(s), scheduledDay: s.sceneBlockId ? (days.get(s.sceneBlockId) ?? null) : null });
+  return { id: l.id, projectId: l.projectId, title: l.title, shots: shots.map(withDay), frames, floorPlans, scenes: await sceneOptions(organizationId, projectId), updatedAt: l.updatedAt };
 }
 
 export async function createShotList(userId: string, organizationId: string, projectId: string, input: unknown): Promise<ShotListView> {
@@ -348,6 +377,42 @@ export async function updateShot(userId: string, organizationId: string, project
     await s.save({ transaction: t });
     await touch(l, userId, t);
     return shotView(s);
+  });
+}
+
+/** Change the same few fields on several shots at once (status, priority, shooting day, size, angle, movement). All or nothing. */
+export async function bulkUpdateShots(userId: string, organizationId: string, projectId: string, listId: string, input: unknown): Promise<{ updated: number }> {
+  await authorize(userId, "shotlist:edit", organizationId);
+  const data = parse(bulkSchema, input);
+  const ids = [...new Set(data.ids)];
+  return getSequelize().transaction(async (t) => {
+    const l = await writableList(organizationId, projectId, listId, t);
+    const shots = ids.every(isUuid) ? await Shot.findAll({ where: { organizationId, shotListId: l.id, id: { [Op.in]: ids } }, transaction: t }) : [];
+    if (shots.length !== ids.length) throw notFound("Shot");
+    for (const s of shots) {
+      await applyPatch(organizationId, projectId, s, data.patch, t);
+      s.updatedBy = userId;
+      await s.save({ transaction: t });
+    }
+    await touch(l, userId, t);
+    return { updated: shots.length };
+  });
+}
+
+/** Remove several shots; the rest are renumbered. A list always keeps at least one shot. */
+export async function bulkDeleteShots(userId: string, organizationId: string, projectId: string, listId: string, input: unknown): Promise<{ deleted: number }> {
+  await authorize(userId, "shotlist:edit", organizationId);
+  const data = parse(bulkDeleteSchema, input);
+  const ids = [...new Set(data.ids)];
+  return getSequelize().transaction(async (t) => {
+    const l = await writableList(organizationId, projectId, listId, t);
+    const shots = ids.every(isUuid) ? await Shot.findAll({ where: { organizationId, shotListId: l.id, id: { [Op.in]: ids } }, transaction: t }) : [];
+    if (shots.length !== ids.length) throw notFound("Shot");
+    if ((await Shot.count({ where: { organizationId, shotListId: l.id }, transaction: t })) - shots.length < 1) throw new AppError("conflict", "A shot list needs at least one shot.");
+    await Shot.destroy({ where: { organizationId, shotListId: l.id, id: { [Op.in]: ids } }, transaction: t });
+    await renumber(organizationId, l.id, t);
+    await touch(l, userId, t);
+    return { deleted: shots.length };
   });
 }
 

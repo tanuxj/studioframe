@@ -199,3 +199,8 @@ a:hover {
   font-style: italic;
   font-display: swap;
 }
+
+/* Focus mode (screenplay editor): the app sidebar, header and project navigation step aside. The page sets data-focus on <html>. */
+html[data-focus] [data-chrome] { display: none !important; }
+html[data-focus] [data-chrome-body] { margin-left: 0 !important; }
+html[data-focus] [data-chrome-project] { display: block !important; }

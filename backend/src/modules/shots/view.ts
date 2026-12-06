@@ -42,7 +42,8 @@ export function arrange(shots: ShotView[], o: ViewOptions, sceneLabelOf: (l: Sce
     if (o.group === "scene") return s.scene ? [sceneKey(s.scene), sceneLabelOf(s.scene) || "Scene"] : ["none", "No scene"];
     if (o.group === "status") return [s.status, statusLabel(s.status)];
     if (o.group === "priority") return [s.priority, priorityLabel(s.priority)];
-    return s.shootingDay ? [`day-${s.shootingDay}`, `Day ${s.shootingDay}`] : ["none", "No shooting day"];
+    const day = s.scheduledDay?.number ?? s.shootingDay;
+    return day ? [`day-${day}`, `Day ${day}`] : ["none", "No shooting day"];
   };
   for (const s of rows) {
     const [key, label] = keyOf(s);

@@ -1,0 +1,8 @@
+.region { position: fixed; left: 50%; bottom: var(--space-5); transform: translateX(-50%); z-index: 60; display: grid; gap: var(--space-2); width: min(92vw, 26rem); pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--color-border-strong); background: var(--color-text); color: #fff; font-size: var(--text-body-sm, 0.875rem); box-shadow: 0 6px 20px rgba(23, 26, 35, 0.25); }
+.success { border-left: 4px solid var(--color-success); }
+.error { border-left: 4px solid var(--color-danger); }
+.info { border-left: 4px solid var(--color-accent); }
+.close { font: inherit; font-size: 1.1rem; line-height: 1; color: inherit; opacity: 0.7; background: none; border: 0; cursor: pointer; padding: 0 2px; }
+.close:hover { opacity: 1; }
+.close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 2px; }

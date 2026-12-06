@@ -120,42 +120,43 @@ import * as r115 from "./projects/[projectId]/shot-lists/[listId]/route";
 import * as r116 from "./projects/[projectId]/shot-lists/[listId]/export/route";
 import * as r117 from "./projects/[projectId]/shot-lists/[listId]/order/route";
 import * as r118 from "./projects/[projectId]/shot-lists/[listId]/shots/route";
-import * as r119 from "./projects/[projectId]/shot-lists/[listId]/shots/[shotId]/route";
-import * as r120 from "./projects/[projectId]/shot-lists/[listId]/shots/[shotId]/duplicate/route";
-import * as r121 from "./projects/[projectId]/shot-lists/[listId]/shots/[shotId]/frame/route";
-import * as r122 from "./projects/[projectId]/storyboards/route";
-import * as r123 from "./projects/[projectId]/storyboards/[storyboardId]/route";
-import * as r124 from "./projects/[projectId]/storyboards/[storyboardId]/frames/route";
-import * as r125 from "./projects/[projectId]/storyboards/[storyboardId]/frames/[frameId]/route";
-import * as r126 from "./projects/[projectId]/storyboards/[storyboardId]/frames/[frameId]/drawing/route";
-import * as r127 from "./projects/[projectId]/storyboards/[storyboardId]/frames/[frameId]/duplicate/route";
-import * as r128 from "./projects/[projectId]/storyboards/[storyboardId]/frames/[frameId]/sketch/takes/route";
-import * as r129 from "./projects/[projectId]/storyboards/[storyboardId]/frames/[frameId]/sketch/takes/[takeId]/route";
-import * as r130 from "./projects/[projectId]/storyboards/[storyboardId]/frames/[frameId]/sketch/takes/[takeId]/accept/route";
-import * as r131 from "./projects/[projectId]/storyboards/[storyboardId]/frames/[frameId]/sketch/takes/[takeId]/discard/route";
-import * as r132 from "./projects/[projectId]/storyboards/[storyboardId]/frames/[frameId]/sketch/takes/[takeId]/retry/route";
-import * as r133 from "./projects/[projectId]/storyboards/[storyboardId]/frames/[frameId]/sketch/transcribe/route";
-import * as r134 from "./projects/[projectId]/storyboards/[storyboardId]/order/route";
-import * as r135 from "./projects/[projectId]/storyboards/[storyboardId]/sequences/route";
-import * as r136 from "./projects/[projectId]/storyboards/[storyboardId]/sequences/[sequenceId]/route";
-import * as r137 from "./projects/[projectId]/tasks/route";
-import * as r138 from "./scripts/[id]/route";
-import * as r139 from "./scripts/[id]/comments/route";
-import * as r140 from "./scripts/[id]/duplicate/route";
-import * as r141 from "./scripts/[id]/export/route";
-import * as r142 from "./scripts/[id]/import/route";
-import * as r143 from "./scripts/[id]/lock/route";
-import * as r144 from "./scripts/[id]/restore/route";
-import * as r145 from "./scripts/[id]/revisions/route";
-import * as r146 from "./scripts/[id]/revisions/[revisionId]/route";
-import * as r147 from "./scripts/[id]/tasks/route";
-import * as r148 from "./session/route";
-import * as r149 from "./shared/call-sheets/[token]/route";
-import * as r150 from "./shared/call-sheets/[token]/acknowledge/route";
-import * as r151 from "./shared/files/[token]/route";
-import * as r152 from "./sketch/availability/route";
-import * as r153 from "./tasks/mine/route";
-import * as r154 from "./tasks/[taskId]/route";
+import * as r119 from "./projects/[projectId]/shot-lists/[listId]/shots/bulk/route";
+import * as r120 from "./projects/[projectId]/shot-lists/[listId]/shots/[shotId]/route";
+import * as r121 from "./projects/[projectId]/shot-lists/[listId]/shots/[shotId]/duplicate/route";
+import * as r122 from "./projects/[projectId]/shot-lists/[listId]/shots/[shotId]/frame/route";
+import * as r123 from "./projects/[projectId]/storyboards/route";
+import * as r124 from "./projects/[projectId]/storyboards/[storyboardId]/route";
+import * as r125 from "./projects/[projectId]/storyboards/[storyboardId]/frames/route";
+import * as r126 from "./projects/[projectId]/storyboards/[storyboardId]/frames/[frameId]/route";
+import * as r127 from "./projects/[projectId]/storyboards/[storyboardId]/frames/[frameId]/drawing/route";
+import * as r128 from "./projects/[projectId]/storyboards/[storyboardId]/frames/[frameId]/duplicate/route";
+import * as r129 from "./projects/[projectId]/storyboards/[storyboardId]/frames/[frameId]/sketch/takes/route";
+import * as r130 from "./projects/[projectId]/storyboards/[storyboardId]/frames/[frameId]/sketch/takes/[takeId]/route";
+import * as r131 from "./projects/[projectId]/storyboards/[storyboardId]/frames/[frameId]/sketch/takes/[takeId]/accept/route";
+import * as r132 from "./projects/[projectId]/storyboards/[storyboardId]/frames/[frameId]/sketch/takes/[takeId]/discard/route";
+import * as r133 from "./projects/[projectId]/storyboards/[storyboardId]/frames/[frameId]/sketch/takes/[takeId]/retry/route";
+import * as r134 from "./projects/[projectId]/storyboards/[storyboardId]/frames/[frameId]/sketch/transcribe/route";
+import * as r135 from "./projects/[projectId]/storyboards/[storyboardId]/order/route";
+import * as r136 from "./projects/[projectId]/storyboards/[storyboardId]/sequences/route";
+import * as r137 from "./projects/[projectId]/storyboards/[storyboardId]/sequences/[sequenceId]/route";
+import * as r138 from "./projects/[projectId]/tasks/route";
+import * as r139 from "./scripts/[id]/route";
+import * as r140 from "./scripts/[id]/comments/route";
+import * as r141 from "./scripts/[id]/duplicate/route";
+import * as r142 from "./scripts/[id]/export/route";
+import * as r143 from "./scripts/[id]/import/route";
+import * as r144 from "./scripts/[id]/lock/route";
+import * as r145 from "./scripts/[id]/restore/route";
+import * as r146 from "./scripts/[id]/revisions/route";
+import * as r147 from "./scripts/[id]/revisions/[revisionId]/route";
+import * as r148 from "./scripts/[id]/tasks/route";
+import * as r149 from "./session/route";
+import * as r150 from "./shared/call-sheets/[token]/route";
+import * as r151 from "./shared/call-sheets/[token]/acknowledge/route";
+import * as r152 from "./shared/files/[token]/route";
+import * as r153 from "./sketch/availability/route";
+import * as r154 from "./tasks/mine/route";
+import * as r155 from "./tasks/[taskId]/route";
 
 export const routes: RouteEntry[] = [
   { path: "/api/account/password", module: r0 },
@@ -277,40 +278,41 @@ export const routes: RouteEntry[] = [
   { path: "/api/projects/:projectId/shot-lists/:listId/export", module: r116 },
   { path: "/api/projects/:projectId/shot-lists/:listId/order", module: r117 },
   { path: "/api/projects/:projectId/shot-lists/:listId/shots", module: r118 },
-  { path: "/api/projects/:projectId/shot-lists/:listId/shots/:shotId", module: r119 },
-  { path: "/api/projects/:projectId/shot-lists/:listId/shots/:shotId/duplicate", module: r120 },
-  { path: "/api/projects/:projectId/shot-lists/:listId/shots/:shotId/frame", module: r121 },
-  { path: "/api/projects/:projectId/storyboards", module: r122 },
-  { path: "/api/projects/:projectId/storyboards/:storyboardId", module: r123 },
-  { path: "/api/projects/:projectId/storyboards/:storyboardId/frames", module: r124 },
-  { path: "/api/projects/:projectId/storyboards/:storyboardId/frames/:frameId", module: r125 },
-  { path: "/api/projects/:projectId/storyboards/:storyboardId/frames/:frameId/drawing", module: r126 },
-  { path: "/api/projects/:projectId/storyboards/:storyboardId/frames/:frameId/duplicate", module: r127 },
-  { path: "/api/projects/:projectId/storyboards/:storyboardId/frames/:frameId/sketch/takes", module: r128 },
-  { path: "/api/projects/:projectId/storyboards/:storyboardId/frames/:frameId/sketch/takes/:takeId", module: r129 },
-  { path: "/api/projects/:projectId/storyboards/:storyboardId/frames/:frameId/sketch/takes/:takeId/accept", module: r130 },
-  { path: "/api/projects/:projectId/storyboards/:storyboardId/frames/:frameId/sketch/takes/:takeId/discard", module: r131 },
-  { path: "/api/projects/:projectId/storyboards/:storyboardId/frames/:frameId/sketch/takes/:takeId/retry", module: r132 },
-  { path: "/api/projects/:projectId/storyboards/:storyboardId/frames/:frameId/sketch/transcribe", module: r133 },
-  { path: "/api/projects/:projectId/storyboards/:storyboardId/order", module: r134 },
-  { path: "/api/projects/:projectId/storyboards/:storyboardId/sequences", module: r135 },
-  { path: "/api/projects/:projectId/storyboards/:storyboardId/sequences/:sequenceId", module: r136 },
-  { path: "/api/projects/:projectId/tasks", module: r137 },
-  { path: "/api/scripts/:id", module: r138 },
-  { path: "/api/scripts/:id/comments", module: r139 },
-  { path: "/api/scripts/:id/duplicate", module: r140 },
-  { path: "/api/scripts/:id/export", module: r141 },
-  { path: "/api/scripts/:id/import", module: r142 },
-  { path: "/api/scripts/:id/lock", module: r143 },
-  { path: "/api/scripts/:id/restore", module: r144 },
-  { path: "/api/scripts/:id/revisions", module: r145 },
-  { path: "/api/scripts/:id/revisions/:revisionId", module: r146 },
-  { path: "/api/scripts/:id/tasks", module: r147 },
-  { path: "/api/session", module: r148 },
-  { path: "/api/shared/call-sheets/:token", module: r149 },
-  { path: "/api/shared/call-sheets/:token/acknowledge", module: r150 },
-  { path: "/api/shared/files/:token", module: r151 },
-  { path: "/api/sketch/availability", module: r152 },
-  { path: "/api/tasks/mine", module: r153 },
-  { path: "/api/tasks/:taskId", module: r154 },
+  { path: "/api/projects/:projectId/shot-lists/:listId/shots/bulk", module: r119 },
+  { path: "/api/projects/:projectId/shot-lists/:listId/shots/:shotId", module: r120 },
+  { path: "/api/projects/:projectId/shot-lists/:listId/shots/:shotId/duplicate", module: r121 },
+  { path: "/api/projects/:projectId/shot-lists/:listId/shots/:shotId/frame", module: r122 },
+  { path: "/api/projects/:projectId/storyboards", module: r123 },
+  { path: "/api/projects/:projectId/storyboards/:storyboardId", module: r124 },
+  { path: "/api/projects/:projectId/storyboards/:storyboardId/frames", module: r125 },
+  { path: "/api/projects/:projectId/storyboards/:storyboardId/frames/:frameId", module: r126 },
+  { path: "/api/projects/:projectId/storyboards/:storyboardId/frames/:frameId/drawing", module: r127 },
+  { path: "/api/projects/:projectId/storyboards/:storyboardId/frames/:frameId/duplicate", module: r128 },
+  { path: "/api/projects/:projectId/storyboards/:storyboardId/frames/:frameId/sketch/takes", module: r129 },
+  { path: "/api/projects/:projectId/storyboards/:storyboardId/frames/:frameId/sketch/takes/:takeId", module: r130 },
+  { path: "/api/projects/:projectId/storyboards/:storyboardId/frames/:frameId/sketch/takes/:takeId/accept", module: r131 },
+  { path: "/api/projects/:projectId/storyboards/:storyboardId/frames/:frameId/sketch/takes/:takeId/discard", module: r132 },
+  { path: "/api/projects/:projectId/storyboards/:storyboardId/frames/:frameId/sketch/takes/:takeId/retry", module: r133 },
+  { path: "/api/projects/:projectId/storyboards/:storyboardId/frames/:frameId/sketch/transcribe", module: r134 },
+  { path: "/api/projects/:projectId/storyboards/:storyboardId/order", module: r135 },
+  { path: "/api/projects/:projectId/storyboards/:storyboardId/sequences", module: r136 },
+  { path: "/api/projects/:projectId/storyboards/:storyboardId/sequences/:sequenceId", module: r137 },
+  { path: "/api/projects/:projectId/tasks", module: r138 },
+  { path: "/api/scripts/:id", module: r139 },
+  { path: "/api/scripts/:id/comments", module: r140 },
+  { path: "/api/scripts/:id/duplicate", module: r141 },
+  { path: "/api/scripts/:id/export", module: r142 },
+  { path: "/api/scripts/:id/import", module: r143 },
+  { path: "/api/scripts/:id/lock", module: r144 },
+  { path: "/api/scripts/:id/restore", module: r145 },
+  { path: "/api/scripts/:id/revisions", module: r146 },
+  { path: "/api/scripts/:id/revisions/:revisionId", module: r147 },
+  { path: "/api/scripts/:id/tasks", module: r148 },
+  { path: "/api/session", module: r149 },
+  { path: "/api/shared/call-sheets/:token", module: r150 },
+  { path: "/api/shared/call-sheets/:token/acknowledge", module: r151 },
+  { path: "/api/shared/files/:token", module: r152 },
+  { path: "/api/sketch/availability", module: r153 },
+  { path: "/api/tasks/mine", module: r154 },
+  { path: "/api/tasks/:taskId", module: r155 },
 ];

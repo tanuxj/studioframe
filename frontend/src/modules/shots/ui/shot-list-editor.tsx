@@ -121,6 +121,11 @@ export function ShotListEditor({ projectId, initial, targets: initialTargets, ca
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [bulk, setBulk] = useState({ status: "", priority: "", day: "" });
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
   const editable = canEdit && !archived;
 
   const sceneLabelOf = (l: SceneLink) => (l ? (list.scenes.find((s) => s.scriptId === l.scriptId && s.sceneBlockId === l.sceneBlockId)?.label ?? "") : "");
@@ -187,6 +192,55 @@ export function ShotListEditor({ projectId, initial, targets: initialTargets, ca
         await reload();
       }
     });
+  const togglePick = (id: string) =>
+    setPicked((p) => {
+      const n = new Set(p);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const pickedIds = list.shots.filter((s) => picked.has(s.id)).map((s) => s.id);
+  const allShownPicked = shown > 0 && groups.every((g) => g.shots.every((s) => picked.has(s.id)));
+  const applyBulk = () => {
+    const patch: Parameters<typeof api.bulkUpdate>[1] = {};
+    if (bulk.status) patch.status = bulk.status;
+    if (bulk.priority) patch.priority = bulk.priority;
+    if (bulk.day.trim()) {
+      const n = Number(bulk.day);
+      if (!Number.isInteger(n) || n < 1 || n > MAX_SHOOTING_DAY) return setMessage(`Enter a day number from 1 to ${MAX_SHOOTING_DAY}.`);
+      patch.shootingDay = n;
+    }
+    if (Object.keys(patch).length === 0) return setMessage("Choose a status, priority or day to apply.");
+    void run(async () => {
+      await api.bulkUpdate(pickedIds, patch);
+      await reload();
+      setBulk({ status: "", priority: "", day: "" });
+      setMessage(`Updated ${pickedIds.length} ${pickedIds.length === 1 ? "shot" : "shots"}.`);
+    });
+  };
+  const removePicked = () =>
+    run(async () => {
+      await api.bulkDelete(pickedIds);
+      setPicked(new Set());
+      if (openId && pickedIds.includes(openId)) setOpenId(null);
+      await reload();
+    });
+  /** Drop the dragged shot in front of another one. */
+  const dropBefore = (targetId: string) => {
+    const from = dragId;
+    setDragId(null);
+    setOverId(null);
+    if (!from || from === targetId) return;
+    void run(async () => {
+      const ids = list.shots.map((s) => s.id).filter((x) => x !== from);
+      ids.splice(ids.indexOf(targetId), 0, from);
+      try {
+        await api.reorder(ids);
+      } finally {
+        await reload();
+      }
+    });
+  };
   const rename = async () => {
     const next = title.trim();
     if (!editable || next === list.title) return;
@@ -330,9 +384,45 @@ export function ShotListEditor({ projectId, initial, targets: initialTargets, ca
             <p className={styles.empty}>No shots match. Change the filters or reset the view.</p>
           ) : mode === "table" ? (
             <div className={styles.tableWrap}>
+              {editable && pickedIds.length > 0 && (
+                <div className={styles.bulkBar} role="group" aria-label="Change the selected shots" data-testid="bulk-bar">
+                  <strong>{pickedIds.length} selected</strong>
+                  <Select aria-label="Set status" value={bulk.status} onChange={(e) => setBulk((b) => ({ ...b, status: e.target.value }))}>
+                    <option value="">Status…</option>
+                    {SHOT_STATUSES.map((o) => (
+                      <option key={o.key} value={o.key}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </Select>
+                  <Select aria-label="Set priority" value={bulk.priority} onChange={(e) => setBulk((b) => ({ ...b, priority: e.target.value }))}>
+                    <option value="">Priority…</option>
+                    {PRIORITIES.map((o) => (
+                      <option key={o.key} value={o.key}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </Select>
+                  <Input aria-label="Set shooting day" className={styles.dayInput} inputMode="numeric" placeholder="Day" value={bulk.day} onChange={(e) => setBulk((b) => ({ ...b, day: e.target.value }))} />
+                  <Button variant="primary" disabled={busy} onClick={applyBulk}>
+                    Apply
+                  </Button>
+                  <Button variant="danger" disabled={busy || pickedIds.length >= list.shots.length} onClick={() => setConfirmBulkDelete(true)}>
+                    Delete selected
+                  </Button>
+                  <Button variant="ghost" onClick={() => setPicked(new Set())}>
+                    Clear
+                  </Button>
+                </div>
+              )}
               <table className={styles.table} data-testid="shot-table">
                 <thead>
                   <tr>
+                    {editable && (
+                      <th scope="col" className={styles.pick}>
+                        <input type="checkbox" aria-label="Select all shown shots" checked={allShownPicked} onChange={(e) => setPicked(e.target.checked ? new Set(groups.flatMap((g) => g.shots.map((x) => x.id))) : new Set())} />
+                      </th>
+                    )}
                     <th scope="col">#</th>
                     <th scope="col">Frame</th>
                     <th scope="col">Scene</th>
@@ -353,7 +443,7 @@ export function ShotListEditor({ projectId, initial, targets: initialTargets, ca
                   <tbody key={g.key}>
                     {g.label && (
                       <tr className={styles.groupRow}>
-                        <th colSpan={12} scope="colgroup">
+                        <th colSpan={13} scope="colgroup">
                           {g.label} <span className={styles.muted}>· {g.shots.length}</span>
                         </th>
                       </tr>
@@ -361,7 +451,34 @@ export function ShotListEditor({ projectId, initial, targets: initialTargets, ca
                     {g.shots.map((s) => {
                       const f = frameOf(s);
                       return (
-                        <tr key={s.id} className={cn(openId === s.id && styles.selected)} data-testid="shot-row">
+                        <tr
+                          key={s.id}
+                          className={cn(openId === s.id && styles.selected, picked.has(s.id) && styles.picked, overId === s.id && dragId !== s.id && styles.dropTarget, dragId === s.id && styles.dragging)}
+                          data-testid="shot-row"
+                          draggable={canReorder && !busy}
+                          onDragStart={(e) => {
+                            e.dataTransfer.effectAllowed = "move";
+                            setDragId(s.id);
+                          }}
+                          onDragOver={(e) => {
+                            if (!dragId) return;
+                            e.preventDefault();
+                            if (overId !== s.id) setOverId(s.id);
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            dropBefore(s.id);
+                          }}
+                          onDragEnd={() => {
+                            setDragId(null);
+                            setOverId(null);
+                          }}
+                        >
+                          {editable && (
+                            <td className={styles.pick}>
+                              <input type="checkbox" aria-label={`Select shot ${s.number}`} checked={picked.has(s.id)} onChange={() => togglePick(s.id)} />
+                            </td>
+                          )}
                           <td className={styles.num}>{s.number}</td>
                           <td className={styles.frameCell}>{f ? <FrameThumb doc={f.drawing} /> : <span className={styles.noFrame}>None</span>}</td>
                           <td className={styles.sceneCell}>{sceneLabelOf(s.scene) || <span className={styles.muted}>No scene</span>}</td>
@@ -372,7 +489,7 @@ export function ShotListEditor({ projectId, initial, targets: initialTargets, ca
                           <td>{clock(s.durationSeconds)}</td>
                           <td>{priorityLabel(s.priority)}</td>
                           <td>{statusSelect(s)}</td>
-                          <td>{s.shootingDay ?? ""}</td>
+                          <td title={s.scheduledDay ? "From the schedule" : undefined}>{s.scheduledDay?.number ?? s.shootingDay ?? ""}</td>
                           <td className={styles.rowActions}>
                             <Button variant="ghost" aria-label={`${editable ? "Edit" : "Open"} shot ${s.position}`} onClick={() => setOpenId(s.id)}>
                               {editable ? "Edit" : "Open"}
@@ -455,6 +572,27 @@ export function ShotListEditor({ projectId, initial, targets: initialTargets, ca
         )}
       </div>
 
+      <Dialog
+        open={confirmBulkDelete}
+        onClose={() => setConfirmBulkDelete(false)}
+        title={`Delete ${pickedIds.length} shots?`}
+        actions={
+          <>
+            <Button onClick={() => setConfirmBulkDelete(false)}>Keep them</Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                setConfirmBulkDelete(false);
+                void removePicked();
+              }}
+            >
+              Delete shots
+            </Button>
+          </>
+        }
+      >
+        <p>The selected shots are removed and the rest are renumbered. Their storyboard frames and floor plans are not deleted.</p>
+      </Dialog>
       <Dialog
         open={confirmDelete !== null}
         onClose={() => setConfirmDelete(null)}
