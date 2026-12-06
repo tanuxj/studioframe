@@ -11,6 +11,9 @@ import * as tasks from "@/modules/tasks/service";
 import * as budget from "@/modules/budget/service";
 import * as post from "@/modules/post/service";
 import * as reports from "@/modules/reports/service";
+import * as scripts from "@/modules/scripts/service";
+import * as sc from "@/modules/schedule/service";
+import { parseFountain } from "@/modules/scripts/screenplay/fountain";
 
 const sequelize = getSequelize();
 const mkUser = (name: string) => User.create({ email: `${name}@example.com`, name, passwordHash: "x", emailVerifiedAt: new Date() });
@@ -48,6 +51,8 @@ async function seed() {
   await tasks.createProjectTask(producerId, orgId, projectId, { title: "Later", assigneeIds: [crewId], dueDate: "2999-01-01" });
 }
 
+const FOUNTAIN = ["INT. KITCHEN - DAY", "", "Bob eats.", "", "EXT. STREET - NIGHT", "", "Amy runs.", "", "INT. CAR - DAY", "", "They drive.", ""].join(String.fromCharCode(10));
+
 describe("project report", () => {
   it("adds up every part of the production for a producer", async () => {
     await seed();
@@ -57,8 +62,15 @@ describe("project report", () => {
     expect(r.post).toMatchObject({ total: 2, overdue: 1, awaitingReview: 1, openNotes: 1, byStatus: { in_review: 1, todo: 1 } });
     expect(r.tasks).toEqual({ todo: 2, inProgress: 0, done: 0, overdue: 1 });
     expect(r.team).toEqual({ people: 0, locations: 1, locationsBooked: 1, locationsNeedingPermit: 1 });
-    expect(r.schedule).toEqual({ shootDays: 0, scenesScheduled: 0, publishedCallSheets: 0, draftCallSheets: 0 });
+    expect(r.schedule).toEqual({ shootDays: 0, scenesScheduled: 0, scenesTotal: 0, publishedCallSheets: 0, draftCallSheets: 0 });
     expect(r.shooting).toEqual({ scenesShot: 0, scenesPartial: 0, scenesSkipped: 0, scenesLogged: 0 });
+  });
+
+  it("counts the scenes in the scheduled screenplay so progress has a total", async () => {
+    const script = await scripts.createScript(ownerId, orgId, projectId, { title: "Draft", kind: "screenplay" });
+    await scripts.saveScript(ownerId, orgId, script.id, { baseVersion: script.version, content: parseFountain(FOUNTAIN) });
+    await sc.createSchedule(ownerId, orgId, projectId, { title: "Main" });
+    expect((await reports.projectReport(ownerId, orgId, projectId)).schedule).toMatchObject({ scenesTotal: 3, scenesScheduled: 0 });
   });
 
   it("leaves out the parts a person may not see, instead of showing them empty", async () => {

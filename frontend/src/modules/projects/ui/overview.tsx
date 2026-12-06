@@ -49,7 +49,7 @@ function Empty({ icon, title, text, action }: { icon: ReactNode; title: string; 
 export function ProgressStrip({ projectId, report }: { projectId: string; report: ProjectReport | null }) {
   type Stat = { key: string; label: string; value: number; total: number | null; sub: string; href: string; warn?: boolean };
   const stats: Stat[] = [];
-  if (report?.schedule) stats.push({ key: "scheduled", label: "Scenes scheduled", value: report.schedule.scenesScheduled, total: null, sub: `${report.schedule.shootDays} shoot day${report.schedule.shootDays === 1 ? "" : "s"}`, href: "/schedule" });
+  if (report?.schedule) stats.push({ key: "scheduled", label: "Scenes scheduled", value: report.schedule.scenesScheduled, total: report.schedule.scenesTotal > 0 ? report.schedule.scenesTotal : null, sub: `${report.schedule.shootDays} shoot day${report.schedule.shootDays === 1 ? "" : "s"}`, href: "/schedule" });
   if (report?.shooting && report.schedule) stats.push({ key: "logged", label: "Scenes logged", value: report.shooting.scenesLogged, total: report.schedule.scenesScheduled, sub: `${report.shooting.scenesShot} shot`, href: "/on-set" });
   if (report?.tasks) {
     const total = report.tasks.todo + report.tasks.inProgress + report.tasks.done;
@@ -82,12 +82,13 @@ export function ProgressStrip({ projectId, report }: { projectId: string; report
 
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ");
 
-export function UpcomingShootDays({ projectId, sheets }: { projectId: string; sheets: CallSheetSummary[] | null }) {
+export function UpcomingShootDays({ projectId, sheets, startDate, endDate }: { projectId: string; sheets: CallSheetSummary[] | null; startDate?: string | null; endDate?: string | null }) {
   const today = new Date().toISOString().slice(0, 10);
   const upcoming = (sheets ?? [])
     .filter((s) => s.shootDate && s.shootDate >= today)
     .sort((a, b) => (a.shootDate! < b.shootDate! ? -1 : 1))
     .slice(0, 4);
+  const milestones = [startDate ? { label: "Project starts", date: startDate } : null, endDate ? { label: "Project wraps", date: endDate } : null].filter((m): m is { label: string; date: string } => !!m && m.date >= today);
   return (
     <Section id="ov-days" title="Upcoming shoot days" action={<Link href={`/projects/${projectId}/call-sheets`}>Call sheets</Link>}>
       {upcoming.length === 0 ? (
@@ -114,6 +115,7 @@ export function UpcomingShootDays({ projectId, sheets }: { projectId: string; sh
                   <span className={styles.muted}>
                     {day(s.shootDate!)}
                     {s.generalCall ? ` · call ${s.generalCall}` : ""}
+                    {s.locations.length ? ` · ${s.locations.slice(0, 2).join(", ")}${s.locations.length > 2 ? ` +${s.locations.length - 2}` : ""}` : ""}
                     {s.status === "published" && s.counts.sent > 0 ? ` · ${s.counts.acknowledged} of ${s.counts.sent} acknowledged` : ""}
                   </span>
                 </div>
@@ -122,6 +124,11 @@ export function UpcomingShootDays({ projectId, sheets }: { projectId: string; sh
             );
           })}
         </ul>
+      )}
+      {milestones.length > 0 && (
+        <p className={styles.muted} data-testid="project-dates">
+          {milestones.map((m) => `${m.label} ${day(m.date)}`).join(" · ")}
+        </p>
       )}
     </Section>
   );

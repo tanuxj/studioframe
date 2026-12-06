@@ -55,9 +55,9 @@ describe("navigation config", () => {
 });
 
 describe("GlobalNavView", () => {
-  const items = globalNav.map((i) => (i.key === "home" || i.key === "projects" ? { ...i, available: true } : i));
+  const items = globalNav.map((i) => ({ ...i, available: i.key !== "calendar" }));
 
-  it("links available items, marks the current page, and disables unbuilt ones", () => {
+  it("links available items, marks the current page, and disables items that are switched off", () => {
     render(<GlobalNavView items={items} pathname="/projects/abc" />);
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(within(nav).getByRole("link", { name: "Projects" })).toHaveAttribute("aria-current", "page");

@@ -50,6 +50,8 @@ export type CallSheetSummary = {
   outdated: boolean;
   publishedAt: Date | null;
   counts: { sent: number; viewed: number; acknowledged: number };
+  /** Where the day shoots: the location names on the sheet. */
+  locations: string[];
 };
 export type VersionView = { id: string; version: number; note: string | null; createdAt: Date; createdByName: string | null };
 export type CallSheetView = {
@@ -233,6 +235,7 @@ async function summaries(organizationId: string, rows: CallSheet[]): Promise<Cal
       version: r.version,
       outdated: !!stale.get(r.id),
       publishedAt: r.publishedAt ?? null,
+      locations: storedContent(r).locations.map((l) => l.name).slice(0, 5),
       counts: { sent: mine.filter((x) => x.status === "sent").length, viewed: mine.filter((x) => x.status === "viewed").length, acknowledged: mine.filter((x) => x.status === "acknowledged").length },
     };
   });

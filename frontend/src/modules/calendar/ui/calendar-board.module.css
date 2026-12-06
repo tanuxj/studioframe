@@ -1,0 +1,37 @@
+.bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
+.nav { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.nav h2 { margin: 0 0 0 var(--space-2); font-size: var(--text-heading); }
+.modes { display: inline-flex; border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; background: var(--color-surface); }
+.mode { font: inherit; font-size: var(--text-meta); padding: var(--space-1) var(--space-3); border: 0; background: transparent; color: var(--color-text-muted); cursor: pointer; }
+.mode:focus-visible { outline: none; box-shadow: inset var(--focus-ring); }
+.modeOn { background: var(--color-accent-soft); color: var(--color-accent); font-weight: 600; }
+.filters { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-3); }
+.field { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-meta); color: var(--color-text-muted); }
+.field select { font: inherit; font-size: var(--text-meta); padding: 4px var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); max-width: 14rem; }
+.chip { position: relative; display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-meta); padding: 4px var(--space-3); border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text-muted); cursor: pointer; }
+.chip input { position: absolute; opacity: 0; width: 0; height: 0; }
+.chip:focus-within { box-shadow: var(--focus-ring); }
+.chipOn { color: var(--color-text); border-color: var(--color-border-strong); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--edge, var(--color-text-faint)); }
+.error { color: var(--color-danger); background: var(--color-danger-soft); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); font-size: var(--text-meta); }
+.note { color: var(--color-text-muted); font-size: var(--text-meta); }
+.wrap { overflow-x: auto; }
+.wrap[aria-busy="true"] { opacity: 0.6; }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(8rem, 1fr)); border-top: 1px solid var(--color-border); border-left: 1px solid var(--color-border); min-width: 58rem; background: var(--color-surface); }
+.head { padding: var(--space-1) var(--space-2); font-size: var(--text-meta); font-weight: 600; color: var(--color-text-muted); background: var(--color-canvas); border-right: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
+.cell { min-height: 7.5rem; padding: var(--space-1); border-right: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.weekCell { min-height: 22rem; }
+.out { background: var(--color-canvas); color: var(--color-text-muted); }
+.num { font-size: var(--text-meta); width: 1.5rem; height: 1.5rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
+.today .num { background: var(--color-accent); color: #fff; }
+.event { display: flex; flex-direction: column; text-decoration: none; color: var(--color-text); font-size: var(--text-meta); border: 1px solid var(--color-border); border-left: 4px solid var(--edge); background: var(--bg); border-radius: var(--radius-sm); padding: 2px var(--space-2); min-width: 0; }
+.event:hover { border-color: var(--color-border-strong); border-left-color: var(--edge); }
+.event:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.event strong, .event span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.event span { color: var(--color-text-muted); font-size: 11px; }
+.done strong { text-decoration: line-through; color: var(--color-text-muted); }
+.t_shoot { --edge: var(--color-accent); --bg: var(--color-accent-soft); }
+.t_day { --edge: #0e7490; --bg: #e6f4f8; }
+.t_task { --edge: var(--color-warning); --bg: var(--color-warning-soft); }
+.t_project_start { --edge: var(--color-success); --bg: var(--color-success-soft); }
+.t_project_end { --edge: var(--color-mark); --bg: #fdeceb; }

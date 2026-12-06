@@ -12,7 +12,7 @@ import { Project } from "@/server/database/models/project";
 export type ProjectReport = {
   projectTitle: string;
   generatedAt: Date;
-  schedule: { shootDays: number; scenesScheduled: number; publishedCallSheets: number; draftCallSheets: number } | null;
+  schedule: { shootDays: number; scenesScheduled: number; scenesTotal: number; publishedCallSheets: number; draftCallSheets: number } | null;
   shooting: { scenesShot: number; scenesPartial: number; scenesSkipped: number; scenesLogged: number } | null;
   tasks: { todo: number; inProgress: number; done: number; overdue: number } | null;
   budget: { currency: string; plannedCents: number; actualCents: number; remainingCents: number; overCategories: { name: string; overByCents: number }[] } | null;
@@ -33,14 +33,15 @@ export async function projectReport(userId: string, organizationId: string, proj
   const [schedule, shooting, tasks, budget, post, team] = await Promise.all([
     can("schedule:view")
       ? (async () => {
-          const [r] = await q<{ shoot_days: string; scenes: string }>(
+          const [r] = await q<{ shoot_days: string; scenes: string; total: string }>(
             `SELECT (SELECT count(*) FROM schedule_days d JOIN schedules s ON s.id = d.schedule_id WHERE s.organization_id = :org AND s.project_id = :project AND d.kind = 'shoot') AS shoot_days,
-                    (SELECT count(*) FROM schedule_strips t JOIN schedules s ON s.id = t.schedule_id WHERE s.organization_id = :org AND s.project_id = :project AND t.kind = 'scene') AS scenes`,
+                    (SELECT count(*) FROM schedule_strips t JOIN schedules s ON s.id = t.schedule_id WHERE s.organization_id = :org AND s.project_id = :project AND t.kind = 'scene') AS scenes,
+                    (SELECT count(*) FROM scripts sc, jsonb_array_elements(sc.content::jsonb -> 'blocks') b WHERE sc.organization_id = :org AND sc.project_id = :project AND sc.kind = 'screenplay' AND sc.id IN (SELECT s.script_id FROM schedules s WHERE s.organization_id = :org AND s.project_id = :project) AND b ->> 'type' = 'scene_heading') AS total`,
           );
           const sheets = can("callsheet:view") ? await q<{ status: string; c: string }>(`SELECT status, count(*) AS c FROM call_sheets WHERE organization_id = :org AND project_id = :project GROUP BY status`) : [];
           // Drafts are only for people who can edit call sheets.
           const draft = can("callsheet:edit") ? n(sheets.find((s) => s.status === "draft")?.c) : 0;
-          return { shootDays: n(r.shoot_days), scenesScheduled: n(r.scenes), publishedCallSheets: n(sheets.find((s) => s.status === "published")?.c), draftCallSheets: draft };
+          return { shootDays: n(r.shoot_days), scenesScheduled: n(r.scenes), scenesTotal: n(r.total), publishedCallSheets: n(sheets.find((s) => s.status === "published")?.c), draftCallSheets: draft };
         })()
       : null,
     can("callsheet:view")

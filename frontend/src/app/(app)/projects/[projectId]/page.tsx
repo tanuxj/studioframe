@@ -82,7 +82,7 @@ async function Overview({ params }: { params: Promise<{ projectId: string }> }) 
 
       <div className={styles.body}>
         <div className={styles.col}>
-          <UpcomingShootDays projectId={project.id} sheets={sheets} />
+          <UpcomingShootDays projectId={project.id} sheets={sheets} startDate={project.startDate} endDate={project.endDate} />
           <MyTasks projectId={project.id} tasks={myTasks} />
         </div>
         <div className={styles.col}>
