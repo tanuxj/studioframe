@@ -227,3 +227,12 @@ The screenplay editor already existed (steps 1-3 of Phase 2). A brief for a "new
 - Details panel (collapsible, closed by default): the scene around the caret (number, page, words, setting/location/time, who speaks, link to the breakdown) and the speaking character (speeches, scenes). Read from the script, nothing stored.
 - Pure helpers `sceneCharacters`, `characterScenes`, `speakerAt`, `addCharacterCue` in `outline.ts` (unit-tested). "Your story starts here." empty state on the screenplay page.
 - Not built: character descriptions or notes (nothing stores them yet), scene notes in the panel (the breakdown owns those; the panel links there), a distraction-free mode that also hides the app and project sidebars, "saved just now" timing.
+
+## Leftovers, batch 1 (2026-12-06)
+
+- **Global Calendar** (`/calendar`, nav item now live): `GET /api/calendar?from&to` (max 100 days) returns shooting days, other schedule days, task due dates and project start/wrap for active projects, scoped to the organization and to what the role may view. Month and week views, filters by project and type, "Only my tasks". Items link to their stripboard day or task board.
+- **Overview**: "Scenes scheduled" now has a total (scenes in the screenplay the schedules use), upcoming shoot days show their locations, project start/wrap dates are listed.
+- **Screenplay exports**: (MORE) and "NAME (CONT'D)" when a speech runs over a page break. `paginate` counts the two extra lines, so the editor's page numbers and the exports still agree. The editor itself does not draw the markers on screen.
+- **Schedule**: "Sort days by date" (`POST .../days/sort`), shown only when the days are out of order.
+- **Account** (`/settings/account`): change password (current password required, throttled, signs out every other device), list of signed-in devices, sign out one or all others.
+- Not done in this batch: change email, account deletion, a scheduled job to prune old login attempts, and everything in "Needs a provider or a decision".
