@@ -4,7 +4,9 @@
   gap: var(--space-1);
 }
 .label {
-  font-weight: 500;
+  font-weight: 550;
+  font-size: 12px;
+  margin-bottom: 3px;
 }
 .control {
   width: 100%;
@@ -15,7 +17,7 @@
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
-  transition: border-color var(--motion);
+  transition: border-color var(--motion), box-shadow var(--motion), background var(--motion);
 }
 .control::placeholder {
   color: var(--color-text-muted);
@@ -26,6 +28,7 @@
 }
 .control:focus-visible {
   border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px #426b3610;
 }
 .control:disabled {
   background: var(--color-canvas);

@@ -1,20 +1,18 @@
-/** A stable, colourful placeholder for a project without a cover image: the same project always gets the same gradient. */
+/** Stable cinematic tones for productions that have not uploaded a cover yet. */
 const PALETTES: [string, string][] = [
-  ["#5d79ff", "#ed0077"],
-  ["#1d1d1f", "#5d79ff"],
-  ["#ed556a", "#ffb35c"],
-  ["#2a2f6b", "#ed0077"],
-  ["#0e8a7d", "#5d79ff"],
-  ["#6a3df0", "#ed556a"],
+  ["#3e554a", "#879b78"],
+  ["#35464d", "#798f93"],
+  ["#8a6f55", "#bfa88a"],
+  ["#585a49", "#969c78"],
+  ["#4e5369", "#9294a6"],
+  ["#76645e", "#ad9890"],
 ];
-
 export function coverGradient(id: string): string {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
   const [a, b] = PALETTES[h % PALETTES.length];
-  return `linear-gradient(135deg, ${a}, ${b})`;
+  return `linear-gradient(145deg, ${a}, ${b})`;
 }
-
 export function initials(title: string): string {
   return title
     .split(/\s+/)

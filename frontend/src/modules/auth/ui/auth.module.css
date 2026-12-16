@@ -1,30 +1,67 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 19px;
+}
+.form input {
+  height: 44px;
+  border-color: #dce1d5;
+  background: #fff;
+}
+.form button[type="submit"] {
+  height: 43px;
+  margin-top: 3px;
+  font-size: 12px;
 }
 .alt {
   color: var(--color-text-muted);
   text-align: center;
-  font-size: var(--text-meta);
+  font-size: 11px;
+  line-height: 1.7;
+}
+.alt a {
+  font-weight: 500;
 }
 .card {
   width: 100%;
-  max-width: 400px;
-  background: var(--color-surface);
-  border-radius: 14px;
-  box-shadow: var(--shadow-float);
-  padding: var(--space-7) var(--space-6);
+  max-width: 355px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: 30px;
+  animation: enter-workspace 400ms ease-out;
 }
-.brand {
-  font-weight: 700;
-  font-size: var(--text-heading);
-  letter-spacing: -0.01em;
+.authBrand {
+  display: none;
+}
+.eyebrow {
+  font-size: 8px;
+  letter-spacing: 0.13em;
+  color: #8c987f;
+  font-weight: 550;
+  margin-bottom: 13px;
+}
+.card h1 {
+  font-size: 31px;
+  font-weight: 500;
+  letter-spacing: -0.05em;
 }
 .subtitle {
   color: var(--color-text-muted);
-  margin-top: var(--space-1);
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.brand {
+  font-weight: 600;
+  font-size: var(--text-heading);
+  letter-spacing: -0.04em;
+}
+@media (max-width: 760px) {
+  .authBrand {
+    display: block;
+    margin-bottom: 42px;
+  }
+  .card {
+    max-width: 380px;
+  }
 }

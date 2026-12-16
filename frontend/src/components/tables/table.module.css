@@ -9,10 +9,11 @@
   border-collapse: collapse;
 }
 .th {
+  background: #fafbf7;
   padding: var(--space-3) var(--space-4);
   text-align: left;
   font-size: var(--text-meta);
-  font-weight: 500;
+  font-weight: 550;
   color: var(--color-text-muted);
   border-bottom: 1px solid var(--color-border);
   white-space: nowrap;
@@ -26,6 +27,7 @@
 }
 .row:hover {
   background: var(--color-surface-hover);
+  transition: background var(--motion);
 }
 .selected,
 .selected:hover {

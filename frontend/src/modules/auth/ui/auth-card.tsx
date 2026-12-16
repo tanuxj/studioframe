@@ -6,8 +6,9 @@ export function AuthCard({ title, subtitle, children }: { title: string; subtitl
   return (
     <section className={styles.card} aria-labelledby="auth-title">
       <div>
-        <Brand href="/" />
-        <h1 id="auth-title" style={{ marginTop: "var(--space-4)" }}>
+        <div className={styles.authBrand}><Brand href="/" /></div>
+        <p className={styles.eyebrow}>YOUR NEXT CHAPTER STARTS HERE</p>
+        <h1 id="auth-title">
           {title}
         </h1>
         {subtitle && <p className={styles.subtitle}>{subtitle}</p>}

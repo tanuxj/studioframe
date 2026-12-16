@@ -59,7 +59,7 @@ export function HeroTabs() {
     <div className={styles.heroTabs}>
       <div role="tablist" aria-label="What StudioFrame covers" className={styles.pills} onKeyDown={onKey}>
         {STAGES.map((s, n) => (
-          <button key={s.key} role="tab" id={`${id}-t${n}`} aria-selected={n === i} aria-controls={`${id}-p`} tabIndex={n === i ? 0 : -1} className={n === i ? styles.pillOn : styles.pill} style={n === i ? { background: s.accent, color: "#fff" } : undefined} onClick={() => setI(n)}>
+          <button key={s.key} role="tab" id={`${id}-t${n}`} aria-selected={n === i} aria-controls={`${id}-p`} tabIndex={n === i ? 0 : -1} className={n === i ? styles.pillOn : styles.pill} onClick={() => setI(n)}>
             {s.name}
           </button>
         ))}
@@ -95,7 +95,7 @@ export function FeatureBlock({ stage, flip }: { stage: Stage; flip: boolean }) {
         </Link>
       </Reveal>
       <Reveal className={styles.cardWrap}>
-        <div className={styles.card} style={{ background: stage.accent }}>
+        <div className={styles.card} style={{ background: stage.tint }}>
           <div className={styles.fade} key={stage.subs[i].id}>
             <div role="tabpanel" id={`${id}-p`} aria-labelledby={`${id}-t${i}`}>
               <Mockup id={stage.subs[i].id} />
@@ -103,7 +103,7 @@ export function FeatureBlock({ stage, flip }: { stage: Stage; flip: boolean }) {
           </div>
           <div role="tablist" aria-label={`${stage.name} features`} className={styles.subTabs} onKeyDown={onKey}>
             {stage.subs.map((s, n) => (
-              <button key={s.id} role="tab" id={`${id}-t${n}`} aria-selected={n === i} aria-controls={`${id}-p`} tabIndex={n === i ? 0 : -1} className={n === i ? styles.subOn : styles.sub} style={n === i ? { color: stage.accent } : undefined} onClick={() => setI(n)}>
+              <button key={s.id} role="tab" id={`${id}-t${n}`} aria-selected={n === i} aria-controls={`${id}-p`} tabIndex={n === i ? 0 : -1} className={n === i ? styles.subOn : styles.sub} style={{ color: stage.accent }} onClick={() => setI(n)}>
                 {s.label}
               </button>
             ))}

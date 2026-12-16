@@ -34,7 +34,12 @@
 }
 .switcher {
   width: auto;
-  min-width: 160px;
+  min-width: 0;
+  max-width: 185px;
+  border-color: var(--color-border);
+  height: 32px;
+  font-size: 11px;
+  color: var(--color-text-muted);
 }
 .section {
   background: var(--color-surface);

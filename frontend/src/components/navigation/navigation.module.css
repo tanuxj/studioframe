@@ -1,4 +1,3 @@
-/* global sidebar: icon over label, active item tinted */
 .globalNav ul,
 .rail ul {
   list-style: none;
@@ -8,93 +7,106 @@
 .globalNav ul {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 5px;
+}
+.globalNav li:last-child {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-border);
 }
 .globalLink {
-  position: relative; /* contains sr-only text */
+  position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 10px 4px;
-  border-radius: var(--radius-md);
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 8px;
   color: var(--color-text-muted);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.2;
-  text-align: center;
-  transition: background var(--motion), color var(--motion);
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.3;
+  transition:
+    background var(--motion),
+    color var(--motion);
 }
 .globalLink svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.65;
+  transition: transform var(--motion);
+}
+a.globalLink:hover svg {
+  transform: translateY(-1px);
 }
 a.globalLink:hover {
-  background: var(--color-surface-hover);
+  background: var(--color-rail-hover);
   color: var(--color-text);
   text-decoration: none;
 }
 .active,
 a.globalLink.active:hover {
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
+  background: #eaf0e3;
+  color: #416331;
+  font-weight: 550;
+}
+.globalLink.active::after {
+  content: "";
+  position: absolute;
+  right: 13px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #718c58;
 }
 .soon {
   opacity: 0.4;
   cursor: default;
 }
-
-/* project sidebar: one labelled item per stage, no box around it */
 .rail {
-  width: 176px;
+  width: 156px;
   flex: none;
   position: sticky;
-  top: 80px;
-}
-.rail {
+  top: 92px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 24px;
+  padding-top: 8px;
 }
 .railGroup ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 .railHeading {
-  padding: 0 var(--space-3) var(--space-1);
+  padding: 0 10px 10px;
   color: var(--color-text-faint);
-  font-size: 11px;
+  font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
 }
 .tabsKicker {
-  padding-top: var(--space-3);
+  padding-top: 16px;
   color: var(--color-text-faint);
-  font-size: 11px;
+  font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 .stage {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 36px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 8px;
   color: var(--color-text-muted);
-  font-size: 13.5px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 450;
   white-space: nowrap;
-  transition: background var(--motion), color var(--motion);
-}
-.stage svg {
-  flex: none;
+  transition:
+    background var(--motion),
+    color var(--motion);
 }
 .stageLabel {
   overflow: hidden;
@@ -111,15 +123,9 @@ a.stage.active:hover {
   color: var(--color-accent);
   font-weight: 600;
 }
-.rail .soon {
-  opacity: 0.4;
-  cursor: default;
-}
-
-/* section tabs: the tools of the current stage, along the top of the work card */
 .tabs {
-  margin: calc(var(--space-6) * -1) calc(var(--space-6) * -1) var(--space-5);
-  padding: 0 var(--space-5);
+  margin: -32px -32px 28px;
+  padding: 0 24px;
   border-bottom: 1px solid var(--color-border);
 }
 .tabs ul {
@@ -127,45 +133,59 @@ a.stage.active:hover {
   margin: 0;
   padding: 0;
   display: flex;
-  gap: var(--space-1);
+  gap: 8px;
   overflow-x: auto;
   scrollbar-width: none;
 }
 .tab {
   position: relative;
   display: block;
-  padding: 14px var(--space-3);
+  padding: 15px 10px;
   color: var(--color-text-muted);
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 450;
   white-space: nowrap;
+  transition: color var(--motion);
 }
 a.tab:hover {
   color: var(--color-text);
   text-decoration: none;
 }
 .tabActive {
-  color: var(--color-text);
+  color: var(--color-accent);
   font-weight: 600;
 }
 .tabActive::after {
   content: "";
   position: absolute;
-  left: var(--space-3);
-  right: var(--space-3);
-  bottom: -1px;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
   background: var(--color-accent);
 }
-.soon {
-  opacity: 0.4;
-  cursor: default;
+.badge {
+  margin-left: auto;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--color-accent);
+  color: white;
+  font-size: 10px;
+  line-height: 18px;
+  text-align: center;
+  letter-spacing: 0;
 }
-
-/* laptop and below: icons only (the title attribute is the tooltip) */
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
+  .tabs {
+    margin: -24px -24px 24px;
+    padding: 0 16px;
+  }
+}
+@media (min-width: 801px) and (max-width: 1100px) {
   .rail {
-    width: 44px;
+    width: 40px;
   }
   .stage {
     justify-content: center;
@@ -182,7 +202,7 @@ a.tab:hover {
     height: 1px;
     padding: 0;
     overflow: hidden;
-    margin: var(--space-1) var(--space-2);
+    margin: 4px 8px;
     border-top: 1px solid var(--color-border);
     font-size: 0;
   }
@@ -190,17 +210,15 @@ a.tab:hover {
     display: none;
   }
 }
-/* phones: the sidebar becomes a scrolling row above the page, labels back on */
 @media (max-width: 800px) {
   .rail {
     width: 100%;
     position: static;
-  }
-  .rail {
     flex-direction: row;
     overflow-x: auto;
     scrollbar-width: none;
-    gap: var(--space-2);
+    gap: 8px;
+    padding: 0 0 4px;
   }
   .railGroup ul {
     flex-direction: row;
@@ -210,28 +228,10 @@ a.tab:hover {
   }
   .stage {
     flex: none;
-    padding: 0 var(--space-3);
-  }
-  .stageLabel {
-    position: static;
-    width: auto;
-    height: auto;
-    clip: auto;
+    padding: 0 12px;
   }
   .tabs {
-    margin: calc(var(--space-4) * -1) calc(var(--space-4) * -1) var(--space-4);
-    padding: 0 var(--space-3);
+    margin: -16px -16px 20px;
+    padding: 0 12px;
   }
-}
-
-.badge {
-  min-width: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
-  background: var(--color-brand);
-  color: var(--color-text-on-accent);
-  font-size: 11px;
-  line-height: 18px;
-  text-align: center;
-  letter-spacing: 0;
 }

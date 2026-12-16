@@ -14,6 +14,7 @@ import { defaultWorkspace, projectStatusLabel, projectTypeLabel } from "@/module
 import { ArchiveButton } from "@/modules/projects/ui/forms";
 import { ActionMenu } from "@/modules/projects/ui/action-menu";
 import { ActivityTimeline, MyTasks, ProgressStrip, ProjectDetails, UpcomingShootDays } from "@/modules/projects/ui/overview";
+import { ProductionWorkflow } from "@/modules/projects/ui/production-workflow";
 import styles from "@/modules/projects/ui/overview.module.css";
 
 export const metadata = { title: "Project · StudioFrame" };
@@ -78,6 +79,7 @@ async function Overview({ params }: { params: Promise<{ projectId: string }> }) 
         </div>
       )}
 
+      <ProductionWorkflow projectId={project.id} writingPath={workspace.path} />
       <ProgressStrip projectId={project.id} report={report} />
 
       <div className={styles.body}>

@@ -42,7 +42,12 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   border: 1px solid transparent;
+  font-size: 12px;
+  line-height: 1.6;
 }
+.banner > div { min-width: 0; overflow-wrap: anywhere; }
+.banner > form { flex: none; }
+@media (max-width: 560px) { .banner { flex-direction: column; align-items: flex-start; gap: 10px; } }
 .tone_info {
   background: var(--color-accent-soft);
   border-color: #c9e4e1;
@@ -73,8 +78,15 @@
   padding: var(--space-8) var(--space-5);
 }
 .emptyIcon {
-  color: var(--color-text-muted);
-  margin-bottom: var(--space-2);
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 15px;
+  color: #7f9469;
+  background: #eff3e8;
+  border: 1px solid #e2e9d9;
+  margin-bottom: var(--space-3);
 }
 .emptyText {
   color: var(--color-text-muted);

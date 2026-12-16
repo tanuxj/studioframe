@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { getSession } from "@/lib/backend/session";
 import { signOutAction } from "@/modules/auth/actions";
 import { OrganizationSwitcher } from "@/modules/organizations/ui/forms";
+import { roleHas } from "@/server/permissions/defaults";
 
 /** Every page in the (app) group needs a signed-in user; visitors are sent to /sign-in. */
 async function Gate({ children }: { children: React.ReactNode }) {
@@ -17,6 +18,7 @@ async function Gate({ children }: { children: React.ReactNode }) {
     <AppShell
       userName={user.name}
       unread={unread}
+      canCreate={!!active && roleHas(active.role, "project:create")}
       orgSlot={active && <OrganizationSwitcher organizations={all.map((o) => ({ id: o.id, name: o.name }))} activeId={active.id} />}
       userSlot={
         <form action={signOutAction}>

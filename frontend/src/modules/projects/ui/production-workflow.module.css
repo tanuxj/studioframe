@@ -1,0 +1,146 @@
+.workflow {
+  margin-bottom: 30px;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.heading h2 {
+  font-size: 13px;
+  font-weight: 550;
+  letter-spacing: -0.025em;
+}
+.heading > span {
+  font-size: 10px;
+  color: var(--color-text-faint);
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 9px;
+}
+.steps > a {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px 12px;
+  background: #fafbf7;
+  border: 1px solid #e8ecdf;
+  border-radius: 10px;
+  color: var(--color-text);
+  transition:
+    background var(--motion),
+    transform var(--motion),
+    border-color var(--motion);
+}
+.steps > a:hover {
+  background: #f2f6eb;
+  border-color: #cbd7bc;
+  transform: translateY(-2px);
+  text-decoration: none;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: #9a773a;
+  background: #f1eadb;
+  margin-bottom: 15px;
+}
+.icon[data-tone="breakdown"] {
+  color: #477c85;
+  background: #e6f0ee;
+}
+.icon[data-tone="visualize"] {
+  color: #7c6c9c;
+  background: #eeebf3;
+}
+.icon[data-tone="plan"] {
+  color: #577e45;
+  background: #e9efdf;
+}
+.icon[data-tone="shoot"] {
+  color: #b36e59;
+  background: #f3e9e1;
+}
+.icon[data-tone="post"] {
+  color: #7c8174;
+  background: #eceee6;
+}
+.steps strong {
+  font-size: 11px;
+  font-weight: 550;
+  letter-spacing: -0.02em;
+}
+.steps small {
+  font-size: 8px;
+  margin-top: 5px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+.number {
+  position: absolute;
+  top: 15px;
+  right: 12px;
+  color: #b3bda8;
+  font-size: 8px;
+}
+.arrow {
+  position: absolute;
+  bottom: 15px;
+  right: 10px;
+  color: #80966a;
+  opacity: 0;
+  transition: opacity var(--motion);
+}
+.steps a:hover .arrow,
+.steps a:focus-visible .arrow {
+  opacity: 1;
+}
+@media (max-width: 1200px) {
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .steps > a {
+    padding: 14px;
+  }
+  .steps small {
+    font-size: 9px;
+  }
+  .icon {
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 500px) {
+  .heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .steps {
+    gap: 8px;
+  }
+  .steps > a {
+    padding: 12px 10px;
+  }
+  .steps strong {
+    font-size: 11px;
+  }
+  .steps small {
+    display: none;
+  }
+  .number {
+    font-size: 7px;
+    right: 8px;
+  }
+  .icon {
+    width: 29px;
+    height: 29px;
+  }
+}
