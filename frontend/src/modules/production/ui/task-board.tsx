@@ -23,9 +23,9 @@ function fields(people: Person[]): FieldDef[] {
   return [
     { name: "title", label: "Title", required: true, maxLength: 200 },
     { name: "description", label: "Details", type: "textarea", maxLength: 4000 },
-    { name: "assignee", label: "Assigned to", type: "select", options: [{ value: "", label: "Nobody yet" }, ...people.map((p) => ({ value: p.userId, label: p.name }))], pair: true },
+    { name: "assignee", label: "Assigned to", type: "select", options: [{ value: "", label: "Nobody yet" }, ...people.map((p) => ({ value: p.userId, label: p.name }))] },
     { name: "priority", label: "Priority", type: "select", options: PRIORITIES.map(([value, label]) => ({ value, label })), pair: true },
-    { name: "dueDate", label: "Due date", type: "date", pair: true },
+    { name: "dueDate", label: "Due date", type: "date" },
     { name: "department", label: "Department", type: "select", options: [{ value: "", label: "None" }, ...DEPARTMENTS.map((d) => ({ value: d, label: d }))], pair: true },
   ];
 }
