@@ -12,11 +12,10 @@ import {
 import {
   SCENE_COLORS,
   SCENE_PROGRESS,
-  PROFILE_FIELDS,
   type SceneNote,
 } from "@/modules/scripts/screenplay/workspace-model";
 import { moveSceneToSection } from "@/modules/scripts/screenplay/workspace";
-import { PROFILE_LABELS } from "./character-workspace";
+import { CORE_PROFILE_FIELDS, PROFILE_LABELS } from "./character-fields";
 import { characterAppearances } from "@/modules/scripts/screenplay/workspace";
 import styles from "./writing-workspace.module.css";
 
@@ -283,7 +282,7 @@ export function WritingInspector({
                   ?.lines ?? 0}{" "}
                 dialogue cues
               </p>
-              {PROFILE_FIELDS.map((key) => (
+              {CORE_PROFILE_FIELDS.map((key) => (
                 <Field key={key} label={PROFILE_LABELS[key]}>
                   <Textarea
                     rows={key === "description" ? 3 : 2}

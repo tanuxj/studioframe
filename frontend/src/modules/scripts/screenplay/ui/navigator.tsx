@@ -76,7 +76,7 @@ export function Navigator({
         ...Object.keys(doc.workspace?.characters ?? {})
           .filter((name) => !detected.some((c) => c.name === name))
           .map((name) => ({ name, lines: 0, firstScene: null })),
-      ];
+      ].filter((c) => !doc.workspace?.characters?.[c.name]?.hidden);
     }, [doc]);
   const pageOf = new Map(pag.blocks.map((b) => [b.id, b.startPage]));
   const scenes = doc.blocks

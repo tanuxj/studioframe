@@ -10,10 +10,12 @@ export function SharedCharacterNote({
   projectId,
   name,
   editable,
+  standalone = false,
 }: {
   projectId: string;
   name: string;
   editable: boolean;
+  standalone?: boolean;
 }) {
   const [note, setNote] = useState<string | null>(null),
     [message, setMessage] = useState<string | null>(null),
@@ -70,17 +72,19 @@ export function SharedCharacterNote({
       setBusy(false);
     }
   };
-  return (
-    <details>
-      <summary
-        style={{
-          fontSize: 11,
-          color: "var(--color-text-muted)",
-          cursor: "pointer",
-        }}
-      >
-        Shared project note
-      </summary>
+  const content = (
+    <>
+      {!standalone && (
+        <summary
+          style={{
+            fontSize: 11,
+            color: "var(--color-text-muted)",
+            cursor: "pointer",
+          }}
+        >
+          Shared project note
+        </summary>
+      )}
       <div
         style={{
           display: "flex",
@@ -108,6 +112,7 @@ export function SharedCharacterNote({
         )}
         {message && <Banner>{message}</Banner>}
       </div>
-    </details>
+    </>
   );
+  return standalone ? <div>{content}</div> : <details>{content}</details>;
 }

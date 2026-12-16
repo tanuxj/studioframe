@@ -27,10 +27,43 @@ export const PROFILE_FIELDS = [
   "personality",
   "motivation",
   "arc",
+  "pronouns",
+  "occupation",
+  "appearance",
+  "voice",
+  "distinctive",
+  "childhood",
+  "family",
+  "education",
+  "experiences",
+  "lifeEvents",
+  "positiveTraits",
+  "negativeTraits",
+  "strengths",
+  "weaknesses",
+  "habits",
+  "fears",
+  "contradictions",
+  "want",
+  "need",
+  "obstacle",
+  "stakes",
+  "startingState",
+  "beliefs",
+  "internalConflict",
+  "turningPoint",
+  "transformation",
+  "finalState",
 ] as const;
 export type CharacterProfile = Partial<
   Record<(typeof PROFILE_FIELDS)[number], string>
->;
+> & {
+  id?: string;
+  hidden?: boolean;
+  referenceId?: string;
+  sharedNoteKey?: string;
+  appearances?: Record<string, "present" | "mentioned" | "absent">;
+};
 export type StoryAct = {
   id: string;
   title: string;
@@ -42,12 +75,18 @@ export type CharacterRelationship = {
   from: string;
   to: string;
   label: string;
+  type?: string;
+  description?: string;
+  dynamics?: string;
+  conflict?: string;
+  progression?: string;
 };
 export type WorkspaceData = {
   scenes?: Record<string, SceneNote>;
   characters?: Record<string, CharacterProfile>;
   acts?: StoryAct[];
   relationships?: CharacterRelationship[];
+  characterOrder?: string[];
 };
 
 const object = (v: unknown): v is Record<string, unknown> =>
@@ -119,9 +158,59 @@ export function validateWorkspace(
     if (!object(input.characters) || Object.keys(input.characters).length > 500)
       return bad;
     value.characters = {};
+    const characterIds = new Set<string>();
     for (const [name, raw] of Object.entries(input.characters)) {
       if (!safeKey(name) || !object(raw)) return bad;
       const profile: CharacterProfile = {};
+      if (raw.id !== undefined) {
+        if (
+          typeof raw.id !== "string" ||
+          !safeKey(raw.id) ||
+          characterIds.has(raw.id)
+        )
+          return bad;
+        profile.id = raw.id;
+        characterIds.add(raw.id);
+      }
+      if (raw.sharedNoteKey !== undefined) {
+        if (!text(raw.sharedNoteKey, 100)) return bad;
+        profile.sharedNoteKey = raw.sharedNoteKey;
+      }
+      if (raw.hidden !== undefined) {
+        if (typeof raw.hidden !== "boolean") return bad;
+        profile.hidden = raw.hidden;
+      }
+      if (raw.referenceId !== undefined) {
+        if (
+          !text(raw.referenceId, 100) ||
+          !/^[a-f0-9-]{36}$/i.test(raw.referenceId)
+        )
+          return bad;
+        profile.referenceId = raw.referenceId;
+      }
+      if (raw.appearances !== undefined) {
+        if (
+          !object(raw.appearances) ||
+          Object.keys(raw.appearances).length > 20000
+        )
+          return bad;
+        profile.appearances = {};
+        for (const [sceneId, participation] of Object.entries(
+          raw.appearances,
+        )) {
+          if (
+            !safeKey(sceneId) ||
+            !["present", "mentioned", "absent"].includes(
+              participation as string,
+            )
+          )
+            return bad;
+          profile.appearances[sceneId] = participation as
+            | "present"
+            | "mentioned"
+            | "absent";
+        }
+      }
       for (const key of PROFILE_FIELDS)
         if (raw[key] !== undefined) {
           if (!text(raw[key])) return bad;
@@ -129,6 +218,18 @@ export function validateWorkspace(
         }
       value.characters[name] = profile;
     }
+  }
+  if (input.characterOrder !== undefined) {
+    if (
+      !Array.isArray(input.characterOrder) ||
+      input.characterOrder.length > 500 ||
+      input.characterOrder.some(
+        (id) => typeof id !== "string" || !safeKey(id),
+      ) ||
+      new Set(input.characterOrder).size !== input.characterOrder.length
+    )
+      return bad;
+    value.characterOrder = input.characterOrder as string[];
   }
   if (input.acts !== undefined) {
     if (!Array.isArray(input.acts) || input.acts.length > 30) return bad;
@@ -200,12 +301,25 @@ export function validateWorkspace(
       )
         return bad;
       ids.add(r.id);
-      value.relationships.push({
+      const relationship: CharacterRelationship = {
         id: r.id,
         from: r.from,
         to: r.to,
         label: r.label,
-      });
+      };
+      for (const key of [
+        "type",
+        "description",
+        "dynamics",
+        "conflict",
+        "progression",
+      ] as const) {
+        if (r[key] !== undefined) {
+          if (!text(r[key], key === "type" ? 100 : 10000)) return bad;
+          relationship[key] = r[key] as string;
+        }
+      }
+      value.relationships.push(relationship);
     }
   }
   return { ok: true, value };

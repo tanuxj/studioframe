@@ -84,7 +84,6 @@ import {
   extractScenes,
   moveScene,
   normalizeCue,
-  renameCharacter,
   speakerAt,
   wordCount,
 } from "@/modules/scripts/screenplay/outline";
@@ -93,13 +92,13 @@ import {
   duplicateScene,
   mergeSceneWithPrevious,
   moveSceneBefore,
-  renameCharacterWorkspace,
   sceneSlices,
   setDualDialogue,
   splitSceneAt,
   suggestElements,
 } from "@/modules/scripts/screenplay/workspace";
 import { paginate } from "@/modules/scripts/screenplay/paginate";
+import { renameStudioCharacter } from "@/modules/scripts/screenplay/characters";
 import { pageGeometry } from "@/modules/scripts/screenplay/geometry";
 import { serializeFountain } from "@/modules/scripts/screenplay/fountain";
 import { serializeFdx } from "@/modules/scripts/screenplay/fdx";
@@ -125,6 +124,7 @@ import {
 } from "./paginated-pages";
 import { TitlePageView } from "./page-view";
 import { useScreenplay, type SaveStatus } from "./use-screenplay";
+import { useCharacterNotebook } from "./use-character-notebook";
 import { scriptApi } from "./script-api";
 import styles from "./writing-workspace.module.css";
 
@@ -187,6 +187,7 @@ export function ScreenplayEditor({
   collab,
 }: Props) {
   const controller = useScreenplay(scriptId, initial);
+  const characterNotebook = useCharacterNotebook(scriptId);
   const {
     doc,
     docRef,
@@ -551,13 +552,19 @@ export function ScreenplayEditor({
     if ((event.target as HTMLElement).closest("dialog")) return;
     if (mod && !event.altKey && lower === "s") {
       event.preventDefault();
+      if (view === "characters") void characterNotebook.flush();
       if (editable) {
         if (event.shiftKey) setVersionOpen(true);
         else void save();
       }
       return;
     }
-    if (mod && !event.altKey && (lower === "f" || lower === "h")) {
+    if (
+      view === "write" &&
+      mod &&
+      !event.altKey &&
+      (lower === "f" || lower === "h")
+    ) {
       event.preventDefault();
       setFindOpen(true);
       requestAnimationFrame(() => findRef.current?.focus());
@@ -906,19 +913,18 @@ export function ScreenplayEditor({
   const renameEverywhere = () => {
     if (!renaming || !editable || !renameTo.trim()) return;
     const name = normalizeCue(renameTo),
-      result = renameCharacter(docRef.current.blocks, renaming, name);
-    changeDoc({
-      ...docRef.current,
-      blocks: result.blocks,
-      workspace: renameCharacterWorkspace(
-        docRef.current.workspace,
-        renaming,
-        name,
-      ),
-    });
+      result = renameStudioCharacter(docRef.current, renaming, name);
+    if (!result) {
+      toast.show(
+        "Choose a unique character name, up to 60 characters.",
+        "error",
+      );
+      return;
+    }
+    changeDoc(result);
     setSelectedCharacter(name);
     setRenaming(null);
-    toast.show(`Updated ${result.count} character cues.`);
+    toast.show("Character renamed throughout this draft.");
   };
   const goToMatch = (position: number) => {
     if (!matches.length) return;
@@ -1160,6 +1166,7 @@ export function ScreenplayEditor({
       </header>
       <div
         className={styles.formatBar}
+        style={view === "characters" ? { display: "none" } : undefined}
         role="toolbar"
         aria-label="Screenplay tools"
       >
@@ -1495,7 +1502,7 @@ export function ScreenplayEditor({
         className={styles.workspaceBody}
         style={
           {
-            "--writing-columns": `${view === "write" && navOpen && !narrow ? "230px " : ""}minmax(0,1fr)${panelOpen && !narrow ? " 280px" : ""}`,
+            "--writing-columns": `${view === "write" && navOpen && !narrow ? "230px " : ""}minmax(0,1fr)${panelOpen && !narrow && view !== "characters" ? " 280px" : ""}`,
           } as React.CSSProperties
         }
       >
@@ -1553,6 +1560,9 @@ export function ScreenplayEditor({
               onWrite={(id) => jump(id)}
               selected={selectedCharacter}
               onSelect={setSelectedCharacter}
+              status={status}
+              onSave={save}
+              notebook={characterNotebook}
             />
           ) : (
             <ScreenplayBreakdown
@@ -1564,11 +1574,14 @@ export function ScreenplayEditor({
             />
           )}
         </div>
-        {panelOpen && !narrow && (
+        {panelOpen && !narrow && view !== "characters" && (
           <div className={styles.inspectorDock}>{inspector}</div>
         )}
       </div>
-      <footer className={styles.statusBar}>
+      <footer
+        className={styles.statusBar}
+        style={view === "characters" ? { display: "none" } : undefined}
+      >
         <span>
           <span className={styles.connectionDot} data-status={status} />
           {status === "offline" ? "Reconnecting" : "Connected"}
@@ -1632,7 +1645,7 @@ export function ScreenplayEditor({
         {nav}
       </Dialog>
       <Dialog
-        open={narrow && panelOpen}
+        open={narrow && panelOpen && view !== "characters"}
         title="Inspector"
         onClose={() => setPanelOpen(false)}
       >
