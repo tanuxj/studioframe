@@ -52,6 +52,7 @@ export function ProjectFrame({
       <div className={styles.navigation} data-chrome="project-navigation">
         <Menu
           label="Project modules"
+          align="left"
           trigger={
             <>
               <LayoutGrid size={15} />
