@@ -247,3 +247,8 @@ html[data-focus] [data-chrome-body] {
 html[data-focus] [data-chrome-project] {
   display: block !important;
 }
+html[data-resizing-story-tools],
+html[data-resizing-story-tools] * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}

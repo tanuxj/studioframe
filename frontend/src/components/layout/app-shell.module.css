@@ -123,6 +123,134 @@
   border-bottom: 1px solid var(--color-border);
   backdrop-filter: blur(16px);
 }
+.headerArea {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  flex: none;
+}
+.headerArea > .topbar {
+  position: relative;
+}
+.headerReveal {
+  display: none;
+}
+/* Revealing the header makes room for it above the project navigation. */
+.shell:has([data-screenplay-view="write"]) {
+  --header-reveal-height: 10px;
+  --workspace-header-space: 10px;
+}
+.shell:has([data-screenplay-view="write"]):has(
+    .headerArea:is(
+        :hover,
+        :focus-within,
+        [data-pinned="true"],
+        [data-hovered="true"]
+      ),
+    .headerArea [aria-expanded="true"],
+    .headerArea dialog[open]
+  ) {
+  --workspace-header-space: calc(52px + var(--header-reveal-height));
+}
+.shell:has([data-screenplay-view="write"]) .headerArea {
+  height: var(--workspace-header-space);
+}
+.shell:has([data-screenplay-view="write"]) .headerArea > .topbar {
+  position: absolute;
+  inset: 0 0 auto;
+  transform: translateY(-100%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  box-shadow: 0 5px 18px #27391d0b;
+  transition:
+    transform 180ms ease 180ms,
+    opacity 180ms ease 180ms;
+}
+.shell:has([data-screenplay-view="write"]) .headerReveal {
+  position: absolute;
+  z-index: 21;
+  display: grid;
+  place-items: center;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 96px;
+  height: 10px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 0 0 6px 6px;
+  cursor: pointer;
+  transition: top 180ms ease 180ms;
+}
+.headerReveal > span {
+  width: 34px;
+  height: 2px;
+  border-radius: 2px;
+  background: #c3cfb8;
+  transition:
+    width 160ms,
+    background 160ms;
+}
+.headerReveal:hover > span,
+.headerReveal:focus-visible > span {
+  width: 45px;
+  background: #7d9a67;
+}
+.shell:has([data-screenplay-view="write"])
+  .headerArea:is(
+    :hover,
+    :focus-within,
+    [data-pinned="true"],
+    [data-hovered="true"]
+  )
+  > .topbar,
+.shell:has([data-screenplay-view="write"])
+  .headerArea:has([aria-expanded="true"], dialog[open])
+  > .topbar {
+  transform: translateY(0);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0ms;
+}
+.shell:has([data-screenplay-view="write"])
+  .headerArea:is(
+    :hover,
+    :focus-within,
+    [data-pinned="true"],
+    [data-hovered="true"]
+  )
+  > .headerReveal,
+.shell:has([data-screenplay-view="write"])
+  .headerArea:has([aria-expanded="true"], dialog[open])
+  > .headerReveal {
+  top: 52px;
+  transition-delay: 0ms;
+}
+@media (hover: none), (pointer: coarse) {
+  .shell:has([data-screenplay-view="write"]) {
+    --header-reveal-height: 24px;
+    --workspace-header-space: 24px;
+  }
+  .shell:has([data-screenplay-view="write"]) .headerReveal {
+    height: 24px;
+    top: 0 !important;
+  }
+  .shell:has([data-screenplay-view="write"])
+    .headerArea[data-pinned="true"]
+    > .headerReveal {
+    top: 52px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell:has([data-screenplay-view="write"]) .headerArea > .topbar,
+  .shell:has([data-screenplay-view="write"]) .headerReveal,
+  .headerReveal > span {
+    transition: none;
+  }
+}
 .breadcrumb,
 .breadcrumbArrow {
   color: var(--color-text-faint);
@@ -364,6 +492,7 @@
   }
 }
 @media print {
+  .headerArea,
   .sidebar,
   .topbar,
   .skip {

@@ -1,5 +1,8 @@
 .workspace {
-  height: calc(100dvh - 101px);
+  height: calc(
+    100dvh - var(--workspace-header-space, 52px) -
+      var(--project-navigation-height, 49px)
+  );
   min-height: 440px;
   display: flex;
   flex-direction: column;
@@ -1438,9 +1441,6 @@
   }
 }
 @media (max-width: 800px) {
-  .workspace {
-    height: calc(100dvh - 97px);
-  }
   .documentHeader {
     height: 94px;
     grid-template-columns: minmax(0, 1fr) auto;

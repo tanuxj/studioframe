@@ -117,6 +117,7 @@ import { Navigator, type SceneAction } from "./navigator";
 import { CharacterWorkspace } from "./character-workspace";
 import { StoryBoard } from "./story-board";
 import { WritingTools, type StoryTool } from "./writing-tools";
+import { ResizableStoryDock } from "./resizable-story-dock";
 import { ScreenplayBreakdown } from "./screenplay-breakdown";
 import {
   PaginatedPages,
@@ -1122,6 +1123,7 @@ export function ScreenplayEditor({
     <div
       className={cn(styles.workspace, focusMode && styles.focusWorkspace)}
       data-revision-color={draft?.color ?? "white"}
+      data-screenplay-view={view}
       onKeyDown={onKeyDown}
     >
       <header className={styles.documentHeader}>
@@ -1606,12 +1608,14 @@ export function ScreenplayEditor({
         className={styles.workspaceBody}
         style={
           {
-            "--writing-columns": `${view === "write" && navOpen && !narrow ? "230px " : ""}minmax(0,1fr)${panelOpen && !narrow && view === "write" ? " 316px" : ""}`,
+            "--writing-columns": `${view === "write" && navOpen && !narrow ? "230px " : ""}minmax(0,1fr)${panelOpen && !narrow && view === "write" ? " auto" : ""}`,
           } as React.CSSProperties
         }
       >
         {view === "write" && navOpen && !narrow && (
-          <div className={styles.navigatorDock}>{nav}</div>
+          <div className={styles.navigatorDock} data-writing-navigator="">
+            {nav}
+          </div>
         )}
         <div className={styles.viewCanvas}>
           {view === "write" ? (
@@ -1681,7 +1685,7 @@ export function ScreenplayEditor({
           )}
         </div>
         {panelOpen && !narrow && view === "write" && (
-          <div className={styles.inspectorDock}>{inspector}</div>
+          <ResizableStoryDock>{inspector}</ResizableStoryDock>
         )}
       </div>
       <footer

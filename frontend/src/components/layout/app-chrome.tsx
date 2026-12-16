@@ -61,6 +61,8 @@ export function AppChrome({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [headerPinned, setHeaderPinned] = useState(false);
+  const [headerHovered, setHeaderHovered] = useState(false);
   const [openFor, setOpenFor] = useState(pathname);
   const [projectNavigationExpanded, setProjectNavigationExpanded] =
     useState(false);
@@ -78,6 +80,8 @@ export function AppChrome({
   if (openFor !== pathname) {
     setOpenFor(pathname);
     setOpen(false);
+    setHeaderPinned(false);
+    setHeaderHovered(false);
   }
   useEffect(() => {
     if (!drawerOpen) return;
@@ -197,29 +201,77 @@ export function AppChrome({
           onClick={() => setOpen(false)}
         />
       )}
-      <div className={styles.body} data-chrome-body="" inert={drawerOpen}>
-        <header className={styles.topbar} data-chrome="topbar">
+      <div
+        className={styles.body}
+        data-chrome-body=""
+        inert={drawerOpen}
+        onPointerMove={(event) => {
+          if (!headerHovered) return;
+          const target = event.target;
+          if (
+            target instanceof Element &&
+            target.closest(
+              '[data-chrome="workspace-header"], [data-chrome="project-navigation"], [role="menu"]',
+            )
+          )
+            return;
+          setHeaderHovered(false);
+        }}
+        onPointerLeave={() => setHeaderHovered(false)}
+      >
+        <div
+          className={styles.headerArea}
+          data-pinned={headerPinned}
+          data-hovered={headerHovered}
+          data-chrome="workspace-header"
+          onPointerEnter={(event) => {
+            if (event.pointerType === "mouse") setHeaderHovered(true);
+          }}
+        >
           <button
-            ref={menuButtonRef}
             type="button"
-            className={styles.menuButton}
-            aria-label="Open menu"
-            aria-expanded={drawerOpen}
-            onClick={() => setOpen(true)}
+            className={styles.headerReveal}
+            aria-label={
+              headerPinned ? "Unpin workspace header" : "Pin workspace header"
+            }
+            aria-pressed={headerPinned}
+            aria-controls="workspace-topbar"
+            title={
+              headerPinned
+                ? "Let the workspace header hide while writing"
+                : "Show workspace navigation · click to keep it visible"
+            }
+            onClick={() => setHeaderPinned((value) => !value)}
           >
-            <Menu size={20} />
+            <span />
           </button>
-          <span className={styles.breadcrumb}>Workspace</span>
-          <ChevronRight size={13} className={styles.breadcrumbArrow} />
-          <p className={styles.title}>
-            <span className={styles.titleDefault}>{pageTitle(pathname)}</span>
-            <span id="shell-title-slot" className={styles.titleSlot} />
-          </p>
-          <div className={styles.actions}>
-            <CommandMenu canCreate={canCreate} />
-            {account}
-          </div>
-        </header>
+          <header
+            id="workspace-topbar"
+            className={styles.topbar}
+            data-chrome="topbar"
+          >
+            <button
+              ref={menuButtonRef}
+              type="button"
+              className={styles.menuButton}
+              aria-label="Open menu"
+              aria-expanded={drawerOpen}
+              onClick={() => setOpen(true)}
+            >
+              <Menu size={20} />
+            </button>
+            <span className={styles.breadcrumb}>Workspace</span>
+            <ChevronRight size={13} className={styles.breadcrumbArrow} />
+            <p className={styles.title}>
+              <span className={styles.titleDefault}>{pageTitle(pathname)}</span>
+              <span id="shell-title-slot" className={styles.titleSlot} />
+            </p>
+            <div className={styles.actions}>
+              <CommandMenu canCreate={canCreate} />
+              {account}
+            </div>
+          </header>
+        </div>
         <main id="main" className={styles.main}>
           {children}
         </main>
