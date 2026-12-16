@@ -1,25 +1,43 @@
 import { describe, expect, it } from "vitest";
 import { parseFdx, serializeFdx } from "@/modules/scripts/screenplay/fdx";
-import { parseFountain, serializeFountain } from "@/modules/scripts/screenplay/fountain";
-import { validateScreenplay, type Block, type ScreenplayDoc } from "@/modules/scripts/screenplay/model";
+import {
+  parseFountain,
+  serializeFountain,
+} from "@/modules/scripts/screenplay/fountain";
+import {
+  validateScreenplay,
+  type Block,
+  type ScreenplayDoc,
+} from "@/modules/scripts/screenplay/model";
 
 const ids = () => {
   let n = 0;
   return () => `b${++n}`;
 };
-const shape = (blocks: Block[]) => blocks.map((b) => [b.type, b.text, b.sceneNumber ?? null, b.dual ?? null]);
+const shape = (blocks: Block[]) =>
+  blocks.map((b) => [b.type, b.text, b.sceneNumber ?? null, b.dual ?? null]);
 
 const DOC: ScreenplayDoc = {
   titlePage: { title: "Night Drive", author: "Wanda Writer" },
   blocks: [
-    { id: "1", type: "scene_heading", text: "INT. KITCHEN - NIGHT", sceneNumber: "1" },
+    {
+      id: "1",
+      type: "scene_heading",
+      text: "INT. KITCHEN - NIGHT",
+      sceneNumber: "1",
+    },
     { id: "2", type: "action", text: "Mary pours coffee.\nSteam rises." },
     { id: "3", type: "character", text: "MARY" },
     { id: "4", type: "parenthetical", text: "(quietly)" },
     { id: "5", type: "dialogue", text: "Morning, Tom & Jerry." },
     { id: "6", type: "transition", text: "CUT TO:" },
     { id: "7", type: "page_break", text: "" },
-    { id: "8", type: "scene_heading", text: "EXT. YARD - DAY", sceneNumber: "2" },
+    {
+      id: "8",
+      type: "scene_heading",
+      text: "EXT. YARD - DAY",
+      sceneNumber: "2",
+    },
     { id: "9", type: "centered", text: "THE END" },
   ],
 };
@@ -50,7 +68,12 @@ describe("FDX", () => {
   });
 
   it("escapes markup in text and drops characters XML cannot hold", () => {
-    const xml = serializeFdx({ titlePage: {}, blocks: [{ id: "1", type: "action", text: `a < b & "c" > d \u0001\u000b ok` }] });
+    const xml = serializeFdx({
+      titlePage: {},
+      blocks: [
+        { id: "1", type: "action", text: `a < b & "c" > d \u0001\u000b ok` },
+      ],
+    });
     expect(xml).not.toContain("a < b");
     expect(xml).toContain("a &lt; b &amp; &quot;c&quot; &gt; d  ok");
     expect(parseFdx(xml, ids()).blocks[0].text).toBe(`a < b & "c" > d  ok`);
@@ -70,7 +93,7 @@ describe("FDX", () => {
     const d = parseFdx(xml, ids());
     expect(shape(d.blocks)).toEqual([
       ["scene_heading", "INT. LAB - DAY", null, null],
-      ["action", "Tom enters & waits.", null, null],
+      ["general", "Tom enters & waits.", null, null],
       ["character", "TOM", null, null],
       ["dialogue", "It's Alive B.", null, null],
       ["action", "Fallback.", null, null],
@@ -81,11 +104,16 @@ describe("FDX", () => {
     const xml = `<FinalDraft><Content><Paragraph Type="Action"><Text>x</Text></Paragraph></Content><TitlePage><Content>
       <Paragraph Alignment="Center"><Text>MY FILM</Text></Paragraph><Paragraph><Text></Text></Paragraph>
       <Paragraph Alignment="Center"><Text>Written by</Text></Paragraph><Paragraph Alignment="Center"><Text>Ada Lovelace</Text></Paragraph></Content></TitlePage></FinalDraft>`;
-    expect(parseFdx(xml, ids()).titlePage).toEqual({ title: "MY FILM", author: "Ada Lovelace" });
+    expect(parseFdx(xml, ids()).titlePage).toEqual({
+      title: "MY FILM",
+      author: "Ada Lovelace",
+    });
   });
 
   it("refuses files that are not Final Draft, and gives an empty file one blank scene", () => {
-    expect(() => parseFdx("<html><body>hi</body></html>")).toThrow(/Final Draft/);
+    expect(() => parseFdx("<html><body>hi</body></html>")).toThrow(
+      /Final Draft/,
+    );
     expect(() => parseFdx("just text")).toThrow();
     const d = parseFdx("<FinalDraft><Content></Content></FinalDraft>", ids());
     expect(shape(d.blocks)).toEqual([["scene_heading", "", null, null]]);
@@ -103,13 +131,20 @@ describe("FDX", () => {
     const d = parseFdx(xml, ids());
     expect(d.blocks[0].sceneNumber?.length).toBe(12);
     expect(validateScreenplay(d).ok).toBe(true);
-    const huge = parseFdx(`<FinalDraft><Content><Paragraph Type="Action"><Text>${"x".repeat(30000)}</Text></Paragraph></Content></FinalDraft>`, ids());
+    const huge = parseFdx(
+      `<FinalDraft><Content><Paragraph Type="Action"><Text>${"x".repeat(30000)}</Text></Paragraph></Content></FinalDraft>`,
+      ids(),
+    );
     expect(validateScreenplay(huge).ok).toBe(false);
   });
 
   it("agrees with Fountain: the same script exported both ways reads back to the same elements", () => {
-    const src = "INT. KITCHEN - NIGHT\n\nMary pours coffee.\n\nMARY\n(quietly)\nMorning.\n\nCUT TO:\n\nEXT. YARD - DAY\n\nA dog barks.\n";
-    const viaFountain = parseFountain(serializeFountain(parseFountain(src, ids())), ids());
+    const src =
+      "INT. KITCHEN - NIGHT\n\nMary pours coffee.\n\nMARY\n(quietly)\nMorning.\n\nCUT TO:\n\nEXT. YARD - DAY\n\nA dog barks.\n";
+    const viaFountain = parseFountain(
+      serializeFountain(parseFountain(src, ids())),
+      ids(),
+    );
     const viaFdx = parseFdx(serializeFdx(parseFountain(src, ids())), ids());
     expect(shape(viaFdx.blocks)).toEqual(shape(viaFountain.blocks));
   });

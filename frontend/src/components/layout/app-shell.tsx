@@ -6,7 +6,7 @@ import {
 } from "@/components/layout/app-chrome";
 import { GlobalNav } from "@/components/navigation/global-nav";
 import { globalNav } from "@/components/navigation/nav-config";
-import styles from "./app-shell.module.css";
+import { ProjectFrame } from "./project-frame";
 
 /** Application shell: slim sidebar (Home, Projects, Tasks, ...), minimal header, and the work area. */
 export function AppShell({
@@ -54,16 +54,8 @@ export function ProjectLayout({
   children: ReactNode;
 }) {
   return (
-    <div className={styles.project} data-chrome-project="">
-      <div data-chrome="rail" style={{ display: "contents" }}>
-        {rail}
-      </div>
-      <div className={styles.work}>
-        <div data-chrome="tabs" style={{ display: "contents" }}>
-          {tabs}
-        </div>
-        {children}
-      </div>
-    </div>
+    <ProjectFrame rail={rail} tabs={tabs}>
+      {children}
+    </ProjectFrame>
   );
 }

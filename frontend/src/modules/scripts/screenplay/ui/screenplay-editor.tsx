@@ -1,1001 +1,1951 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, Download, Ellipsis, FileText, Hash, History as HistoryIcon, Maximize2, Minimize2, Lock, PanelLeftOpen, PanelRight, Printer, Redo2, Save, Search, Undo2, Unlock, Upload } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  BookOpen,
+  Check,
+  ChevronDown,
+  Columns2,
+  Download,
+  Ellipsis,
+  FileText,
+  Focus as FocusIcon,
+  History as HistoryIcon,
+  Keyboard,
+  Layers,
+  ListTree,
+  Lock,
+  PanelLeft,
+  PanelRight,
+  Plus,
+  Printer,
+  Redo2,
+  Save,
+  Search,
+  Settings2,
+  Split,
+  Undo2,
+  Unlock,
+  Upload,
+  Users,
+  X,
+} from "lucide-react";
 import { Banner } from "@/components/feedback/banner";
 import { Dialog } from "@/components/dialogs/dialog";
 import { Field, Input, Select, Textarea } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils/cn";
-import type { ScriptView } from "@/modules/scripts/service";
-import {
-  applyTyping, cycleBlockType, findAll, History, replaceAll, insertPageBreak, mergeWithNext, mergeWithPrevious, pasteLines, setBlockType, splitBlock, type EditResult, type Focus,
-} from "@/modules/scripts/screenplay/editing";
-import { ELEMENT_LABELS, ELEMENT_TYPES, TITLE_PAGE_KEYS, validateScreenplay, type Block, type ElementType, type ScreenplayDoc, type TitlePage } from "@/modules/scripts/screenplay/model";
-import { addCharacterCue, addScene, assignSceneNumbers, characterScenes, clearSceneNumbers, extractCharacters, extractScenes, moveScene, normalizeCue, renameCharacter, sceneCharacters, speakerAt, suggestCharacters } from "@/modules/scripts/screenplay/outline";
-import { paginate } from "@/modules/scripts/screenplay/paginate";
-import { caretOnEdgeLine, getCaretOffset, isSelectionCollapsed, setCaretOffset } from "./dom";
-import { HistoryDialog } from "./history-dialog";
-import { Navigator } from "./navigator";
-import { useToast } from "@/components/feedback/toast";
-import { ImportIntoDialog } from "./import-into-dialog";
-import { ContextPanel } from "./context-panel";
-import { Menu, menuLabel, menuSeparator } from "@/components/ui/menu";
 import { IconButton } from "@/components/ui/icon-button";
-import { CollabPanel, type CollabAccess } from "@/modules/collab/ui/collab-panel";
-import { BlockView, PageMark, pageMarks, TitlePageView } from "./page-view";
-import { ApiError, scriptApi } from "./script-api";
-import styles from "./screenplay.module.css";
-
-type Status = "saved" | "dirty" | "saving" | "offline" | "conflict" | "error";
-const SAVE_DELAY_MS = 1500;
-const RETRY_MS = 5000;
-const COALESCE_MS = 1000;
-
-const TITLE_LABELS: Record<(typeof TITLE_PAGE_KEYS)[number], string> = { title: "Title", credit: "Credit", author: "Written by", source: "Based on", draftDate: "Draft date", contact: "Contact" };
-const SHORTCUT_TYPES: Record<string, ElementType> = { "1": "scene_heading", "2": "action", "3": "character", "4": "parenthetical", "5": "dialogue", "6": "transition" };
-
-function computeDerived(doc: ScreenplayDoc) {
-  const pag = paginate(doc);
-  return { pag, scenes: extractScenes(doc), characters: extractCharacters(doc), pageOf: new Map(pag.blocks.map((b) => [b.id, b.startPage])) };
-}
+import { Menu, menuLabel, menuSeparator } from "@/components/ui/menu";
+import { useToast } from "@/components/feedback/toast";
+import {
+  CollabPanel,
+  type CollabAccess,
+} from "@/modules/collab/ui/collab-panel";
+import { useRouter } from "next/navigation";
+import { cn } from "@/lib/utils/cn";
+import {
+  applyTyping,
+  cycleBlockType,
+  findAll,
+  insertPageBreak,
+  mergeWithNext,
+  mergeWithPrevious,
+  pasteLines,
+  replaceAll,
+  setBlockType,
+  splitBlock,
+  type EditResult,
+} from "@/modules/scripts/screenplay/editing";
+import {
+  DRAFT_COLORS,
+  DRAFT_STATUSES,
+  ELEMENT_LABELS,
+  ELEMENT_TYPES,
+  TITLE_PAGE_KEYS,
+  type Block,
+  type DraftStatus,
+  type ElementType,
+  type ScreenplayDoc,
+} from "@/modules/scripts/screenplay/model";
+import {
+  addScene,
+  assignSceneNumbers,
+  clearSceneNumbers,
+  extractScenes,
+  moveScene,
+  normalizeCue,
+  renameCharacter,
+  speakerAt,
+  wordCount,
+} from "@/modules/scripts/screenplay/outline";
+import {
+  deleteScene,
+  duplicateScene,
+  mergeSceneWithPrevious,
+  moveSceneBefore,
+  renameCharacterWorkspace,
+  sceneSlices,
+  setDualDialogue,
+  splitSceneAt,
+  suggestElements,
+} from "@/modules/scripts/screenplay/workspace";
+import { paginate } from "@/modules/scripts/screenplay/paginate";
+import { pageGeometry } from "@/modules/scripts/screenplay/geometry";
+import { serializeFountain } from "@/modules/scripts/screenplay/fountain";
+import { serializeFdx } from "@/modules/scripts/screenplay/fdx";
+import { renderPlainText } from "@/modules/scripts/screenplay/layout";
+import {
+  caretOnEdgeLine,
+  getCaretOffset,
+  isSelectionCollapsed,
+  setCaretOffset,
+} from "./dom";
+import { HistoryDialog } from "./history-dialog";
+import { ImportIntoDialog } from "./import-into-dialog";
+import { Navigator, type SceneAction } from "./navigator";
+import { CharacterWorkspace } from "./character-workspace";
+import { StoryBoard } from "./story-board";
+import { WritingInspector } from "./writing-inspector";
+import { ScreenplayBreakdown } from "./screenplay-breakdown";
+import {
+  PaginatedPages,
+  fragmentEnd,
+  fragmentFor,
+  fragmentStart,
+} from "./paginated-pages";
+import { TitlePageView } from "./page-view";
+import { useScreenplay, type SaveStatus } from "./use-screenplay";
+import { scriptApi } from "./script-api";
+import styles from "./writing-workspace.module.css";
 
 type Props = {
   projectId: string;
   scriptId: string;
-  initial: { title: string; version: number; locked: boolean; doc: ScreenplayDoc };
+  initial: {
+    title: string;
+    version: number;
+    locked: boolean;
+    doc: ScreenplayDoc;
+  };
   canEdit: boolean;
+  canEditBreakdown?: boolean;
   canLock: boolean;
   archived: boolean;
   collab: CollabAccess | null;
 };
+type View = "write" | "outline" | "characters" | "breakdown";
+const TYPE_KEYS: Record<string, ElementType> = {
+  "1": "scene_heading",
+  "2": "action",
+  "3": "character",
+  "4": "parenthetical",
+  "5": "dialogue",
+  "6": "transition",
+  "7": "shot",
+  "8": "general",
+};
+const TITLE_LABELS: Record<(typeof TITLE_PAGE_KEYS)[number], string> = {
+  title: "Title",
+  credit: "Credit",
+  author: "Written by",
+  source: "Based on",
+  draftDate: "Draft date",
+  contact: "Contact",
+};
+const DRAFT_LABELS: Record<DraftStatus, string> = {
+  writing: "Writing draft",
+  revision: "Revision draft",
+  production: "Production draft",
+  shooting: "Shooting script",
+};
+const subscribePanels = (callback: () => void) => {
+  const q = window.matchMedia("(max-width:1100px)");
+  q.addEventListener("change", callback);
+  return () => q.removeEventListener("change", callback);
+};
+const panelsAreNarrow = () => window.matchMedia("(max-width:1100px)").matches;
+const serverPanels = () => false;
 
-export function ScreenplayEditor({ projectId, scriptId, initial, canEdit, canLock, archived, collab }: Props) {
-  const [blocks, setBlocks] = useState<Block[]>(initial.doc.blocks);
-  const [titlePage, setTitlePage] = useState<TitlePage>(initial.doc.titlePage);
-  const [title, setTitle] = useState(initial.title);
-  const [locked, setLocked] = useState(initial.locked);
-  const [status, setStatus] = useState<Status>("saved");
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [conflict, setConflict] = useState(false);
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [epoch, setEpoch] = useState(0); // bumping remounts the page (undo, redo, restore, reload)
-  const [focusTick, setFocusTick] = useState(0);
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const [versionOpen, setVersionOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
-  const [versionLabel, setVersionLabel] = useState("");
-  const [versionBusy, setVersionBusy] = useState(false);
-  const [derived, setDerived] = useState(() => computeDerived(initial.doc));
-  const [historyKey, setHistoryKey] = useState(0);
-  const [sceneNumbers, setSceneNumbers] = useState(!!initial.doc.settings?.sceneNumbers);
-  const [navTab, setNavTab] = useState<"scenes" | "characters">("scenes");
-  const [suggestions, setSuggestions] = useState<string[]>([]);
-  const [findOpen, setFindOpen] = useState(false);
-  const [findText, setFindText] = useState("");
-  const [replaceText, setReplaceText] = useState("");
-  const [matchCase, setMatchCase] = useState(false);
-  const [findPos, setFindPos] = useState(0);
-  const [findNote, setFindNote] = useState<string | null>(null);
-  const [renaming, setRenaming] = useState<string | null>(null);
-  const [renameTo, setRenameTo] = useState("");
-  const [navOpen, setNavOpen] = useState(true);
-  const [focusMode, setFocusMode] = useState(false);
+export function ScreenplayEditor({
+  projectId,
+  scriptId,
+  initial,
+  canEdit,
+  canEditBreakdown = false,
+  canLock,
+  archived,
+  collab,
+}: Props) {
+  const controller = useScreenplay(scriptId, initial);
+  const {
+    doc,
+    docRef,
+    titleRef,
+    title,
+    locked,
+    status,
+    message,
+    revision,
+    epoch,
+    save,
+    commit,
+    undo,
+    redo,
+    pendingFocus: pendingFocusRef,
+    captureSelection: captureSelectionRef,
+    adopt,
+    reload,
+  } = controller;
+  const [view, setView] = useState<View>("write"),
+    [activeId, setActiveId] = useState<string | null>(
+      initial.doc.blocks[0]?.id ?? null,
+    );
+  const [navOpen, setNavOpen] = useState(true),
+    [navDrawer, setNavDrawer] = useState(false),
+    [panelOpen, setPanelOpen] = useState(false),
+    [focusMode, setFocusMode] = useState(false);
+  const [inspectorMode, setInspectorMode] = useState<"scene" | "character">(
+      "scene",
+    ),
+    [selectedCharacter, setSelectedCharacter] = useState<string | null>(null),
+    [inspectedScene, setInspectedScene] = useState<string | null>(null);
+  const [findOpen, setFindOpen] = useState(false),
+    [findText, setFindText] = useState(""),
+    [replaceText, setReplaceText] = useState(""),
+    [matchCase, setMatchCase] = useState(false),
+    [findPos, setFindPos] = useState(0);
+  const [suggestions, setSuggestions] = useState<string[]>([]),
+    [suggestionIndex, setSuggestionIndex] = useState(-1);
+  const [historyOpen, setHistoryOpen] = useState(false),
+    [historyKey, setHistoryKey] = useState(0),
+    [versionOpen, setVersionOpen] = useState(false),
+    [versionLabel, setVersionLabel] = useState(""),
+    [versionBusy, setVersionBusy] = useState(false);
+  const [importOpen, setImportOpen] = useState(false),
+    [titleOpen, setTitleOpen] = useState(false),
+    [setupOpen, setSetupOpen] = useState(false),
+    [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [confirmation, setConfirmation] = useState<{
+      id: string;
+      action: "delete" | "merge";
+    } | null>(null),
+    [renaming, setRenaming] = useState<string | null>(null),
+    [renameTo, setRenameTo] = useState("");
+  const [zoomMode, setZoomMode] = useState("fit"),
+    [zoom, setZoom] = useState(1),
+    [focusTick, setFocusTick] = useState(0);
+  const sheetRef = useRef<HTMLDivElement>(null),
+    stageRef = useRef<HTMLDivElement>(null),
+    findRef = useRef<HTMLInputElement>(null),
+    jumpAfterRender = useRef(false),
+    lastOffset = useRef(0);
+  const narrow = useSyncExternalStore(
+    subscribePanels,
+    panelsAreNarrow,
+    serverPanels,
+  );
   const toast = useToast();
-  const [charNotes, setCharNotes] = useState<Record<string, string> | null>(null);
-  const loadCharNotes = async () => {
-    try {
-      const res = await fetch(`/api/projects/${projectId}/character-notes`, { headers: { accept: "application/json" } });
-      const body = (await res.json().catch(() => null)) as { data?: Record<string, string> } | null;
-      setCharNotes(res.ok && body?.data ? body.data : {});
-    } catch {
-      setCharNotes({});
+  const router = useRouter();
+  const editable = canEdit && !locked && !archived && status !== "conflict";
+  const { pag, scenes, pageOf } = useMemo(() => {
+    const pag = paginate(doc);
+    return {
+      pag,
+      scenes: extractScenes(doc, pag),
+      pageOf: new Map(pag.blocks.map((b) => [b.id, b.startPage])),
+    };
+  }, [doc]);
+  const currentPage = (activeId && pageOf.get(activeId)) || 1;
+  const activeBlock = doc.blocks.find((b) => b.id === activeId) ?? null;
+  const activeSceneId = useMemo(() => {
+    let found: string | null = null;
+    for (const b of doc.blocks) {
+      if (b.type === "scene_heading") found = b.id;
+      if (b.id === activeId) break;
     }
-  };
-  const saveCharNote = async (name: string, notes: string) => {
-    try {
-      const res = await fetch(`/api/projects/${projectId}/character-notes`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, notes }) });
-      const body = (await res.json().catch(() => null)) as { data?: { name: string; notes: string }; error?: { message?: string } } | null;
-      if (!res.ok || !body?.data) throw new Error(body?.error?.message ?? "The note could not be saved.");
-      const saved = body.data;
-      setCharNotes((all) => {
-        const next = { ...(all ?? {}) };
-        if (saved.notes) next[saved.name] = saved.notes;
-        else delete next[saved.name];
-        return next;
-      });
-      toast.show(saved.notes ? "Note saved." : "Note removed.");
-    } catch (e) {
-      toast.show(e instanceof Error ? e.message : "The note could not be saved.", "error");
-    }
-  };
-  const [sceneQuery, setSceneQuery] = useState("");
-  const [panelOpen, setPanelOpen] = useState(false);
-  const [titleOpen, setTitleOpen] = useState(false);
-
-  const blocksRef = useRef(blocks);
-  const sceneNumbersRef = useRef(sceneNumbers);
-  const titlePageRef = useRef(titlePage);
-  const titleRef = useRef(title);
-  const versionRef = useRef(initial.version);
-  const dirtyRef = useRef(false);
-  const dirtySeq = useRef(0);
-  const savingRef = useRef(false);
-  const pendingSaveRef = useRef(false);
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const derivedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingFocus = useRef<Focus | null>(null);
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState(1);
-  const history = useRef(new History<Block[]>(initial.doc.blocks));
-  const lastEdit = useRef<{ id: string; at: number } | null>(null);
-  const conflictRef = useRef(false);
-  const saveRef = useRef<(opts?: { manual?: boolean; label?: string; keepalive?: boolean }) => Promise<boolean>>(async () => true);
-
-  const editable = canEdit && !locked && !archived && !conflict;
-
-  // ---------------------------------------------------------------- derived layout (pages, scenes), debounced
-  const scheduleDerived = useCallback(() => {
-    if (derivedTimer.current) clearTimeout(derivedTimer.current);
-    derivedTimer.current = setTimeout(() => {
-      setBlocks(blocksRef.current); // let React catch up with what was typed
-      const d = computeDerived({ titlePage: titlePageRef.current, blocks: blocksRef.current });
-      setDerived(d);
-    }, 250);
-  }, []);
-
-  // ---------------------------------------------------------------- saving
-  const doSave = useCallback(
-    async (opts: { manual?: boolean; label?: string; keepalive?: boolean } = {}): Promise<boolean> => {
-      if (conflictRef.current) return false;
-      if (savingRef.current) {
-        pendingSaveRef.current = true;
-        return false;
-      }
-      if (!dirtyRef.current && !opts.manual) return true;
-      savingRef.current = true;
-      setStatus("saving");
-      const seq = dirtySeq.current;
-      const content = { titlePage: titlePageRef.current, blocks: blocksRef.current, settings: sceneNumbersRef.current ? { sceneNumbers: true } : undefined };
-      let ok = false;
-      try {
-        const r = await scriptApi.save(scriptId, { baseVersion: versionRef.current, title: titleRef.current, content, manual: opts.manual, label: opts.label }, opts.keepalive);
-        versionRef.current = r.version;
-        if (dirtySeq.current === seq) {
-          dirtyRef.current = false;
-          setStatus("saved");
-          setStatusMessage(null);
-        } else pendingSaveRef.current = true;
-        ok = true;
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 409 && e.code === "conflict" && /someone else/i.test(e.message)) {
-          conflictRef.current = true;
-          setConflict(true);
-          setStatus("conflict");
-        } else if (e instanceof ApiError && e.status === 409) {
-          setStatus("error");
-          setStatusMessage(e.message);
-        } else if (e instanceof ApiError && e.status > 0 && e.status < 500) {
-          setStatus("error");
-          setStatusMessage(e.message);
-        } else {
-          setStatus("offline");
-          pendingSaveRef.current = true;
-        }
-      } finally {
-        savingRef.current = false;
-        if (pendingSaveRef.current && !conflictRef.current) {
-          pendingSaveRef.current = false;
-          if (saveTimer.current) clearTimeout(saveTimer.current);
-          saveTimer.current = setTimeout(() => void saveRef.current(), dirtySeq.current !== seq || !ok ? (ok ? 0 : RETRY_MS) : SAVE_DELAY_MS);
-        }
-      }
-      return ok;
-    },
-    [scriptId],
+    return found;
+  }, [doc.blocks, activeId]);
+  const inspectorSceneId = inspectedScene ?? activeSceneId;
+  const draft = doc.settings?.draft;
+  const matches = useMemo(
+    () => findAll(doc.blocks, findText, matchCase),
+    [doc.blocks, findText, matchCase],
   );
 
-  // Focus mode: the app sidebar, header and project navigation step aside (see globals.css). Escape or the button brings them back.
+  const blockOf = (target: EventTarget | null) =>
+    target instanceof HTMLElement
+      ? target.closest<HTMLElement>("[data-block-id]")
+      : null;
+  const caretOf = (el: HTMLElement) =>
+    fragmentStart(el) + (getCaretOffset(el) ?? (el.textContent ?? "").length);
+  const capture = useCallback(() => {
+    const el = blockOf(document.activeElement);
+    if (el && sheetRef.current?.contains(el))
+      pendingFocusRef.current = {
+        id: el.dataset.blockId!,
+        offset: fragmentStart(el) + (getCaretOffset(el) ?? 0),
+      };
+  }, [pendingFocusRef]);
+  useLayoutEffect(() => {
+    captureSelectionRef.current = capture;
+  }, [capture, captureSelectionRef]);
+  useLayoutEffect(() => {
+    const focus = pendingFocusRef.current;
+    if (!focus || view !== "write") return;
+    pendingFocusRef.current = null;
+    const target = fragmentFor(sheetRef.current, focus.id, focus.offset);
+    if (target) {
+      setCaretOffset(target, Math.max(0, focus.offset - fragmentStart(target)));
+      if (jumpAfterRender.current)
+        target.scrollIntoView({ block: "center", inline: "nearest" });
+    }
+    jumpAfterRender.current = false;
+  }, [doc, epoch, focusTick, pendingFocusRef, view]);
+  useLayoutEffect(() => {
+    if (!("highlights" in CSS) || typeof Highlight === "undefined") return;
+    CSS.highlights.delete("studioframe-find");
+    CSS.highlights.delete("studioframe-find-current");
+    if (!findOpen || !findText || view !== "write") return;
+    const rangeFor = (match: { blockId: string; index: number }) => {
+      const first = fragmentFor(sheetRef.current, match.blockId, match.index),
+        last = fragmentFor(
+          sheetRef.current,
+          match.blockId,
+          match.index + findText.length,
+        );
+      if (!first?.firstChild || !last?.firstChild) return null;
+      const range = document.createRange();
+      range.setStart(
+        first.firstChild,
+        Math.min(
+          match.index - fragmentStart(first),
+          first.textContent?.length ?? 0,
+        ),
+      );
+      range.setEnd(
+        last.firstChild,
+        Math.min(
+          match.index + findText.length - fragmentStart(last),
+          last.textContent?.length ?? 0,
+        ),
+      );
+      return range;
+    };
+    const ranges = matches
+      .slice(0, 1000)
+      .map(rangeFor)
+      .filter((r): r is Range => r !== null);
+    CSS.highlights.set("studioframe-find", new Highlight(...ranges));
+    const current = matches[findPos] && rangeFor(matches[findPos]);
+    if (current)
+      CSS.highlights.set("studioframe-find-current", new Highlight(current));
+    return () => {
+      CSS.highlights.delete("studioframe-find");
+      CSS.highlights.delete("studioframe-find-current");
+    };
+  }, [doc, findOpen, findText, matches, findPos, view]);
+  useEffect(() => {
+    if (view !== "write") return;
+    const el = stageRef.current;
+    if (!el) return;
+    const fit = () => {
+      const geometry = pageGeometry(docRef.current),
+        mobile = el.clientWidth < 600;
+      const scale =
+        zoomMode === "fit"
+          ? Math.min(
+              1,
+              Math.max(
+                mobile ? 0.75 : 0.38,
+                (el.clientWidth - 64) / ((geometry.width * 4) / 3),
+              ),
+            )
+          : Number(zoomMode);
+      setZoom(scale);
+      if (mobile && zoomMode === "fit")
+        requestAnimationFrame(() => {
+          el.scrollLeft = Math.max(0, ((geometry.left * 4) / 3) * scale - 24);
+        });
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [view, zoomMode, doc.settings?.paperSize, docRef]);
   useEffect(() => {
     if (!focusMode) return;
     document.documentElement.dataset.focus = "true";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector("dialog[open], [role=menu]")) setFocusMode(false);
+    const exit = (event: KeyboardEvent) => {
+      if (
+        event.key === "Escape" &&
+        !suggestions.length &&
+        !findOpen &&
+        !document.querySelector("dialog[open], [role=menu]")
+      )
+        setFocusMode(false);
     };
-    window.addEventListener("keydown", onKey);
+    window.addEventListener("keydown", exit);
     return () => {
       delete document.documentElement.dataset.focus;
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", exit);
     };
-  }, [focusMode]);
+  }, [focusMode, suggestions.length, findOpen]);
 
-  useEffect(() => {
-    saveRef.current = doSave;
-  }, [doSave]);
-
-  const markDirty = useCallback(() => {
-    dirtyRef.current = true;
-    dirtySeq.current++;
-    setStatus((s) => (s === "conflict" || s === "saving" ? s : "dirty"));
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => void doSave(), SAVE_DELAY_MS);
-  }, [doSave]);
-
-  useEffect(() => {
-    const flush = () => {
-      if (dirtyRef.current && !conflictRef.current) void doSave({ keepalive: true });
-    };
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (dirtyRef.current && !conflictRef.current) {
-        flush();
-        e.preventDefault();
-        e.returnValue = "";
-      }
-    };
-    const onHidden = () => document.visibilityState === "hidden" && flush();
-    window.addEventListener("beforeunload", onBeforeUnload);
-    document.addEventListener("visibilitychange", onHidden);
-    return () => {
-      window.removeEventListener("beforeunload", onBeforeUnload);
-      document.removeEventListener("visibilitychange", onHidden);
-      if (saveTimer.current) clearTimeout(saveTimer.current);
-      if (derivedTimer.current) clearTimeout(derivedTimer.current);
-    };
-  }, [doSave]);
-
-  // Fit the page to the work area by scaling it uniformly (page geometry and line breaks stay exact).
-  useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
-    const fit = () => setZoom(Math.min(1, Math.max(0.4, (el.clientWidth - 4) / 816)));
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  // ---------------------------------------------------------------- applying edits
+  const changeDoc = useCallback(
+    (next: ScreenplayDoc) => {
+      if (editable) commit(next);
+    },
+    [editable, commit],
+  );
   const apply = useCallback(
-    (res: EditResult, coalesce = false) => {
-      blocksRef.current = res.blocks;
-      history.current.push(res.blocks, coalesce);
-      pendingFocus.current = res.focus;
-      setBlocks(res.blocks);
-      setFocusTick((t) => t + 1);
-      markDirty();
-      scheduleDerived();
+    (result: EditResult | null) => {
+      if (!result || !editable) return;
+      const blocks = docRef.current.settings?.sceneNumbers
+        ? assignSceneNumbers(result.blocks)
+        : result.blocks;
+      commit({ ...docRef.current, blocks }, { focus: result.focus });
+      setActiveId(result.focus.id);
+      lastOffset.current = result.focus.offset;
     },
-    [markDirty, scheduleDerived],
+    [editable, commit, docRef],
   );
-
-  useLayoutEffect(() => {
-    const f = pendingFocus.current;
-    if (!f) return;
-    pendingFocus.current = null;
-    const el = sheetRef.current?.querySelector<HTMLElement>(`[data-block-id="${CSS.escape(f.id)}"]`);
-    if (el) setCaretOffset(el, f.offset);
-  }, [blocks, focusTick, epoch]);
-
-  const replaceWhole = useCallback(
-    (nextBlocks: Block[], focusId?: string) => {
-      blocksRef.current = nextBlocks;
-      pendingFocus.current = nextBlocks.length ? { id: focusId && nextBlocks.some((b) => b.id === focusId) ? focusId : nextBlocks[0].id, offset: 0 } : null;
-      setBlocks(nextBlocks);
-      setEpoch((n) => n + 1);
-      markDirty();
-      scheduleDerived();
-    },
-    [markDirty, scheduleDerived],
-  );
-
-  const undo = useCallback(() => {
-    const snap = history.current.undo();
-    if (snap) replaceWhole(snap, activeId ?? undefined);
-  }, [replaceWhole, activeId]);
-  const redo = useCallback(() => {
-    const snap = history.current.redo();
-    if (snap) replaceWhole(snap, activeId ?? undefined);
-  }, [replaceWhole, activeId]);
-
-  /** Known characters matching what is typed in cue block `id`, read live from the model (not the debounced list). */
-  const suggestFor = (id: string): string[] => {
-    const cur = blocksRef.current.find((b) => b.id === id);
-    if (cur?.type !== "character") return [];
-    const others = blocksRef.current.filter((b) => b.id !== id);
-    return suggestCharacters(extractCharacters({ titlePage: {}, blocks: others }), cur.text);
-  };
-
-  // ---------------------------------------------------------------- DOM events
-  const blockOf = (t: EventTarget | null): HTMLElement | null => (t instanceof HTMLElement ? t.closest<HTMLElement>("[data-block-id]") : null);
-
-  const onInput = (e: React.FormEvent<HTMLDivElement>) => {
+  const applyBlocks = (
+    blocks: Block[],
+    focusId?: string,
+    nextDoc: ScreenplayDoc = docRef.current,
+  ) => {
     if (!editable) return;
-    const el = blockOf(e.target);
-    if (!el) return;
-    const id = el.dataset.blockId as string;
-    const text = el.textContent ?? "";
-    const caret = getCaretOffset(el) ?? text.length;
-    const before = blocksRef.current.find((b) => b.id === id);
-    const r = applyTyping(blocksRef.current, id, text, caret);
-    if (!r || !before) return;
-    const now = Date.now();
-    const coalesce = lastEdit.current?.id === id && now - lastEdit.current.at < COALESCE_MS;
-    lastEdit.current = { id, at: now };
-    if (r.changed) {
-      const after = r.blocks.find((b) => b.id === id) as Block;
-      blocksRef.current = r.blocks;
-      if (after.text !== text) {
-        el.textContent = after.text;
-        setCaretOffset(el, r.focus.offset);
-      }
-      if (after.type !== before.type) {
-        pendingFocus.current = { id, offset: r.focus.offset };
-        setBlocks(r.blocks);
-        setFocusTick((t) => t + 1);
-      }
+    const next = nextDoc.settings?.sceneNumbers
+      ? assignSceneNumbers(blocks)
+      : blocks;
+    commit(
+      { ...nextDoc, blocks: next },
+      focusId ? { focus: { id: focusId, offset: 0 } } : {},
+    );
+    if (focusId) {
+      setActiveId(focusId);
+      setInspectedScene(null);
     }
-    history.current.push(blocksRef.current, coalesce);
-    markDirty();
-    scheduleDerived();
-    setSuggestions(suggestFor(id));
   };
-
-  const moveCaret = (from: HTMLElement, dir: 1 | -1, x: number | null) => {
-    let sibling = (dir === 1 ? from.nextElementSibling : from.previousElementSibling) as HTMLElement | null;
-    while (sibling && !sibling.dataset.blockId) sibling = (dir === 1 ? sibling.nextElementSibling : sibling.previousElementSibling) as HTMLElement | null;
-    while (sibling && sibling.dataset.type === "page_break") sibling = (dir === 1 ? sibling.nextElementSibling : sibling.previousElementSibling) as HTMLElement | null;
-    if (!sibling) return false;
-    sibling.focus();
-    const rect = sibling.getBoundingClientRect();
-    const y = dir === 1 ? rect.top + 6 : rect.bottom - 6;
-    const doc = document as Document & { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null; caretRangeFromPoint?: (x: number, y: number) => Range | null };
-    let range: Range | null = null;
-    if (x !== null && doc.caretRangeFromPoint) range = doc.caretRangeFromPoint(x, y);
-    else if (x !== null && doc.caretPositionFromPoint) {
-      const p = doc.caretPositionFromPoint(x, y);
-      if (p) {
-        range = document.createRange();
-        range.setStart(p.offsetNode, p.offset);
-      }
+  const jump = (id: string, offset = 0) => {
+    setView("write");
+    setActiveId(id);
+    setInspectedScene(null);
+    lastOffset.current = offset;
+    pendingFocusRef.current = { id, offset };
+    jumpAfterRender.current = true;
+    setFocusTick((n) => n + 1);
+    setNavDrawer(false);
+  };
+  const showCharacter = (name: string) => {
+    setSelectedCharacter(name);
+    setInspectorMode("character");
+    setPanelOpen(true);
+    setNavDrawer(false);
+  };
+  const inspect = (id: string) => {
+    setInspectedScene(id);
+    setInspectorMode("scene");
+    setPanelOpen(true);
+  };
+  const showHistory = () => {
+    setHistoryKey((n) => n + 1);
+    setHistoryOpen(true);
+  };
+  const readElement = (element: HTMLElement) => {
+    const id = element.dataset.blockId!,
+      block = docRef.current.blocks.find((b) => b.id === id);
+    if (!block) return null;
+    const start = fragmentStart(element),
+      end = fragmentEnd(element),
+      local = element.textContent ?? "";
+    return {
+      id,
+      block,
+      start,
+      text: block.text.slice(0, start) + local + block.text.slice(end),
+      offset: start + (getCaretOffset(element) ?? local.length),
+      local,
+    };
+  };
+  const onInput = (event: React.FormEvent<HTMLDivElement>) => {
+    if (!editable) return;
+    const element = blockOf(event.target);
+    if (!element) return;
+    const value = readElement(element);
+    if (!value) return;
+    const composing =
+      "isComposing" in event.nativeEvent && event.nativeEvent.isComposing;
+    const result = composing
+      ? {
+          blocks: docRef.current.blocks.map((b) =>
+            b.id === value.id ? { ...b, text: value.text } : b,
+          ),
+          focus: { id: value.id, offset: value.offset },
+          changed: true,
+        }
+      : applyTyping(docRef.current.blocks, value.id, value.text, value.offset);
+    if (!result) return;
+    const updated = result.blocks.find((b) => b.id === value.id)!;
+    if (updated.text !== value.text) {
+      element.textContent = updated.text.slice(
+        value.start,
+        value.start + value.local.length,
+      );
+      setCaretOffset(element, Math.max(0, result.focus.offset - value.start));
     }
-    if (range && sibling.contains(range.startContainer)) {
-      range.collapse(true);
-      const sel = window.getSelection();
-      sel?.removeAllRanges();
-      sel?.addRange(range);
-    } else setCaretOffset(sibling, dir === 1 ? 0 : (sibling.textContent ?? "").length);
+    element.dataset.fragmentEnd = String(
+      value.start + (element.textContent ?? "").length,
+    );
+    lastOffset.current = result.focus.offset;
+    commit(
+      { ...docRef.current, blocks: result.blocks },
+      {
+        typingKey: value.id,
+        ...(updated.type !== value.block.type ? { focus: result.focus } : {}),
+      },
+    );
+    setSuggestions(
+      suggestElements({ ...docRef.current, blocks: result.blocks }, value.id),
+    );
+    setSuggestionIndex(-1);
+  };
+  const acceptSuggestion = (text: string) => {
+    if (!activeId || !editable) return;
+    applyBlocks(
+      docRef.current.blocks.map((b) =>
+        b.id === activeId ? { ...b, text } : b,
+      ),
+      activeId,
+    );
+    pendingFocusRef.current = { id: activeId, offset: text.length };
+    lastOffset.current = text.length;
+    setSuggestions([]);
+    setFocusTick((n) => n + 1);
+  };
+  const moveCaret = (element: HTMLElement, dir: 1 | -1) => {
+    const all = Array.from(
+      sheetRef.current?.querySelectorAll<HTMLElement>("[data-block-id]") ?? [],
+    );
+    const target = all[all.indexOf(element) + dir];
+    if (!target) return false;
+    setCaretOffset(target, dir === 1 ? 0 : (target.textContent ?? "").length);
+    target.scrollIntoView({ block: "nearest", inline: "nearest" });
     return true;
   };
-
-  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const el = blockOf(e.target);
-    if (!el) return;
-    const id = el.dataset.blockId as string;
-    const mod = e.ctrlKey || e.metaKey;
-
-    if (mod && !e.altKey && e.key.toLowerCase() === "s") {
-      e.preventDefault();
-      // Ctrl/Cmd+S saves now; Ctrl/Cmd+Shift+S names a version.
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.nativeEvent.isComposing) return;
+    const mod = event.metaKey || event.ctrlKey,
+      lower = event.key.toLowerCase(),
+      element = blockOf(event.target);
+    if ((event.target as HTMLElement).closest("dialog")) return;
+    if (mod && !event.altKey && lower === "s") {
+      event.preventDefault();
       if (editable) {
-        if (e.shiftKey) setVersionOpen(true);
-        else void doSave();
+        if (event.shiftKey) setVersionOpen(true);
+        else void save();
       }
       return;
     }
-    if (mod && !e.altKey && e.key.toLowerCase() === "f") {
-      e.preventDefault();
+    if (mod && !event.altKey && (lower === "f" || lower === "h")) {
+      event.preventDefault();
       setFindOpen(true);
+      requestAnimationFrame(() => findRef.current?.focus());
       return;
     }
-    if (!editable) return;
-    if (mod && !e.altKey && e.key.toLowerCase() === "z") {
-      e.preventDefault();
-      if (e.shiftKey) redo();
+    if (event.key === "Escape") {
+      if (suggestions.length) setSuggestions([]);
+      else if (findOpen) setFindOpen(false);
+      else if (focusMode) setFocusMode(false);
+      return;
+    }
+    const formTarget = (event.target as HTMLElement).closest(
+      "input,textarea,select",
+    );
+    if (
+      editable &&
+      mod &&
+      !event.altKey &&
+      !formTarget &&
+      (lower === "z" || lower === "y")
+    ) {
+      event.preventDefault();
+      if (lower === "y" || event.shiftKey) redo();
       else undo();
       return;
     }
-    if (mod && !e.altKey && e.key.toLowerCase() === "y") {
-      e.preventDefault();
-      redo();
+    if (!element || !editable) return;
+    const id = element.dataset.blockId!;
+    if (event.altKey && !mod && TYPE_KEYS[event.key]) {
+      event.preventDefault();
+      apply(setBlockType(docRef.current.blocks, id, TYPE_KEYS[event.key]));
       return;
     }
-    if (e.altKey && !mod && SHORTCUT_TYPES[e.key]) {
-      e.preventDefault();
-      const r = setBlockType(blocksRef.current, id, SHORTCUT_TYPES[e.key]);
-      if (r) apply(r);
+    if (
+      suggestions.length &&
+      (event.key === "ArrowDown" || event.key === "ArrowUp")
+    ) {
+      event.preventDefault();
+      setSuggestionIndex((i) =>
+        event.key === "ArrowDown"
+          ? (i + 1) % suggestions.length
+          : (i - 1 + suggestions.length) % suggestions.length,
+      );
       return;
     }
-    if (mod && e.key === "Enter") {
-      e.preventDefault();
-      const r = insertPageBreak(blocksRef.current, id);
-      if (r) apply(r);
+    if (
+      event.key === "Enter" &&
+      suggestionIndex >= 0 &&
+      suggestions[suggestionIndex]
+    ) {
+      event.preventDefault();
+      acceptSuggestion(suggestions[suggestionIndex]);
       return;
     }
-    if (e.nativeEvent.isComposing) return;
-
-    if (e.key === "Enter" && !e.shiftKey && !mod) {
-      e.preventDefault();
+    const offset = caretOf(element);
+    lastOffset.current = offset;
+    if (mod && event.key === "Enter") {
+      event.preventDefault();
+      apply(insertPageBreak(docRef.current.blocks, id));
+      return;
+    }
+    if (event.key === "Enter" && !event.shiftKey && !mod) {
+      event.preventDefault();
       if (!isSelectionCollapsed()) document.execCommand("delete");
-      const offset = getCaretOffset(el) ?? (el.textContent ?? "").length;
-      const synced = applyTyping(blocksRef.current, id, el.textContent ?? "", offset);
-      if (synced?.changed) blocksRef.current = synced.blocks;
-      const r = splitBlock(blocksRef.current, id, offset);
-      if (r) apply(r);
-    } else if (e.key === "Enter" && e.shiftKey) {
-      const type = el.dataset.type;
-      if (type !== "action" && type !== "dialogue" && type !== "lyric") e.preventDefault(); // soft line breaks only where they make sense
-    } else if (e.key === "Tab") {
-      e.preventDefault();
-      const r = cycleBlockType(blocksRef.current, id, e.shiftKey ? -1 : 1);
-      if (r) apply(r);
-    } else if (e.key === "Backspace" && isSelectionCollapsed() && (getCaretOffset(el) ?? 1) === 0) {
-      e.preventDefault();
-      const r = mergeWithPrevious(blocksRef.current, id);
-      if (r) apply(r);
-    } else if (e.key === "Delete" && isSelectionCollapsed() && (getCaretOffset(el) ?? 0) === (el.textContent ?? "").length) {
-      e.preventDefault();
-      const r = mergeWithNext(blocksRef.current, id);
-      if (r) apply(r);
-    } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && !e.shiftKey && !mod && !e.altKey && isSelectionCollapsed()) {
-      const dir = e.key === "ArrowDown" ? 1 : -1;
-      if (caretOnEdgeLine(el, dir === 1 ? "last" : "first")) {
-        const sel = window.getSelection();
-        const rect = sel && sel.rangeCount ? sel.getRangeAt(0).getClientRects()[0] : undefined;
-        if (moveCaret(el, dir, rect ? rect.left : null)) e.preventDefault();
-      }
-    }
+      const value = readElement(element);
+      if (!value) return;
+      const synced = applyTyping(
+        docRef.current.blocks,
+        id,
+        value.text,
+        value.offset,
+      );
+      apply(
+        splitBlock(synced?.blocks ?? docRef.current.blocks, id, value.offset),
+      );
+      setSuggestions([]);
+    } else if (event.key === "Tab") {
+      event.preventDefault();
+      apply(cycleBlockType(docRef.current.blocks, id, event.shiftKey ? -1 : 1));
+      setSuggestions([]);
+    } else if (
+      event.key === "Backspace" &&
+      isSelectionCollapsed() &&
+      (getCaretOffset(element) ?? 1) === 0
+    ) {
+      event.preventDefault();
+      if (offset === 0) apply(mergeWithPrevious(docRef.current.blocks, id));
+      else
+        apply({
+          blocks: docRef.current.blocks.map((b) =>
+            b.id === id
+              ? {
+                  ...b,
+                  text: b.text.slice(0, offset - 1) + b.text.slice(offset),
+                }
+              : b,
+          ),
+          focus: { id, offset: offset - 1 },
+        });
+    } else if (
+      event.key === "Delete" &&
+      isSelectionCollapsed() &&
+      (getCaretOffset(element) ?? 0) === (element.textContent ?? "").length
+    ) {
+      event.preventDefault();
+      const b = docRef.current.blocks.find((b) => b.id === id)!;
+      if (offset === b.text.length)
+        apply(mergeWithNext(docRef.current.blocks, id));
+      else
+        apply({
+          blocks: docRef.current.blocks.map((b) =>
+            b.id === id
+              ? {
+                  ...b,
+                  text: b.text.slice(0, offset) + b.text.slice(offset + 1),
+                }
+              : b,
+          ),
+          focus: { id, offset },
+        });
+    } else if (
+      (event.key === "ArrowDown" || event.key === "ArrowUp") &&
+      !event.shiftKey &&
+      !mod &&
+      isSelectionCollapsed()
+    ) {
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      if (
+        caretOnEdgeLine(element, direction === 1 ? "last" : "first") &&
+        moveCaret(element, direction)
+      )
+        event.preventDefault();
+    } else if (
+      event.key === "Enter" &&
+      event.shiftKey &&
+      !["action", "dialogue", "general", "lyric"].includes(
+        element.dataset.type ?? "",
+      )
+    )
+      event.preventDefault();
   };
-
-  const onPaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
-    const el = blockOf(e.target);
-    if (!el) return;
-    e.preventDefault();
+  const onPaste = (event: React.ClipboardEvent<HTMLDivElement>) => {
+    const element = blockOf(event.target);
+    if (!element) return;
+    event.preventDefault();
     if (!editable) return;
-    const text = e.clipboardData.getData("text/plain");
+    const text = event.clipboardData.getData("text/plain");
     if (!text) return;
     if (!isSelectionCollapsed()) document.execCommand("delete");
-    const id = el.dataset.blockId as string;
-    const offset = getCaretOffset(el) ?? (el.textContent ?? "").length;
-    const r = pasteLines(blocksRef.current, id, offset, text);
-    if (r) {
-      // Re-run the typing rules over pasted blocks so INT. lines become scene headings.
-      let out = r.blocks;
-      for (const b of out) {
-        const t = applyTyping(out, b.id, b.text, b.text.length);
-        if (t?.changed) out = t.blocks;
+    const value = readElement(element);
+    if (!value) return;
+    const synced = docRef.current.blocks.map((b) =>
+        b.id === value.id ? { ...b, text: value.text } : b,
+      ),
+      result = pasteLines(synced, value.id, value.offset, text);
+    if (!result) return;
+    let blocks = result.blocks;
+    for (const b of result.blocks) {
+      const typed = applyTyping(blocks, b.id, b.text, b.text.length);
+      if (typed?.changed) blocks = typed.blocks;
+    }
+    apply({ ...result, blocks });
+  };
+  const onFocus = (event: React.FocusEvent<HTMLDivElement>) => {
+    const element = blockOf(event.target);
+    if (!element) return;
+    const id = element.dataset.blockId!;
+    setActiveId(id);
+    setInspectedScene(null);
+    lastOffset.current = caretOf(element);
+    setSuggestions(editable ? suggestElements(docRef.current, id) : []);
+    setSuggestionIndex(-1);
+    const speaker = speakerAt(docRef.current.blocks, id);
+    if (speaker) setSelectedCharacter(speaker);
+  };
+  const onBlur = (event: React.FocusEvent<HTMLDivElement>) => {
+    const element = blockOf(event.target);
+    if (!element || !editable) return;
+    lastOffset.current = caretOf(element);
+    const id = element.dataset.blockId!,
+      b = docRef.current.blocks.find((b) => b.id === id);
+    if (b?.type === "parenthetical" && b.text && !b.text.endsWith(")"))
+      changeDoc({
+        ...docRef.current,
+        blocks: docRef.current.blocks.map((b) =>
+          b.id === id ? { ...b, text: b.text + ")" } : b,
+        ),
+      });
+  };
+
+  const insertScene = () => {
+    const next = addScene(docRef.current.blocks, activeSceneId);
+    applyBlocks(next.blocks, next.focusId);
+    jump(next.focusId);
+  };
+  const sceneAction = (id: string, action: SceneAction) => {
+    if (action === "inspect") {
+      inspect(id);
+      return;
+    }
+    if (!editable) return;
+    if (action === "delete" || action === "merge") {
+      setConfirmation({ id, action });
+      return;
+    }
+    if (action === "duplicate") {
+      const next = duplicateScene(docRef.current.blocks, id);
+      if (next) {
+        const note = docRef.current.workspace?.scenes?.[id];
+        applyBlocks(next.blocks, next.sceneId, {
+          ...docRef.current,
+          workspace: {
+            ...docRef.current.workspace,
+            scenes: {
+              ...docRef.current.workspace?.scenes,
+              ...(note ? { [next.sceneId]: { ...note } } : {}),
+            },
+          },
+        });
+        jump(next.sceneId);
       }
-      replaceWhole(out, r.focus.id);
-      pendingFocus.current = r.focus;
+      return;
     }
+    const next = moveScene(docRef.current.blocks, id, action === "up" ? -1 : 1);
+    if (next) applyBlocks(next, id);
   };
-
-  const onFocus = (e: React.FocusEvent<HTMLDivElement>) => {
-    const el = blockOf(e.target);
-    if (!el) return;
-    setActiveId(el.dataset.blockId ?? null);
-    setSuggestions(editable ? suggestFor(el.dataset.blockId as string) : []);
+  const reorder = (id: string, beforeId: string) => {
+    if (!editable || id === beforeId) return;
+    const target = docRef.current.workspace?.scenes?.[beforeId];
+    const next = {
+      ...docRef.current,
+      workspace: {
+        ...docRef.current.workspace,
+        scenes: {
+          ...docRef.current.workspace?.scenes,
+          [id]: {
+            ...docRef.current.workspace?.scenes?.[id],
+            actId: target?.actId ?? "",
+            sequenceId: target?.sequenceId ?? "",
+          },
+        },
+      },
+    };
+    applyBlocks(moveSceneBefore(docRef.current.blocks, id, beforeId), id, next);
   };
-
-  const onBlur = (e: React.FocusEvent<HTMLDivElement>) => {
-    // A finished parenthetical always carries its brackets.
-    const el = blockOf(e.target);
-    if (!el || !editable) return;
-    const id = el.dataset.blockId as string;
-    const b = blocksRef.current.find((x) => x.id === id);
-    if (b?.type === "parenthetical" && b.text && !b.text.endsWith(")")) {
-      const next = blocksRef.current.map((x) => (x.id === id ? { ...x, text: x.text + ")" } : x));
-      blocksRef.current = next;
-      el.textContent = b.text + ")";
-      setBlocks(next);
-      markDirty();
+  const confirmSceneAction = () => {
+    if (!confirmation || !editable) return;
+    const { id, action } = confirmation,
+      current = docRef.current;
+    if (action === "delete") {
+      const notes = { ...current.workspace?.scenes };
+      delete notes[id];
+      applyBlocks(deleteScene(current.blocks, id), undefined, {
+        ...current,
+        workspace: { ...current.workspace, scenes: notes },
+      });
+    } else {
+      const next = mergeSceneWithPrevious(current.blocks, id);
+      if (next) {
+        const ranges = sceneSlices(current.blocks),
+          previous = ranges[ranges.findIndex((r) => r.id === id) - 1]?.id;
+        const note = current.workspace?.scenes?.[id],
+          old = current.workspace?.scenes?.[previous] ?? {};
+        const joined = [
+          old.notes,
+          note?.synopsis,
+          note?.notes,
+          note?.beat,
+          note?.plotPoint,
+          note?.arc,
+        ]
+          .filter(Boolean)
+          .join("\n\n");
+        if (joined.length > 10000) {
+          toast.show(
+            "These notes are too long to merge. Shorten them before merging scenes.",
+            "error",
+          );
+          return;
+        }
+        const notes = {
+          ...current.workspace?.scenes,
+          [previous]: { ...old, notes: joined },
+        };
+        delete notes[id];
+        applyBlocks(next, previous, {
+          ...current,
+          workspace: { ...current.workspace, scenes: notes },
+        });
+      }
     }
+    setConfirmation(null);
   };
-
-  // ---------------------------------------------------------------- toolbar actions
-  const activeBlock = blocks.find((b) => b.id === activeId) ?? null;
-  const onElementChange = (type: ElementType) => {
-    if (!activeId) return;
-    const r = setBlockType(blocksRef.current, activeId, type);
-    if (r) apply(r);
-  };
-
-  const acceptSuggestion = (name: string) => {
+  const splitCurrentScene = () => {
     if (!activeId || !editable) return;
-    const next = blocksRef.current.map((b) => (b.id === activeId ? { ...b, text: name } : b));
-    blocksRef.current = next;
-    history.current.push(next, false);
-    pendingFocus.current = { id: activeId, offset: name.length };
-    setBlocks(next);
-    setFocusTick((t) => t + 1);
-    setSuggestions([]);
-    markDirty();
-    scheduleDerived();
-  };
-
-  const toggleSceneNumbers = () => {
-    const on = !sceneNumbersRef.current;
-    sceneNumbersRef.current = on;
-    setSceneNumbers(on);
-    const next = on ? assignSceneNumbers(blocksRef.current) : clearSceneNumbers(blocksRef.current);
-    history.current.push(next, false);
-    replaceWhole(next, activeId ?? undefined);
-  };
-
-  const matches = useMemo(() => findAll(blocks, findText, matchCase), [blocks, findText, matchCase]);
-  const goToMatch = (pos: number) => {
-    if (matches.length === 0) return;
-    const i = ((pos % matches.length) + matches.length) % matches.length;
-    setFindPos(i);
-    const m = matches[i];
-    const el = sheetRef.current?.querySelector<HTMLElement>(`[data-block-id="${CSS.escape(m.blockId)}"]`);
-    if (!el) return;
-    el.scrollIntoView({ block: "center" });
-    const node = el.firstChild;
-    if (node && node.nodeType === Node.TEXT_NODE) {
-      const range = document.createRange();
-      range.setStart(node, m.index);
-      range.setEnd(node, Math.min(m.index + findText.length, (node.textContent ?? "").length));
-      const sel = window.getSelection();
-      sel?.removeAllRanges();
-      sel?.addRange(range);
+    let blocks = docRef.current.blocks,
+      id = activeId;
+    const b = blocks.find((b) => b.id === id);
+    if (!b || b.type === "scene_heading") return;
+    if (lastOffset.current > 0 && lastOffset.current < b.text.length) {
+      const split = splitBlock(blocks, id, lastOffset.current);
+      if (split) {
+        blocks = split.blocks.map((x) =>
+          x.id === split.focus.id ? { ...x, type: b.type } : x,
+        );
+        id = split.focus.id;
+      }
+    }
+    const next = splitSceneAt(blocks, id);
+    if (next) {
+      applyBlocks(next.blocks, next.sceneId);
+      jump(next.sceneId);
     }
   };
-  const doReplaceAll = () => {
-    const r = replaceAll(blocksRef.current, findText, replaceText, matchCase);
-    if (r.count === 0) return setFindNote("Nothing to replace.");
-    history.current.push(r.blocks, false);
-    replaceWhole(r.blocks, activeId ?? undefined);
-    setFindNote(`Replaced ${r.count}.`);
-  };
-
-  const confirmRename = () => {
-    if (!renaming || !renameTo.trim()) return;
-    const r = renameCharacter(blocksRef.current, renaming, renameTo);
-    if (r.count > 0) {
-      history.current.push(r.blocks, false);
-      replaceWhole(r.blocks, activeId ?? undefined);
+  const dualDialogue = () => {
+    if (!activeId) return;
+    const next = setDualDialogue(docRef.current.blocks, activeId);
+    if (!next) {
+      toast.show(
+        "Choose the second of two adjacent character and dialogue groups.",
+        "error",
+      );
+      return;
     }
+    applyBlocks(next.blocks, activeId);
+    toast.show(
+      next.enabled
+        ? "Dual dialogue enabled."
+        : "Returned to single-column dialogue.",
+    );
+  };
+  const toggleNumbers = () => {
+    if (!editable) return;
+    const enabled = !docRef.current.settings?.sceneNumbers;
+    applyBlocks(
+      enabled
+        ? assignSceneNumbers(docRef.current.blocks)
+        : clearSceneNumbers(docRef.current.blocks),
+      undefined,
+      {
+        ...docRef.current,
+        settings: { ...docRef.current.settings, sceneNumbers: enabled },
+      },
+    );
+  };
+  const renameEverywhere = () => {
+    if (!renaming || !editable || !renameTo.trim()) return;
+    const name = normalizeCue(renameTo),
+      result = renameCharacter(docRef.current.blocks, renaming, name);
+    changeDoc({
+      ...docRef.current,
+      blocks: result.blocks,
+      workspace: renameCharacterWorkspace(
+        docRef.current.workspace,
+        renaming,
+        name,
+      ),
+    });
+    setSelectedCharacter(name);
     setRenaming(null);
+    toast.show(`Updated ${result.count} character cues.`);
   };
-
-  const manualSave = async () => {
+  const goToMatch = (position: number) => {
+    if (!matches.length) return;
+    const index =
+      ((position % matches.length) + matches.length) % matches.length;
+    setFindPos(index);
+    jump(matches[index].blockId, matches[index].index);
+  };
+  const replaceMatches = () => {
+    const result = replaceAll(
+      docRef.current.blocks,
+      findText,
+      replaceText,
+      matchCase,
+    );
+    if (result.count) {
+      applyBlocks(result.blocks);
+      toast.show(`Replaced ${result.count} matches.`);
+    }
+  };
+  const exportDocument = async (format: string) => {
+    const anchor = document.createElement("a");
+    if (format !== "pdf") {
+      const current = {
+        ...docRef.current,
+        titlePage: {
+          title: titleRef.current,
+          ...docRef.current.titlePage,
+        },
+      };
+      const text =
+        format === "fdx"
+          ? serializeFdx(current)
+          : format === "fountain"
+            ? serializeFountain(current)
+            : renderPlainText(current);
+      const url = URL.createObjectURL(
+        new Blob([text], {
+          type:
+            format === "fdx"
+              ? "application/xml;charset=utf-8"
+              : "text/plain;charset=utf-8",
+        }),
+      );
+      anchor.href = url;
+      anchor.download =
+        (titleRef.current
+          .replace(/[^\p{L}\p{N}]+/gu, "-")
+          .replace(/^-+|-+$/g, "") || "screenplay") +
+        "." +
+        format;
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return;
+    }
+    if (!(await save())) {
+      toast.show(
+        "PDF export needs a saved draft. You can still download the current text, Fountain, or Final Draft file.",
+        "error",
+      );
+      return;
+    }
+    anchor.href = `/api/scripts/${scriptId}/export?format=pdf`;
+    anchor.download = "";
+    anchor.click();
+  };
+  const toggleLock = async () => {
+    if (!canLock || archived) return;
+    if (!(await save())) return;
+    try {
+      const result = await scriptApi.setLocked(scriptId, !locked);
+      controller.setLocked(result.locked);
+    } catch (error) {
+      toast.show(
+        error instanceof Error
+          ? error.message
+          : "The lock could not be changed.",
+        "error",
+      );
+    }
+  };
+  const saveVersion = async () => {
     setVersionBusy(true);
-    const ok = await doSave({ manual: true, label: versionLabel.trim() || undefined });
+    const ok = await save({
+      manual: true,
+      label: versionLabel.trim() || undefined,
+    });
     setVersionBusy(false);
     if (ok) {
       setVersionOpen(false);
       setVersionLabel("");
-      toast.show("Version saved. Find it in Version history.");
+      toast.show("Draft checkpoint saved.");
     }
   };
-
-  const toggleLock = async () => {
-    try {
-      if (!locked && dirtyRef.current) await doSave();
-      await scriptApi.setLocked(scriptId, !locked);
-      setLocked(!locked);
-    } catch (e) {
-      setStatus("error");
-      setStatusMessage(e instanceof ApiError ? e.message : "Could not change the lock.");
-    }
+  const statusLabels: Record<SaveStatus, string> = {
+    saved: "All changes saved",
+    dirty: "Unsaved changes",
+    saving: "Saving…",
+    offline: "Offline · retrying",
+    conflict: "Changes need review",
+    error: message ?? "Could not save",
   };
+  const nav = (
+    <Navigator
+      doc={doc}
+      activeSceneId={activeSceneId}
+      editable={editable}
+      onJumpScene={(id) => jump(id)}
+      onAddScene={insertScene}
+      onAction={sceneAction}
+      onReorder={reorder}
+      onCharacter={showCharacter}
+      onOutline={() => {
+        setView("outline");
+        setNavDrawer(false);
+      }}
+      onCollapse={() => (narrow ? setNavDrawer(false) : setNavOpen(false))}
+    />
+  );
+  const inspector = (
+    <WritingInspector
+      doc={doc}
+      sceneId={inspectorSceneId}
+      character={
+        selectedCharacter ?? (activeId ? speakerAt(doc.blocks, activeId) : null)
+      }
+      mode={inspectorMode}
+      editable={editable}
+      projectId={projectId}
+      scriptId={scriptId}
+      onMode={setInspectorMode}
+      onCharacter={showCharacter}
+      onChange={changeDoc}
+      onJump={(id) => jump(id)}
+      onClose={() => setPanelOpen(false)}
+    />
+  );
 
-  const loadLatest = async () => {
-    try {
-      const fresh = await scriptApi.get(scriptId);
-      adoptRemote(fresh);
-    } catch (e) {
-      setStatus("error");
-      setStatusMessage(e instanceof ApiError ? e.message : "Could not load the latest version.");
-    }
-  };
-
-  /** Replace local state with a version from the server (reload after a conflict, or after a restore). */
-  const adoptRemote = (v: ScriptView) => {
-    const parsed = validateScreenplay(v.content);
-    if (!parsed.ok) {
-      setStatus("error");
-      setStatusMessage(parsed.error);
-      return;
-    }
-    versionRef.current = v.version;
-    titleRef.current = v.title;
-    titlePageRef.current = parsed.doc.titlePage;
-    blocksRef.current = parsed.doc.blocks;
-    history.current = new History<Block[]>(parsed.doc.blocks);
-    dirtyRef.current = false;
-    conflictRef.current = false;
-    setConflict(false);
-    setTitle(v.title);
-    setTitlePage(parsed.doc.titlePage);
-    setLocked(v.locked);
-    setBlocks(parsed.doc.blocks);
-    setEpoch((n) => n + 1);
-    setStatus("saved");
-    setStatusMessage(null);
-    sceneNumbersRef.current = !!parsed.doc.settings?.sceneNumbers;
-    setSceneNumbers(sceneNumbersRef.current);
-    const d = computeDerived(parsed.doc);
-    setDerived(d);
-  };
-
-  const jumpToScene = (blockId: string) => {
-    const el = sheetRef.current?.querySelector<HTMLElement>(`[data-block-id="${CSS.escape(blockId)}"]`);
-    if (!el) return;
-    el.scrollIntoView({ block: "center" });
-    if (editable) setCaretOffset(el, (el.textContent ?? "").length);
-    setActiveId(blockId);
-  };
-
-  /** Move a whole scene up or down. One undo step; the caret returns to the scene heading. */
-  const reorderScene = (sceneId: string, direction: 1 | -1) => {
-    const next = moveScene(blocksRef.current, sceneId, direction);
-    if (!next) return;
-    history.current.push(next, false);
-    replaceWhole(next, sceneId);
-  };
-
-  const activeIndex = activeId ? blocks.findIndex((b) => b.id === activeId) : -1;
-  const activeSceneId = useMemo(() => {
-    if (activeIndex < 0) return null;
-    let found: string | null = null;
-    for (const s of derived.scenes) {
-      const i = blocks.findIndex((b) => b.id === s.blockId);
-      if (i !== -1 && i <= activeIndex) found = s.blockId;
-    }
-    return found;
-  }, [derived.scenes, blocks, activeIndex]);
-  const currentPage = (activeId && derived.pageOf.get(activeId)) || 1;
-
-  /** Add an empty scene after the scene the caret is in (or at the end) and put the caret in its heading. */
-  const insertScene = () => {
-    const { blocks: next, focusId } = addScene(blocksRef.current, activeSceneId);
-    history.current.push(next, false);
-    replaceWhole(next, focusId);
-    setSceneQuery("");
-    requestAnimationFrame(() => jumpToScene(focusId));
-  };
-
-  /** Go to the next line this character speaks (after the caret, wrapping around). */
-  const jumpToCharacter = (name: string) => {
-    const cues = blocksRef.current.map((b, i) => (b.type === "character" && normalizeCue(b.text) === name ? i : -1)).filter((i) => i >= 0);
-    if (cues.length === 0) return;
-    const here = activeId ? blocksRef.current.findIndex((b) => b.id === activeId) : -1;
-    const next = cues.find((i) => i > here) ?? cues[0];
-    jumpToScene(blocksRef.current[next].id);
-  };
-
-  /** Add an empty character cue after the caret's block and put the caret in it; Enter then starts the dialogue. */
-  const insertCharacter = () => {
-    const { blocks: next, focusId } = addCharacterCue(blocksRef.current, activeId);
-    history.current.push(next, false);
-    replaceWhole(next, focusId);
-    requestAnimationFrame(() => jumpToScene(focusId));
-  };
-
-  const sceneWords = (bs: Block[], sceneId: string) => {
-    const start = bs.findIndex((b) => b.id === sceneId);
-    if (start < 0) return 0;
-    let end = start + 1;
-    while (end < bs.length && bs[end].type !== "scene_heading") end++;
-    return bs.slice(start + 1, end).reduce((n, b) => n + (b.text.trim() ? b.text.trim().split(/\s+/).length : 0), 0);
-  };
-  const sceneEntry = panelOpen ? (derived.scenes.find((s) => s.blockId === activeSceneId) ?? null) : null;
-  const sceneContext = sceneEntry ? { entry: sceneEntry, characters: sceneCharacters(blocks, sceneEntry.blockId), words: sceneWords(blocks, sceneEntry.blockId) } : null;
-  const speaker = panelOpen && activeId ? speakerAt(blocks, activeId) : null;
-  const characterContext = speaker ? { name: speaker, lines: derived.characters.find((c) => c.name === speaker)?.lines ?? 0, scenes: characterScenes(blocks, speaker) } : null;
-
-
-  const statusText: Record<Status, string> = { saved: "Saved", dirty: "Unsaved changes", saving: "Saving…", offline: "Offline. Will retry", conflict: "Not saved: conflict", error: statusMessage ?? "Could not save" };
-
-  // ---------------------------------------------------------------- render
-  const marks = pageMarks(blocks, derived.pageOf);
   return (
-    <div className={styles.workspace} style={{ "--cols": `${navOpen ? "240px " : ""}minmax(0, 1fr)${panelOpen ? " 280px" : ""}` } as React.CSSProperties}>
-      {navOpen && (
-        <Navigator
-          tab={navTab}
-          onTab={setNavTab}
-          scenes={derived.scenes}
-          characters={derived.characters}
-          activeSceneId={activeSceneId}
-          query={sceneQuery}
-          onQuery={setSceneQuery}
-          editable={editable}
-          onJumpScene={jumpToScene}
-          onAddScene={insertScene}
-          onMoveScene={reorderScene}
-          onJumpCharacter={jumpToCharacter}
-          onAddCharacter={insertCharacter}
-          onRenameCharacter={(name) => {
-            setRenaming(name);
-            setRenameTo(name);
-          }}
-          onCollapse={() => setNavOpen(false)}
-        />
-      )}
-
-      <div className={styles.center}>
-        <div className={styles.topbar}>
-          <div className={styles.headRow}>
-            <Link href={`/projects/${projectId}`} className={styles.back}>
-              <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" /> Project
-            </Link>
-            <input
-              className={styles.titleInput}
-              aria-label="Screenplay title"
-              value={title}
-              disabled={!editable}
-              maxLength={120}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                titleRef.current = e.target.value;
-                markDirty();
+    <div
+      className={cn(styles.workspace, focusMode && styles.focusWorkspace)}
+      data-revision-color={draft?.color ?? "white"}
+      onKeyDown={onKeyDown}
+    >
+      <header className={styles.documentHeader}>
+        <div className={styles.titleGroup}>
+          <FileText size={17} />
+          <input
+            aria-label="Screenplay title"
+            value={title}
+            maxLength={120}
+            disabled={!editable}
+            onChange={(e) =>
+              commit(docRef.current, {
+                title: e.target.value,
+                typingKey: "document-title",
+              })
+            }
+          />
+          <button
+            type="button"
+            className={styles.draftBadge}
+            onClick={() => setSetupOpen(true)}
+          >
+            {draft?.label || DRAFT_LABELS[draft?.status ?? "writing"]}
+            <ChevronDown size={10} />
+          </button>
+        </div>
+        <nav className={styles.viewTabs} aria-label="Screenplay views">
+          {(
+            [
+              { key: "write", label: "Write", icon: BookOpen },
+              { key: "outline", label: "Outline", icon: Layers },
+              { key: "characters", label: "Characters", icon: Users },
+              { key: "breakdown", label: "Elements", icon: ListTree },
+            ] as const
+          ).map((v) => (
+            <button
+              type="button"
+              key={v.key}
+              aria-pressed={view === v.key}
+              onClick={() => {
+                setView(v.key);
+                setSuggestions([]);
               }}
-            />
-            <span className={cn(styles.status, (status === "error" || status === "conflict" || status === "offline") && styles.statusError)} role="status" data-testid="save-status" title="Your work saves automatically. Ctrl+S saves right now.">
-              {statusText[status]}
-            </span>
-            <Menu
-              label="More actions"
-              trigger={<Ellipsis size={18} strokeWidth={1.75} aria-hidden="true" />}
-              entries={[
-                menuLabel("Document"),
-                { kind: "item", label: "Version history", hint: "Look back and restore an earlier version", icon: <HistoryIcon size={16} strokeWidth={1.75} />, onSelect: () => { setHistoryKey((k) => k + 1); setHistoryOpen(true); } },
-                ...(editable ? [{ kind: "item" as const, label: "Save a named version", hint: "Mark a point you may want to return to", icon: <Save size={16} strokeWidth={1.75} />, onSelect: () => setVersionOpen(true) }] : []),
-                { kind: "item", label: "Title page", hint: "Title, author, draft date, contact", icon: <FileText size={16} strokeWidth={1.75} />, onSelect: () => setTitleOpen(true) },
-                { kind: "item" as const, label: focusMode ? "Leave focus mode" : "Focus mode", hint: "Hide the app and project menus so only the page remains", icon: focusMode ? <Minimize2 size={16} strokeWidth={1.75} /> : <Maximize2 size={16} strokeWidth={1.75} />, onSelect: () => setFocusMode((f) => !f) },
-                ...(editable ? [{ kind: "item" as const, label: "Import into this script", hint: "Add a Fountain or Final Draft file, or replace the script", icon: <Upload size={16} strokeWidth={1.75} />, onSelect: () => setImportOpen(true) }] : []),
-                menuSeparator,
-                menuLabel("Export"),
-                { kind: "item", label: "PDF", hint: "Courier 12pt, US Letter, print-ready", icon: <Download size={16} strokeWidth={1.75} />, href: `/api/scripts/${scriptId}/export?format=pdf`, download: true },
-                { kind: "item", label: "Fountain", hint: "Plain text other screenwriting apps open", icon: <Download size={16} strokeWidth={1.75} />, href: `/api/scripts/${scriptId}/export?format=fountain`, download: true },
-                { kind: "item", label: "Final Draft", hint: "Opens in Final Draft and most tools", icon: <Download size={16} strokeWidth={1.75} />, href: `/api/scripts/${scriptId}/export?format=fdx`, download: true },
-                { kind: "item", label: "Plain text", hint: "Typed pages, readable anywhere", icon: <Download size={16} strokeWidth={1.75} />, href: `/api/scripts/${scriptId}/export?format=txt`, download: true },
-                { kind: "item", label: "Print from the browser", hint: "Courier Prime 12pt on US Letter", icon: <Printer size={16} strokeWidth={1.75} />, href: `/projects/${projectId}/screenplay/${scriptId}/print` },
-                ...(editable || (canLock && !archived) ? [menuSeparator, menuLabel("Screenplay settings")] : []),
-                ...(editable ? [{ kind: "item" as const, label: "Scene numbers", hint: sceneNumbers ? "Shown in both margins. Choose to remove." : "Number every scene for a shooting script", icon: <Hash size={16} strokeWidth={1.75} />, checked: sceneNumbers, onSelect: toggleSceneNumbers }] : []),
-                ...(canLock && !archived ? [{ kind: "item" as const, label: locked ? "Unlock script" : "Lock script", hint: locked ? "Allow edits again" : "Stop all edits until unlocked", icon: locked ? <Unlock size={16} strokeWidth={1.75} /> : <Lock size={16} strokeWidth={1.75} />, onSelect: () => void toggleLock() }] : []),
-              ]}
-            />
-          </div>
-          <div className={styles.toolRow} role="toolbar" aria-label="Screenplay tools">
-            {!navOpen && (
-              <IconButton label="Show navigator" onClick={() => setNavOpen(true)}>
-                <PanelLeftOpen size={18} strokeWidth={1.75} aria-hidden="true" />
-              </IconButton>
-            )}
-            {editable && (
+            >
+              <v.icon size={14} />
+              <span>{v.label}</span>
+            </button>
+          ))}
+        </nav>
+        <div className={styles.documentActions}>
+          <span
+            className={styles.saveStatus}
+            data-status={status}
+            role="status"
+            data-testid="save-status"
+          >
+            {status === "saved" && <Check size={12} />}
+            <span>{statusLabels[status]}</span>
+          </span>
+          <Menu
+            label="Export screenplay"
+            trigger={
               <>
-                <IconButton label="Undo" shortcut="Ctrl+Z" onClick={undo}>
-                  <Undo2 size={18} strokeWidth={1.75} aria-hidden="true" />
-                </IconButton>
-                <IconButton label="Redo" shortcut="Ctrl+Shift+Z" onClick={redo}>
-                  <Redo2 size={18} strokeWidth={1.75} aria-hidden="true" />
-                </IconButton>
+                <Download size={14} />
+                <span>Export</span>
+                <ChevronDown size={10} />
               </>
-            )}
-            <IconButton label="Find and replace" shortcut="Ctrl+F" active={findOpen} onClick={() => setFindOpen((o) => !o)}>
-              <Search size={18} strokeWidth={1.75} aria-hidden="true" />
-            </IconButton>
-            <span className={styles.divider} aria-hidden="true" />
-            <label className="sr-only" htmlFor="element-select">
-              Element
-            </label>
-            <Select id="element-select" className={styles.elementSelect} value={activeBlock?.type ?? "action"} disabled={!editable || !activeBlock || activeBlock.type === "page_break"} onChange={(e) => onElementChange(e.target.value as ElementType)}>
+            }
+            entries={[
+              {
+                kind: "item",
+                label: "PDF document",
+                icon: <Download size={14} />,
+                onSelect: () => void exportDocument("pdf"),
+              },
+              {
+                kind: "item",
+                label: "Final Draft (.fdx)",
+                icon: <Download size={14} />,
+                onSelect: () => void exportDocument("fdx"),
+              },
+              {
+                kind: "item",
+                label: "Fountain (.fountain)",
+                icon: <Download size={14} />,
+                onSelect: () => void exportDocument("fountain"),
+              },
+              {
+                kind: "item",
+                label: "Plain text (.txt)",
+                icon: <Download size={14} />,
+                onSelect: () => void exportDocument("txt"),
+              },
+            ]}
+          />
+        </div>
+      </header>
+      <div
+        className={styles.formatBar}
+        role="toolbar"
+        aria-label="Screenplay tools"
+      >
+        <IconButton
+          label={navOpen && !narrow ? "Hide navigator" : "Show navigator"}
+          active={(navOpen && !narrow) || navDrawer}
+          onClick={() =>
+            narrow ? setNavDrawer((v) => !v) : setNavOpen((v) => !v)
+          }
+        >
+          <PanelLeft size={16} />
+        </IconButton>
+        <span className={styles.toolDivider} />
+        <IconButton
+          label="Undo"
+          shortcut="Ctrl+Z"
+          disabled={!editable || !controller.canUndo}
+          onClick={undo}
+        >
+          <Undo2 size={15} />
+        </IconButton>
+        <IconButton
+          label="Redo"
+          shortcut="Ctrl+Shift+Z"
+          disabled={!editable || !controller.canRedo}
+          onClick={redo}
+        >
+          <Redo2 size={15} />
+        </IconButton>
+        <IconButton
+          label="Find and replace"
+          shortcut="Ctrl+F"
+          active={findOpen}
+          onClick={() => {
+            setFindOpen((v) => !v);
+            requestAnimationFrame(() => findRef.current?.focus());
+          }}
+        >
+          <Search size={15} />
+        </IconButton>
+        {view === "write" && (
+          <>
+            <span className={styles.toolDivider} />
+            <select
+              aria-label="Screenplay element"
+              disabled={!editable || !activeBlock}
+              value={activeBlock?.type ?? "action"}
+              onChange={(e) =>
+                activeId &&
+                apply(
+                  setBlockType(
+                    docRef.current.blocks,
+                    activeId,
+                    e.target.value as ElementType,
+                  ),
+                )
+              }
+            >
               {ELEMENT_TYPES.filter((t) => t !== "page_break").map((t) => (
                 <option key={t} value={t}>
                   {ELEMENT_LABELS[t]}
                 </option>
               ))}
-            </Select>
-            <span className={styles.meta} aria-live="polite">
-              <span data-testid="page-info">
-                Page {currentPage} of {derived.pag.pages}
-              </span>
-              <span data-testid="runtime">~{derived.pag.runtimeMinutes} min</span>
-            </span>
-            <span className={styles.spacer} />
-            {collab && (
-              <CollabPanel
-                scriptId={scriptId}
-                access={collab}
-                archived={archived}
-                anchor={activeBlock ? { id: activeBlock.id, label: `${ELEMENT_LABELS[activeBlock.type]}: ${activeBlock.text.slice(0, 40) || "(empty)"}` } : null}
-                onJump={jumpToScene}
-              />
-            )}
-            <IconButton label={panelOpen ? "Hide details" : "Show details"} active={panelOpen} onClick={() => {
-                if (!panelOpen && charNotes === null) void loadCharNotes();
-                setPanelOpen((o) => !o);
-              }}>
-              <PanelRight size={18} strokeWidth={1.75} aria-hidden="true" />
-            </IconButton>
-          </div>
-        </div>
-
-        {archived && <Banner tone="warning">This project is archived, so its scripts are read-only.</Banner>}
-        {locked && !archived && <Banner tone="info">This script is locked. {canLock ? "Unlock it to make changes." : "Ask a producer or director to unlock it."}</Banner>}
-        {!canEdit && !locked && !archived && <Banner>You can read this script but not change it.</Banner>}
-        {conflict && (
-          <div className={styles.banner}>
-            <Banner tone="error" action={<Button onClick={loadLatest}>Load latest</Button>}>
-              Someone else saved this script first. Your changes were kept in the version history. Load the latest version to keep working.
-            </Banner>
-          </div>
-        )}
-        {status === "error" && statusMessage && !conflict && (
-          <div className={styles.banner}>
-            <Banner tone="error">{statusMessage}</Banner>
-          </div>
-        )}
-
-        {findOpen && (
-          <div className={styles.findBar} role="search" data-testid="find-bar">
-            <Input
-              type="text"
-              aria-label="Find"
-              placeholder="Find"
-              value={findText}
-              onChange={(e) => {
-                setFindText(e.target.value);
-                setFindPos(0);
-                setFindNote(null);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  goToMatch(e.shiftKey ? findPos - 1 : findPos + 1);
-                }
-              }}
-            />
-            {editable && <Input type="text" aria-label="Replace with" placeholder="Replace with" value={replaceText} onChange={(e) => setReplaceText(e.target.value)} />}
-            <label>
-              <input type="checkbox" checked={matchCase} onChange={(e) => setMatchCase(e.target.checked)} /> Match case
-            </label>
-            <span data-testid="find-count" aria-live="polite">
-              {findText ? (matches.length ? `${Math.min(findPos, matches.length - 1) + 1} of ${matches.length}` : "No matches") : ""}
-            </span>
-            <Button onClick={() => goToMatch(findPos - 1)} disabled={matches.length === 0}>
-              Previous
-            </Button>
-            <Button onClick={() => goToMatch(findPos + 1)} disabled={matches.length === 0}>
-              Next
-            </Button>
-            {editable && (
-              <Button onClick={doReplaceAll} disabled={matches.length === 0}>
-                Replace all
-              </Button>
-            )}
-            {findNote && <span role="status">{findNote}</span>}
-          </div>
-        )}
-
-        {suggestions.length > 0 && editable && (
-          <div className={styles.suggest} data-testid="suggestions">
-            <span>Characters:</span>
-            {suggestions.map((n) => (
-              <button key={n} type="button" className={styles.chip} onMouseDown={(e) => e.preventDefault()} onClick={() => acceptSuggestion(n)}>
-                {n}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <details className={styles.banner} open={titleOpen} onToggle={(e) => setTitleOpen(e.currentTarget.open)}>
-          <summary>Title page</summary>
-          <div className={styles.panel}>
-            {TITLE_PAGE_KEYS.map((k) => (
-              <div key={k} className={k === "contact" ? styles.panelWide : undefined}>
-                <Field label={TITLE_LABELS[k]}>
-                  {k === "contact" ? (
-                    <Textarea
-                      rows={3}
-                      value={titlePage[k] ?? ""}
-                      disabled={!editable}
-                      maxLength={500}
-                      onChange={(e) => {
-                        const next = { ...titlePageRef.current, [k]: e.target.value };
-                        titlePageRef.current = next;
-                        setTitlePage(next);
-                        markDirty();
-                        scheduleDerived();
-                      }}
-                    />
-                  ) : (
-                    <Input
-                      value={titlePage[k] ?? ""}
-                      disabled={!editable}
-                      maxLength={500}
-                      onChange={(e) => {
-                        const next = { ...titlePageRef.current, [k]: e.target.value };
-                        titlePageRef.current = next;
-                        setTitlePage(next);
-                        markDirty();
-                        scheduleDerived();
-                      }}
-                    />
-                  )}
-                </Field>
-              </div>
-            ))}
-          </div>
-        </details>
-
-        <div className={styles.stage} ref={stageRef} data-testid="stage">
-          <div style={{ zoom }}>
-          <TitlePageView doc={{ titlePage, blocks: [] }} />
-          <div
-            key={epoch}
-            ref={sheetRef}
-            className={styles.sheet}
-            role="document"
-            aria-label="Screenplay"
-            onInput={onInput}
-            onKeyDown={onKeyDown}
-            onPaste={onPaste}
-            onFocus={onFocus}
-            onBlur={onBlur}
-            data-testid="sheet"
-          >
-            {blocks.map((b) => (
-              <Fragment key={b.id}>
-                {marks.has(b.id) && <PageMark page={marks.get(b.id) as number} />}
-                <BlockView block={b} editable={editable} />
-              </Fragment>
-            ))}
-          </div>
-          </div>
-        </div>
-      </div>
-      {panelOpen && (
-        <ContextPanel scene={sceneContext} character={characterContext} breakdownHref={`/projects/${projectId}/breakdown/${scriptId}`} note={characterContext ? (charNotes?.[characterContext.name.toUpperCase()] ?? "") : ""} canEditNote={editable} onSaveNote={(n, t) => void saveCharNote(n, t)} onJumpScene={jumpToScene} onJumpCharacter={jumpToCharacter} onClose={() => setPanelOpen(false)} />
-      )}
-
-      <HistoryDialog key={historyKey} scriptId={scriptId} open={historyOpen} onClose={() => setHistoryOpen(false)} canRestore={canEdit && !locked && !archived} onRestored={adoptRemote} />
-      <Dialog
-        open={renaming !== null}
-        onClose={() => setRenaming(null)}
-        title={`Rename ${renaming ?? "character"}`}
-        actions={
-          <>
-            <Button onClick={() => setRenaming(null)}>Cancel</Button>
-            <Button variant="primary" onClick={confirmRename} disabled={!renameTo.trim()}>
-              Rename everywhere
-            </Button>
+            </select>
+            <span className={styles.elementShortcut}>Tab to switch</span>
+            <span className={styles.toolDivider} />
+            <select
+              aria-label="Screenplay zoom"
+              value={zoomMode}
+              onChange={(e) => setZoomMode(e.target.value)}
+            >
+              <option value="fit">Fit · {Math.round(zoom * 100)}%</option>
+              <option value=".75">75%</option>
+              <option value="1">100%</option>
+              <option value="1.25">125%</option>
+            </select>
           </>
+        )}
+        <span className={styles.formatSpacer} />
+        <button
+          type="button"
+          className={styles.setupLink}
+          onClick={() => setSetupOpen(true)}
+        >
+          {doc.settings?.paperSize === "a4" ? "A4" : "US Letter"}
+          <ChevronDown size={10} />
+        </button>
+        {collab && (
+          <CollabPanel
+            compact
+            scriptId={scriptId}
+            access={collab}
+            archived={archived}
+            anchor={
+              activeBlock
+                ? {
+                    id: activeBlock.id,
+                    label: `${ELEMENT_LABELS[activeBlock.type]}: ${activeBlock.text.slice(0, 40) || "(empty)"}`,
+                  }
+                : null
+            }
+            onJump={(id) => jump(id)}
+          />
+        )}
+        <IconButton
+          label={panelOpen ? "Hide inspector" : "Show inspector"}
+          active={panelOpen}
+          onClick={() => setPanelOpen((v) => !v)}
+        >
+          <PanelRight size={16} />
+        </IconButton>
+        <IconButton
+          label={focusMode ? "Leave focus mode" : "Enter focus mode"}
+          active={focusMode}
+          onClick={() => setFocusMode((v) => !v)}
+        >
+          <FocusIcon size={16} />
+        </IconButton>
+        <Menu
+          label="Screenplay options"
+          trigger={<Ellipsis size={17} />}
+          entries={[
+            menuLabel("Document"),
+            {
+              kind: "item",
+              label: "Title page",
+              icon: <FileText size={15} />,
+              onSelect: () => setTitleOpen(true),
+            },
+            {
+              kind: "item",
+              label: "Draft and page setup",
+              icon: <Settings2 size={15} />,
+              onSelect: () => setSetupOpen(true),
+            },
+            {
+              kind: "item",
+              label: focusMode ? "Leave focus mode" : "Enter focus mode",
+              icon: <FocusIcon size={15} />,
+              onSelect: () => setFocusMode((v) => !v),
+            },
+            {
+              kind: "item",
+              label: "Version history",
+              icon: <HistoryIcon size={15} />,
+              onSelect: showHistory,
+            },
+            ...(editable
+              ? [
+                  {
+                    kind: "item" as const,
+                    label: "Save a draft checkpoint",
+                    icon: <Save size={15} />,
+                    onSelect: () => setVersionOpen(true),
+                  },
+                  {
+                    kind: "item" as const,
+                    label: "Import into this screenplay",
+                    icon: <Upload size={15} />,
+                    onSelect: () => setImportOpen(true),
+                  },
+                  menuSeparator,
+                  menuLabel("Structure"),
+                  {
+                    kind: "item" as const,
+                    label: "Add scene",
+                    icon: <Plus size={15} />,
+                    onSelect: insertScene,
+                  },
+                  {
+                    kind: "item" as const,
+                    label: "Split scene at cursor",
+                    icon: <Split size={15} />,
+                    disabled:
+                      !activeBlock || activeBlock.type === "scene_heading",
+                    onSelect: splitCurrentScene,
+                  },
+                  {
+                    kind: "item" as const,
+                    label: "Toggle dual dialogue",
+                    icon: <Columns2 size={15} />,
+                    onSelect: dualDialogue,
+                  },
+                  {
+                    kind: "item" as const,
+                    label: "Scene numbers",
+                    icon: <ListTree size={15} />,
+                    checked: !!doc.settings?.sceneNumbers,
+                    onSelect: toggleNumbers,
+                  },
+                  ...(selectedCharacter
+                    ? [
+                        {
+                          kind: "item" as const,
+                          label: `Rename ${selectedCharacter}`,
+                          icon: <Users size={15} />,
+                          onSelect: () => {
+                            setRenaming(selectedCharacter);
+                            setRenameTo(selectedCharacter);
+                          },
+                        },
+                      ]
+                    : []),
+                ]
+              : []),
+            menuSeparator,
+            {
+              kind: "item",
+              label: "Keyboard shortcuts",
+              icon: <Keyboard size={15} />,
+              onSelect: () => setShortcutsOpen(true),
+            },
+            {
+              kind: "item",
+              label: "Print preview",
+              icon: <Printer size={15} />,
+              onSelect: () =>
+                void save().then((ok) => {
+                  if (ok)
+                    router.push(
+                      `/projects/${projectId}/screenplay/${scriptId}/print`,
+                    );
+                }),
+            },
+            ...(canLock && !archived
+              ? [
+                  {
+                    kind: "item" as const,
+                    label: locked ? "Unlock screenplay" : "Lock screenplay",
+                    icon: locked ? <Unlock size={15} /> : <Lock size={15} />,
+                    onSelect: () => void toggleLock(),
+                  },
+                ]
+              : []),
+          ]}
+        />
+      </div>
+      {(locked || archived || !canEdit) && (
+        <Banner tone="info">
+          {archived
+            ? "This project is archived."
+            : locked
+              ? "This screenplay is locked for production."
+              : "You have read access to this screenplay."}{" "}
+          {locked && canLock && !archived && (
+            <button
+              type="button"
+              className={styles.textLink}
+              onClick={() => void toggleLock()}
+            >
+              Unlock to edit
+            </button>
+          )}
+        </Banner>
+      )}
+      {status === "conflict" && (
+        <Banner
+          tone="error"
+          action={<Button onClick={reload}>Review latest version</Button>}
+        >
+          Another writer saved a newer draft. Your changes were preserved in
+          version history. Load the latest draft before continuing.
+        </Banner>
+      )}
+      {status === "error" && message && <Banner tone="error">{message}</Banner>}
+      {findOpen && (
+        <div className={styles.findBar} role="search" data-testid="find-bar">
+          <Input
+            ref={findRef}
+            aria-label="Find"
+            placeholder="Find in screenplay…"
+            value={findText}
+            onChange={(e) => {
+              setFindText(e.target.value);
+              setFindPos(0);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                goToMatch(e.shiftKey ? findPos - 1 : findPos + 1);
+              }
+            }}
+          />
+          {editable && (
+            <Input
+              aria-label="Replace with"
+              placeholder="Replace with…"
+              value={replaceText}
+              onChange={(e) => setReplaceText(e.target.value)}
+            />
+          )}
+          <label>
+            <input
+              type="checkbox"
+              checked={matchCase}
+              onChange={(e) => setMatchCase(e.target.checked)}
+            />
+            Match case
+          </label>
+          <span role="status" data-testid="find-count">
+            {findText
+              ? `${matches.length ? findPos + 1 : 0} / ${matches.length}`
+              : ""}
+          </span>
+          <IconButton
+            label="Previous match"
+            disabled={!matches.length}
+            onClick={() => goToMatch(findPos - 1)}
+          >
+            <ArrowUp size={14} />
+          </IconButton>
+          <IconButton
+            label="Next match"
+            disabled={!matches.length}
+            onClick={() => goToMatch(findPos + 1)}
+          >
+            <ArrowDown size={14} />
+          </IconButton>
+          {editable && (
+            <Button disabled={!matches.length} onClick={replaceMatches}>
+              Replace all
+            </Button>
+          )}
+          <IconButton
+            label="Close find and replace"
+            onClick={() => setFindOpen(false)}
+          >
+            <X size={14} />
+          </IconButton>
+        </div>
+      )}
+      <div
+        className={styles.workspaceBody}
+        style={
+          {
+            "--writing-columns": `${view === "write" && navOpen && !narrow ? "230px " : ""}minmax(0,1fr)${panelOpen && !narrow ? " 280px" : ""}`,
+          } as React.CSSProperties
         }
       >
-        <p>Changes every character cue for this character. Dialogue and action text are not touched.</p>
-        <Field label="New name">
-          <Input value={renameTo} maxLength={60} onChange={(e) => setRenameTo(e.target.value)} />
-        </Field>
-      </Dialog>
-      {focusMode && (
-        <button type="button" className={styles.exitFocus} onClick={() => setFocusMode(false)}>
-          <Minimize2 size={14} strokeWidth={1.75} aria-hidden="true" /> Leave focus mode
-        </button>
+        {view === "write" && navOpen && !narrow && (
+          <div className={styles.navigatorDock}>{nav}</div>
+        )}
+        <div className={styles.viewCanvas}>
+          {view === "write" ? (
+            <div className={styles.canvas} ref={stageRef} data-testid="stage">
+              <div className={styles.paperStack} style={{ zoom }}>
+                <TitlePageView doc={{ ...doc, blocks: [] }} />
+                <div
+                  key={epoch}
+                  ref={sheetRef}
+                  role="document"
+                  aria-label="Screenplay"
+                  data-testid="sheet"
+                  onInput={onInput}
+                  onCompositionEnd={onInput}
+                  onPaste={onPaste}
+                  onFocus={onFocus}
+                  onBlur={onBlur}
+                  onClick={(e) => {
+                    const el = blockOf(e.target);
+                    if (el) {
+                      lastOffset.current = caretOf(el);
+                      const b = docRef.current.blocks.find(
+                        (b) => b.id === el.dataset.blockId,
+                      );
+                      if (b?.type === "character") {
+                        setSelectedCharacter(normalizeCue(b.text));
+                        if (panelOpen) setInspectorMode("character");
+                      }
+                    }
+                  }}
+                >
+                  <PaginatedPages doc={doc} editable={editable} />
+                </div>
+              </div>
+            </div>
+          ) : view === "outline" ? (
+            <StoryBoard
+              doc={doc}
+              editable={editable}
+              onChange={changeDoc}
+              onInspect={inspect}
+              onWrite={(id) => jump(id)}
+            />
+          ) : view === "characters" ? (
+            <CharacterWorkspace
+              projectId={projectId}
+              doc={doc}
+              editable={editable}
+              onChange={changeDoc}
+              onWrite={(id) => jump(id)}
+              selected={selectedCharacter}
+              onSelect={setSelectedCharacter}
+            />
+          ) : (
+            <ScreenplayBreakdown
+              projectId={projectId}
+              scriptId={scriptId}
+              editable={canEditBreakdown && !archived}
+              archived={archived}
+              saveFirst={save}
+            />
+          )}
+        </div>
+        {panelOpen && !narrow && (
+          <div className={styles.inspectorDock}>{inspector}</div>
+        )}
+      </div>
+      <footer className={styles.statusBar}>
+        <span>
+          <span className={styles.connectionDot} data-status={status} />
+          {status === "offline" ? "Reconnecting" : "Connected"}
+          <span className={styles.statusSeparator}>/</span>v{revision}
+        </span>
+        <span>
+          {scenes.length} scenes
+          <span className={styles.statusSeparator}>·</span>
+          {wordCount(doc).toLocaleString()} words
+          <span className={styles.statusSeparator}>·</span>
+          <span data-testid="runtime">~{pag.runtimeMinutes} min</span>
+        </span>
+        <span>
+          <span data-testid="page-info">
+            Page {currentPage} of {pag.pages}
+          </span>
+          <button
+            type="button"
+            aria-label="Keyboard shortcuts"
+            onClick={() => setShortcutsOpen(true)}
+          >
+            <Keyboard size={13} />
+          </button>
+        </span>
+      </footer>
+      {view === "write" && suggestions.length > 0 && editable && (
+        <div
+          className={styles.suggestions}
+          role="listbox"
+          aria-label="Screenplay completions"
+          data-testid="suggestions"
+        >
+          <span>
+            {activeBlock?.type === "character"
+              ? "CHARACTERS"
+              : activeBlock?.type === "transition"
+                ? "TRANSITIONS"
+                : "SCENE HEADING"}
+          </span>
+          {suggestions.map((text, index) => (
+            <button
+              type="button"
+              role="option"
+              key={text}
+              aria-selected={index === suggestionIndex}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => acceptSuggestion(text)}
+            >
+              {text}
+              <small>↵</small>
+            </button>
+          ))}
+          <p>↑ ↓ to choose · Enter to accept · Esc to dismiss</p>
+        </div>
       )}
-      <ImportIntoDialog open={importOpen} onClose={() => setImportOpen(false)} scriptId={scriptId} saveFirst={() => doSave()} />
+      <Dialog
+        open={narrow && navDrawer}
+        title="Screenplay navigator"
+        onClose={() => setNavDrawer(false)}
+      >
+        {nav}
+      </Dialog>
+      <Dialog
+        open={narrow && panelOpen}
+        title="Inspector"
+        onClose={() => setPanelOpen(false)}
+      >
+        {inspector}
+      </Dialog>
+      <HistoryDialog
+        key={historyKey}
+        scriptId={scriptId}
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        canRestore={canEdit && !locked && !archived}
+        onRestored={adopt}
+      />
+      <ImportIntoDialog
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        scriptId={scriptId}
+        saveFirst={save}
+      />
       <Dialog
         open={versionOpen}
+        title="Save a draft checkpoint"
         onClose={() => setVersionOpen(false)}
-        title="Save a version"
         actions={
           <>
             <Button onClick={() => setVersionOpen(false)}>Cancel</Button>
-            <Button variant="primary" loading={versionBusy} onClick={manualSave}>
+            <Button
+              variant="primary"
+              loading={versionBusy}
+              onClick={saveVersion}
+            >
               Save version
             </Button>
           </>
         }
       >
-        <p>Your work is saved automatically. Save a named version to mark a point you may want to return to.</p>
-        <Field label="Name (optional)">
-          <Input value={versionLabel} maxLength={80} placeholder="Table read draft" onChange={(e) => setVersionLabel(e.target.value)} />
+        <p>
+          Your screenplay, outline, character profiles, and draft settings are
+          captured together.
+        </p>
+        <Field label="Version name">
+          <Input
+            autoFocus
+            maxLength={80}
+            value={versionLabel}
+            onChange={(e) => setVersionLabel(e.target.value)}
+            placeholder="Table read · Second draft"
+          />
         </Field>
+      </Dialog>
+      <Dialog
+        open={confirmation !== null}
+        title={
+          confirmation?.action === "delete"
+            ? "Delete this scene?"
+            : "Merge this scene with the previous one?"
+        }
+        onClose={() => setConfirmation(null)}
+        actions={
+          <>
+            <Button onClick={() => setConfirmation(null)}>Cancel</Button>
+            <Button
+              variant={confirmation?.action === "delete" ? "danger" : "primary"}
+              onClick={confirmSceneAction}
+            >
+              {confirmation?.action === "delete"
+                ? "Delete scene"
+                : "Merge scenes"}
+            </Button>
+          </>
+        }
+      >
+        <p>
+          {confirmation?.action === "delete"
+            ? "This removes the scene and its writing notes. You can undo the change or restore a saved version."
+            : "The scene's content and notes will join the previous scene. Review its production links after merging."}
+        </p>
+      </Dialog>
+      <Dialog
+        open={renaming !== null}
+        title={`Rename ${renaming ?? "character"}`}
+        onClose={() => setRenaming(null)}
+        actions={
+          <>
+            <Button onClick={() => setRenaming(null)}>Cancel</Button>
+            <Button
+              variant="primary"
+              disabled={!renameTo.trim()}
+              onClick={renameEverywhere}
+            >
+              Rename everywhere
+            </Button>
+          </>
+        }
+      >
+        <Field
+          label="Character name"
+          hint="Updates character cues, the profile, and relationships. Spoken dialogue and action stay as written."
+        >
+          <Input
+            autoFocus
+            maxLength={60}
+            value={renameTo}
+            onChange={(e) => setRenameTo(e.target.value)}
+          />
+        </Field>
+      </Dialog>
+      <Dialog
+        open={titleOpen}
+        title="Title page"
+        onClose={() => setTitleOpen(false)}
+        actions={
+          <Button variant="primary" onClick={() => setTitleOpen(false)}>
+            Done
+          </Button>
+        }
+      >
+        <div className={styles.dialogFields}>
+          {TITLE_PAGE_KEYS.map((key) => (
+            <Field key={key} label={TITLE_LABELS[key]}>
+              {key === "contact" ? (
+                <Textarea
+                  rows={3}
+                  disabled={!editable}
+                  maxLength={500}
+                  value={doc.titlePage[key] ?? ""}
+                  onChange={(e) =>
+                    changeDoc({
+                      ...doc,
+                      titlePage: { ...doc.titlePage, [key]: e.target.value },
+                    })
+                  }
+                />
+              ) : (
+                <Input
+                  disabled={!editable}
+                  maxLength={500}
+                  value={doc.titlePage[key] ?? ""}
+                  onChange={(e) =>
+                    changeDoc({
+                      ...doc,
+                      titlePage: { ...doc.titlePage, [key]: e.target.value },
+                    })
+                  }
+                />
+              )}
+            </Field>
+          ))}
+        </div>
+      </Dialog>
+      <Dialog
+        open={setupOpen}
+        title="Draft and page setup"
+        onClose={() => setSetupOpen(false)}
+        actions={
+          <>
+            <Button
+              onClick={() => {
+                setSetupOpen(false);
+                setVersionLabel(
+                  draft?.label || DRAFT_LABELS[draft?.status ?? "writing"],
+                );
+                setVersionOpen(true);
+              }}
+              disabled={!editable}
+            >
+              Save checkpoint
+            </Button>
+            <Button variant="primary" onClick={() => setSetupOpen(false)}>
+              Done
+            </Button>
+          </>
+        }
+      >
+        <div className={styles.dialogFields}>
+          <Field
+            label="Paper format"
+            hint="Applies to the editor, pagination, print, and PDF."
+          >
+            <Select
+              value={doc.settings?.paperSize ?? "letter"}
+              disabled={!editable}
+              onChange={(e) =>
+                changeDoc({
+                  ...doc,
+                  settings: {
+                    ...doc.settings,
+                    paperSize: e.target.value as "letter" | "a4",
+                  },
+                })
+              }
+            >
+              <option value="letter">US Letter · 8.5 × 11 in</option>
+              <option value="a4">A4 · 210 × 297 mm</option>
+            </Select>
+          </Field>
+          <Field label="Draft status">
+            <Select
+              disabled={!editable}
+              value={draft?.status ?? "writing"}
+              onChange={(e) =>
+                changeDoc({
+                  ...doc,
+                  settings: {
+                    ...doc.settings,
+                    draft: {
+                      label: draft?.label ?? "",
+                      color: draft?.color ?? "white",
+                      status: e.target.value as DraftStatus,
+                    },
+                  },
+                })
+              }
+            >
+              {DRAFT_STATUSES.map((value) => (
+                <option key={value} value={value}>
+                  {DRAFT_LABELS[value]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Draft name">
+            <Input
+              disabled={!editable}
+              maxLength={80}
+              value={draft?.label ?? ""}
+              placeholder="Production draft · December"
+              onChange={(e) =>
+                changeDoc({
+                  ...doc,
+                  settings: {
+                    ...doc.settings,
+                    draft: {
+                      status: draft?.status ?? "writing",
+                      color: draft?.color ?? "white",
+                      label: e.target.value,
+                    },
+                  },
+                })
+              }
+            />
+          </Field>
+          <Field label="Revision color">
+            <Select
+              disabled={!editable}
+              value={draft?.color ?? "white"}
+              onChange={(e) =>
+                changeDoc({
+                  ...doc,
+                  settings: {
+                    ...doc.settings,
+                    draft: {
+                      status: draft?.status ?? "writing",
+                      label: draft?.label ?? "",
+                      color: e.target.value as (typeof DRAFT_COLORS)[number],
+                    },
+                  },
+                })
+              }
+            >
+              {DRAFT_COLORS.map((color) => (
+                <option key={color}>{color}</option>
+              ))}
+            </Select>
+          </Field>
+          <label className={styles.checkRow}>
+            <input
+              type="checkbox"
+              disabled={!editable}
+              checked={!!doc.settings?.sceneNumbers}
+              onChange={toggleNumbers}
+            />
+            Show stable production scene numbers
+          </label>
+          <p className={styles.muted}>
+            New scenes receive lettered numbers after numbering begins. A
+            screenplay lock prevents further edits until an authorized producer
+            unlocks it.
+          </p>
+        </div>
+      </Dialog>
+      <Dialog
+        open={shortcutsOpen}
+        title="Keep your hands on the story"
+        onClose={() => setShortcutsOpen(false)}
+        actions={
+          <Button onClick={() => setShortcutsOpen(false)}>
+            Back to writing
+          </Button>
+        }
+      >
+        <dl className={styles.shortcuts}>
+          {[
+            ["Next logical element", "Enter"],
+            ["Cycle element / reverse", "Tab / Shift Tab"],
+            ["Save / named version", "Ctrl or ⌘ S / Shift S"],
+            ["Undo / redo", "Ctrl or ⌘ Z / Shift Z"],
+            ["Find / find and replace", "Ctrl or ⌘ F / H"],
+            ["Page break", "Ctrl or ⌘ Enter"],
+            ...Object.entries(TYPE_KEYS).map(([key, type]) => [
+              ELEMENT_LABELS[type],
+              `Alt ${key}`,
+            ]),
+            ["Dismiss completions or find", "Esc"],
+          ].map(([label, key]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>
+                <kbd>{key}</kbd>
+              </dd>
+            </div>
+          ))}
+        </dl>
       </Dialog>
     </div>
   );

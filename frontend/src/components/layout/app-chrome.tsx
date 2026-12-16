@@ -10,7 +10,7 @@ import {
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Brand } from "@/components/layout/brand";
+import { Brand, BrandMark } from "@/components/layout/brand";
 import {
   Bell,
   ChevronRight,
@@ -18,6 +18,8 @@ import {
   Plus,
   ArrowUpRight,
   Settings,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { CommandMenu } from "@/components/navigation/command-menu";
 import { globalNav, isActivePath } from "@/components/navigation/nav-config";
@@ -60,6 +62,10 @@ export function AppChrome({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [openFor, setOpenFor] = useState(pathname);
+  const [projectNavigationExpanded, setProjectNavigationExpanded] =
+    useState(false);
+  const inProject = /^\/projects\/(?!new(?:\/|$))[^/]+/.test(pathname);
+  const compact = inProject && !projectNavigationExpanded;
   const sidebarRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const narrow = useSyncExternalStore(
@@ -108,7 +114,13 @@ export function AppChrome({
   }, [drawerOpen]);
 
   return (
-    <div className={styles.shell}>
+    <div
+      className={cn(
+        styles.shell,
+        inProject && styles.projectMode,
+        compact && styles.compact,
+      )}
+    >
       <a href="#main" className={styles.skip}>
         Skip to content
       </a>
@@ -120,11 +132,42 @@ export function AppChrome({
         inert={narrow && !drawerOpen}
       >
         <div className={styles.logo}>
-          <Brand href="/home" />
+          {compact && !narrow ? (
+            <Link href="/home" aria-label="StudioFrame home">
+              <BrandMark size={30} />
+            </Link>
+          ) : (
+            <Brand href="/home" />
+          )}
         </div>
+        {inProject && (
+          <button
+            type="button"
+            className={styles.collapseNavigation}
+            aria-label={
+              compact
+                ? "Expand workspace navigation"
+                : "Collapse workspace navigation"
+            }
+            title={
+              compact
+                ? "Expand workspace navigation"
+                : "Collapse workspace navigation"
+            }
+            onClick={() => setProjectNavigationExpanded((value) => !value)}
+          >
+            {compact ? (
+              <PanelLeftOpen size={18} />
+            ) : (
+              <PanelLeftClose size={18} />
+            )}
+            {!compact && <span>Collapse navigation</span>}
+          </button>
+        )}
         {canCreate && (
           <Link href="/projects/new" className={styles.create}>
-            <Plus size={16} /> Create a project{" "}
+            <Plus size={16} />
+            <span className={styles.createLabel}>Create a project</span>{" "}
             <span aria-hidden="true">↗</span>
           </Link>
         )}

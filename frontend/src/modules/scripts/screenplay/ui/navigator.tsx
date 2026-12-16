@@ -1,130 +1,373 @@
 "use client";
 
-import { ArrowDown, ArrowUp, PanelLeftClose, Pencil, Plus, Search, UserPlus } from "lucide-react";
+import { useMemo, useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Copy,
+  Ellipsis,
+  ListTree,
+  PanelLeftClose,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Trash2,
+  Users,
+  Merge,
+  Layers,
+} from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
-import { cn } from "@/lib/utils/cn";
-import type { CharacterEntry, SceneEntry } from "@/modules/scripts/screenplay/outline";
-import styles from "./navigator.module.css";
+import { Menu } from "@/components/ui/menu";
+import type { ScreenplayDoc } from "@/modules/scripts/screenplay/model";
+import {
+  extractCharacters,
+  extractScenes,
+} from "@/modules/scripts/screenplay/outline";
+import { paginate } from "@/modules/scripts/screenplay/paginate";
+import {
+  parseSlugline,
+  sceneCast,
+} from "@/modules/scripts/screenplay/workspace";
+import styles from "./writing-workspace.module.css";
 
-export type NavTab = "scenes" | "characters";
-
-type Props = {
-  tab: NavTab;
-  onTab: (t: NavTab) => void;
-  scenes: SceneEntry[];
-  characters: CharacterEntry[];
+export type SceneAction =
+  | "inspect"
+  | "duplicate"
+  | "delete"
+  | "merge"
+  | "up"
+  | "down";
+export function Navigator({
+  doc,
+  activeSceneId,
+  editable,
+  onJumpScene,
+  onAddScene,
+  onAction,
+  onReorder,
+  onCharacter,
+  onOutline,
+  onCollapse,
+}: {
+  doc: ScreenplayDoc;
   activeSceneId: string | null;
-  query: string;
-  onQuery: (q: string) => void;
   editable: boolean;
-  onJumpScene: (blockId: string) => void;
+  onJumpScene: (id: string) => void;
   onAddScene: () => void;
-  onMoveScene: (blockId: string, direction: 1 | -1) => void;
-  onJumpCharacter: (name: string) => void;
-  onAddCharacter: () => void;
-  onRenameCharacter: (name: string) => void;
+  onAction: (id: string, action: SceneAction) => void;
+  onReorder: (id: string, beforeId: string) => void;
+  onCharacter: (name: string) => void;
+  onOutline: () => void;
   onCollapse: () => void;
-};
-
-/** The screenplay's table of contents: scenes and characters, searchable, with one clear "add" action each. */
-export function Navigator(p: Props) {
-  const q = p.query.trim().toLowerCase();
-  const scenes = q ? p.scenes.filter((s) => s.heading.toLowerCase().includes(q)) : p.scenes;
-  const characters = q ? p.characters.filter((c) => c.name.toLowerCase().includes(q)) : p.characters;
-
+}) {
+  const [tab, setTab] = useState<"scenes" | "characters">("scenes"),
+    [query, setQuery] = useState(""),
+    [filters, setFilters] = useState(false);
+  const [location, setLocation] = useState(""),
+    [character, setCharacter] = useState(""),
+    [setting, setSetting] = useState(""),
+    [time, setTime] = useState("");
+  const pag = useMemo(() => paginate(doc), [doc]);
+  const detected = useMemo(() => extractScenes(doc, pag), [doc, pag]),
+    characters = useMemo(() => {
+      const detected = extractCharacters(doc);
+      return [
+        ...detected,
+        ...Object.keys(doc.workspace?.characters ?? {})
+          .filter((name) => !detected.some((c) => c.name === name))
+          .map((name) => ({ name, lines: 0, firstScene: null })),
+      ];
+    }, [doc]);
+  const pageOf = new Map(pag.blocks.map((b) => [b.id, b.startPage]));
+  const scenes = doc.blocks
+    .filter((b) => b.type === "scene_heading")
+    .map(
+      (b, i) =>
+        detected.find((s) => s.blockId === b.id) ?? {
+          blockId: b.id,
+          index: i + 1,
+          number: b.sceneNumber ?? null,
+          heading: b.text,
+          page: pageOf.get(b.id) ?? 1,
+          ...parseSlugline(b.text),
+        },
+    );
+  const locations = [
+    ...new Set(scenes.map((s) => s.location).filter(Boolean)),
+  ].sort();
+  const filtered = scenes.filter(
+    (s) =>
+      (!query ||
+        s.heading.toLowerCase().includes(query.toLowerCase()) ||
+        (doc.workspace?.scenes?.[s.blockId]?.synopsis ?? "")
+          .toLowerCase()
+          .includes(query.toLowerCase())) &&
+      (!location || s.location === location) &&
+      (!setting || s.setting?.includes(setting)) &&
+      (!time || s.time?.includes(time)) &&
+      (!character || sceneCast(doc, s.blockId).includes(character)),
+  );
+  const filterCount = [location, character, setting, time].filter(
+    Boolean,
+  ).length;
   return (
-    <nav className={styles.nav} aria-label="Screenplay navigator">
-      <div className={styles.top}>
-        <div className={styles.tabs} role="tablist" aria-label="Navigator">
+    <nav className={styles.navigator} aria-label="Screenplay navigator">
+      <header className={styles.navigatorHead}>
+        <div role="tablist" aria-label="Navigator">
           {(["scenes", "characters"] as const).map((t) => (
-            <button key={t} type="button" role="tab" aria-selected={p.tab === t} className={cn(styles.tab, p.tab === t && styles.tabOn)} onClick={() => p.onTab(t)}>
-              {t === "scenes" ? "Scenes" : "Characters"}
-              <span className={styles.count}>{t === "scenes" ? p.scenes.length : p.characters.length}</span>
+            <button
+              type="button"
+              key={t}
+              role="tab"
+              aria-selected={tab === t}
+              onClick={() => setTab(t)}
+            >
+              {t === "scenes" ? <ListTree size={14} /> : <Users size={14} />}
+              <span>{t === "scenes" ? "Scenes" : "Characters"}</span>
+              <small>
+                {t === "scenes" ? scenes.length : characters.length}
+              </small>
             </button>
           ))}
         </div>
-        <IconButton label="Hide navigator" onClick={p.onCollapse}>
-          <PanelLeftClose size={18} strokeWidth={1.75} aria-hidden="true" />
+        <IconButton label="Hide navigator" onClick={onCollapse}>
+          <PanelLeftClose size={15} />
         </IconButton>
-      </div>
-
-      {(p.tab === "scenes" ? p.scenes.length : p.characters.length) > 0 && (
-        <label className={styles.search}>
-          <Search size={14} strokeWidth={1.75} aria-hidden="true" />
-          <span className="sr-only">{p.tab === "scenes" ? "Search scenes" : "Search characters"}</span>
-          <input type="search" placeholder={p.tab === "scenes" ? "Search scenes" : "Search characters"} value={p.query} onChange={(e) => p.onQuery(e.target.value)} />
+      </header>
+      <div className={styles.navigatorSearch}>
+        <label className={styles.searchField}>
+          <Search size={14} />
+          <input
+            type="search"
+            aria-label={
+              tab === "scenes" ? "Search scenes" : "Search characters"
+            }
+            placeholder={
+              tab === "scenes" ? "Find a scene…" : "Find a character…"
+            }
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
         </label>
-      )}
-
-      {p.tab === "scenes" ? (
-        p.scenes.length === 0 ? (
-          <div className={styles.empty}>
-            <p className={styles.emptyTitle}>No scenes yet.</p>
-            <p>Add your first scene and start building your screenplay.</p>
+        {tab === "scenes" && (
+          <IconButton
+            label="Filter scenes"
+            active={filters || !!filterCount}
+            onClick={() => setFilters((v) => !v)}
+          >
+            <SlidersHorizontal size={14} />
+          </IconButton>
+        )}
+      </div>
+      {filters && tab === "scenes" && (
+        <div className={styles.sceneFilters}>
+          <select
+            aria-label="Scene location"
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+          >
+            <option value="">Every location</option>
+            {locations.map((l) => (
+              <option key={l}>{l}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Scene character"
+            value={character}
+            onChange={(e) => setCharacter(e.target.value)}
+          >
+            <option value="">Every character</option>
+            {characters.map((c) => (
+              <option key={c.name}>{c.name}</option>
+            ))}
+          </select>
+          <div>
+            <select
+              aria-label="Scene setting"
+              value={setting}
+              onChange={(e) => setSetting(e.target.value)}
+            >
+              <option value="">INT / EXT</option>
+              <option value="INT">Interior</option>
+              <option value="EXT">Exterior</option>
+            </select>
+            <select
+              aria-label="Scene time"
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+            >
+              <option value="">Any time</option>
+              <option>DAY</option>
+              <option>NIGHT</option>
+              <option>DAWN</option>
+              <option>DUSK</option>
+            </select>
           </div>
-        ) : scenes.length === 0 ? (
-          <p className={styles.note}>No scene matches “{p.query}”.</p>
-        ) : (
-          <ul className={styles.list}>
-            {scenes.map((s) => {
-              const on = p.activeSceneId === s.blockId;
-              return (
-                <li key={s.blockId} className={styles.row}>
-                  <button type="button" className={cn(styles.item, on && styles.itemOn)} aria-current={on ? "true" : undefined} onClick={() => p.onJumpScene(s.blockId)} title={s.heading}>
-                    <span className={styles.num}>{s.number ?? s.index}</span>
-                    <span className={styles.label}>{s.heading || "Untitled scene"}</span>
-                    <span className={styles.page}>p.{s.page}</span>
-                  </button>
-                  {p.editable && !q && (
-                    <span className={styles.move}>
-                      <IconButton label={`Move scene ${s.number ?? s.index} up`} className={styles.moveBtn} disabled={s.index === 1} onClick={() => p.onMoveScene(s.blockId, -1)}>
-                        <ArrowUp size={14} strokeWidth={1.75} aria-hidden="true" />
-                      </IconButton>
-                      <IconButton label={`Move scene ${s.number ?? s.index} down`} className={styles.moveBtn} disabled={s.index === p.scenes.length} onClick={() => p.onMoveScene(s.blockId, 1)}>
-                        <ArrowDown size={14} strokeWidth={1.75} aria-hidden="true" />
-                      </IconButton>
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )
-      ) : p.characters.length === 0 ? (
-        <div className={styles.empty}>
-          <p className={styles.emptyTitle}>Your characters will appear here.</p>
-          <p>Add characters as you develop your story.</p>
+          {filterCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setLocation("");
+                setCharacter("");
+                setSetting("");
+                setTime("");
+              }}
+            >
+              Clear {filterCount} filters
+            </button>
+          )}
         </div>
-      ) : characters.length === 0 ? (
-        <p className={styles.note}>No character matches “{p.query}”.</p>
-      ) : (
-        <ul className={styles.list} data-testid="characters">
-          {characters.map((c) => (
-            <li key={c.name} className={styles.row}>
-              <button type="button" className={styles.item} onClick={() => p.onJumpCharacter(c.name)} title={`Go to ${c.name}'s next line`}>
-                <span className={styles.label}>{c.name}</span>
-                <span className={styles.page}>
-                  {c.lines} {c.lines === 1 ? "line" : "lines"}
+      )}
+      {tab === "scenes" ? (
+        <ol className={styles.sceneList}>
+          {filtered.map((scene) => (
+            <li
+              key={scene.blockId}
+              data-active={activeSceneId === scene.blockId}
+              data-tone={
+                doc.workspace?.scenes?.[scene.blockId]?.color ?? "neutral"
+              }
+              draggable={editable && !query && !filterCount}
+              onDragStart={(e) => {
+                e.dataTransfer.setData(
+                  "application/x-studioframe-scene",
+                  scene.blockId,
+                );
+                e.dataTransfer.effectAllowed = "move";
+              }}
+              onDragOver={(e) => editable && e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const id = e.dataTransfer.getData(
+                  "application/x-studioframe-scene",
+                );
+                if (editable && id) onReorder(id, scene.blockId);
+              }}
+            >
+              <button
+                type="button"
+                className={styles.sceneLink}
+                onClick={() => onJumpScene(scene.blockId)}
+                aria-current={
+                  activeSceneId === scene.blockId ? "true" : undefined
+                }
+              >
+                <span className={styles.sceneIndex}>
+                  {scene.number ?? scene.index}
                 </span>
+                <span className={styles.sceneText}>
+                  <strong>
+                    {scene.location || scene.heading || "Untitled scene"}
+                  </strong>
+                  <small>
+                    {[scene.setting, scene.time].filter(Boolean).join(" · ") ||
+                      "Scene heading"}
+                    {doc.workspace?.scenes?.[scene.blockId]?.status
+                      ? ` · ${doc.workspace.scenes[scene.blockId].status}`
+                      : ""}
+                  </small>
+                </span>
+                <span className={styles.scenePage}>p.{scene.page}</span>
               </button>
-              {p.editable && (
-                <span className={styles.move}>
-                  <IconButton label={`Rename ${c.name} everywhere`} className={styles.moveBtn} onClick={() => p.onRenameCharacter(c.name)}>
-                    <Pencil size={14} strokeWidth={1.75} aria-hidden="true" />
-                  </IconButton>
-                </span>
-              )}
+              <Menu
+                label={`Scene ${scene.number ?? scene.index} actions`}
+                trigger={<Ellipsis size={14} />}
+                entries={[
+                  {
+                    kind: "item",
+                    label: "Scene details",
+                    icon: <Layers size={14} />,
+                    onSelect: () => onAction(scene.blockId, "inspect"),
+                  },
+                  ...(editable
+                    ? [
+                        {
+                          kind: "item" as const,
+                          label: "Duplicate scene",
+                          icon: <Copy size={14} />,
+                          onSelect: () => onAction(scene.blockId, "duplicate"),
+                        },
+                        {
+                          kind: "item" as const,
+                          label: "Move scene up",
+                          icon: <ArrowUp size={14} />,
+                          disabled: scene.index === 1,
+                          onSelect: () => onAction(scene.blockId, "up"),
+                        },
+                        {
+                          kind: "item" as const,
+                          label: "Move scene down",
+                          icon: <ArrowDown size={14} />,
+                          disabled: scene.index === scenes.length,
+                          onSelect: () => onAction(scene.blockId, "down"),
+                        },
+                        {
+                          kind: "item" as const,
+                          label: "Merge with previous scene",
+                          icon: <Merge size={14} />,
+                          disabled: scene.index === 1,
+                          onSelect: () => onAction(scene.blockId, "merge"),
+                        },
+                        {
+                          kind: "item" as const,
+                          label: "Delete scene",
+                          icon: <Trash2 size={14} />,
+                          onSelect: () => onAction(scene.blockId, "delete"),
+                        },
+                      ]
+                    : []),
+                ]}
+              />
             </li>
           ))}
+        </ol>
+      ) : (
+        <ul className={styles.cueList}>
+          {characters
+            .filter((c) => c.name.toLowerCase().includes(query.toLowerCase()))
+            .map((c) => (
+              <li key={c.name}>
+                <button type="button" onClick={() => onCharacter(c.name)}>
+                  <span className={styles.characterAvatar}>{c.name[0]}</span>
+                  <span>
+                    <strong>{c.name}</strong>
+                    <small>
+                      {c.lines} dialogue cues ·{" "}
+                      {c.firstScene
+                        ? `scene ${c.firstScene}`
+                        : "not on the page"}
+                    </small>
+                  </span>
+                </button>
+              </li>
+            ))}
         </ul>
       )}
-
-      {p.editable && (
-        <button type="button" className={styles.add} onClick={p.tab === "scenes" ? p.onAddScene : p.onAddCharacter}>
-          {p.tab === "scenes" ? <Plus size={16} strokeWidth={1.75} aria-hidden="true" /> : <UserPlus size={16} strokeWidth={1.75} aria-hidden="true" />}
-          {p.tab === "scenes" ? "Add scene" : "Add character"}
-        </button>
+      {tab === "scenes" && !filtered.length && (
+        <p className={styles.navigatorEmpty}>
+          No scenes match. Try another search or clear the filters.
+        </p>
       )}
+      {tab === "characters" && !characters.length && (
+        <p className={styles.navigatorEmpty}>
+          Characters appear as you write their cues.
+        </p>
+      )}
+      <div className={styles.navigatorFooter}>
+        {editable && tab === "scenes" && (
+          <button type="button" onClick={onAddScene}>
+            <Plus size={14} />
+            Add scene
+          </button>
+        )}
+        <button type="button" onClick={onOutline}>
+          <Layers size={14} />
+          Open story outline
+        </button>
+        <p>
+          {scenes.length} scenes · {pag.pages} pages
+        </p>
+      </div>
     </nav>
   );
 }

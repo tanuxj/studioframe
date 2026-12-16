@@ -1,6 +1,7 @@
 import PDFDocument from "pdfkit";
 import type { ScreenplayDoc } from "./model";
-import { layoutScreenplay, wrapText, TEXT_WIDTH } from "./layout";
+import { layoutScreenplay, wrapText } from "./layout";
+import { pageGeometry } from "./geometry";
 
 /**
  * The screenplay as a real PDF (not a screenshot): US Letter, Courier 12pt on 12pt lines, text margin 1.5in on the left
@@ -20,12 +21,31 @@ export const pdfSafe = (s: string) =>
   Array.from(s)
     .map((c) => {
       const code = c.codePointAt(0)!;
-      return (code >= 32 && code <= 126) || (code >= 160 && code <= 255) || WIN_ANSI_EXTRA.has(c) ? c : code < 32 ? " " : "?";
+      return (code >= 32 && code <= 126) ||
+        (code >= 160 && code <= 255) ||
+        WIN_ANSI_EXTRA.has(c)
+        ? c
+        : code < 32
+          ? " "
+          : "?";
     })
     .join("");
 
-export function renderScreenplayPdf(doc: ScreenplayDoc, fileTitle: string): Promise<Buffer> {
-  const pdf = new PDFDocument({ size: "LETTER", margins: { top: 0, bottom: 0, left: 0, right: 0 }, autoFirstPage: false, info: { Title: fileTitle, Author: doc.titlePage.author || "StudioFrame", Producer: "StudioFrame" } });
+export function renderScreenplayPdf(
+  doc: ScreenplayDoc,
+  fileTitle: string,
+): Promise<Buffer> {
+  const geometry = pageGeometry(doc);
+  const pdf = new PDFDocument({
+    size: [geometry.width, geometry.height],
+    margins: { top: 0, bottom: 0, left: 0, right: 0 },
+    autoFirstPage: false,
+    info: {
+      Title: fileTitle,
+      Author: doc.titlePage.author || "StudioFrame",
+      Producer: "StudioFrame",
+    },
+  });
   const chunks: Buffer[] = [];
   pdf.on("data", (c: Buffer) => chunks.push(c));
   const done = new Promise<Buffer>((resolve, reject) => {
@@ -34,17 +54,37 @@ export function renderScreenplayPdf(doc: ScreenplayDoc, fileTitle: string): Prom
   });
   const draw = (text: string, x: number, y: number, font: string) => {
     if (!text) return;
-    pdf.font(font).fontSize(12).fillColor("#000000").text(pdfSafe(text), x, y, { lineBreak: false });
+    pdf
+      .font(font)
+      .fontSize(12)
+      .fillColor("#000000")
+      .text(pdfSafe(text), x, y, { lineBreak: false });
   };
 
   const t = doc.titlePage;
-  if ([t.title, t.credit, t.author, t.source, t.draftDate, t.contact].some(Boolean)) {
+  if (
+    [t.title, t.credit, t.author, t.source, t.draftDate, t.contact].some(
+      Boolean,
+    )
+  ) {
     pdf.addPage();
     let row = 14; // about 3in down
-    const centered = [t.title?.toUpperCase(), t.credit, t.author, t.source, t.draftDate].filter(Boolean) as string[];
+    const centered = [
+      t.title?.toUpperCase(),
+      t.credit,
+      t.author,
+      t.source,
+      t.draftDate,
+    ].filter(Boolean) as string[];
     for (const block of centered) {
-      for (const l of wrapText(block, TEXT_WIDTH)) {
-        draw(l, LEFT + Math.max(0, Math.floor((TEXT_WIDTH - l.length) / 2)) * CHAR, TOP + row * LINE, "Courier");
+      for (const l of wrapText(block, geometry.columns)) {
+        draw(
+          l,
+          LEFT +
+            Math.max(0, Math.floor((geometry.columns - l.length) / 2)) * CHAR,
+          TOP + row * LINE,
+          "Courier",
+        );
         row++;
       }
       row++;
@@ -61,11 +101,29 @@ export function renderScreenplayPdf(doc: ScreenplayDoc, fileTitle: string): Prom
     pdf.addPage();
     if (idx > 0) {
       const n = `${idx + 1}.`;
-      draw(n, LEFT + TEXT_WIDTH * CHAR - n.length * CHAR, NUMBER_Y, "Courier");
+      draw(
+        n,
+        LEFT + geometry.columns * CHAR - n.length * CHAR,
+        NUMBER_Y,
+        "Courier",
+      );
     }
     for (const l of lines) {
-      const font = l.bold ? "Courier-Bold" : l.italic ? "Courier-Oblique" : "Courier";
+      const font = l.bold
+        ? "Courier-Bold"
+        : l.italic
+          ? "Courier-Oblique"
+          : "Courier";
       draw(l.text, LEFT + l.col * CHAR, TOP + l.row * LINE, font);
+      if (l.sceneNumber) {
+        draw(l.sceneNumber, LEFT - 36, TOP + l.row * LINE, "Courier");
+        draw(
+          l.sceneNumber,
+          LEFT + geometry.columns * CHAR + 18,
+          TOP + l.row * LINE,
+          "Courier",
+        );
+      }
     }
   });
   pdf.end();
