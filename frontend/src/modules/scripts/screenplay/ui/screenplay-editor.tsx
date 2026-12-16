@@ -116,7 +116,7 @@ import { ImportIntoDialog } from "./import-into-dialog";
 import { Navigator, type SceneAction } from "./navigator";
 import { CharacterWorkspace } from "./character-workspace";
 import { StoryBoard } from "./story-board";
-import { WritingInspector } from "./writing-inspector";
+import { WritingTools, type StoryTool } from "./writing-tools";
 import { ScreenplayBreakdown } from "./screenplay-breakdown";
 import {
   PaginatedPages,
@@ -215,13 +215,12 @@ export function ScreenplayEditor({
     [activeId, setActiveId] = useState<string | null>(
       initial.doc.blocks[0]?.id ?? null,
     );
-  const [navOpen, setNavOpen] = useState(true),
+  const [navOpen, setNavOpen] = useState(false),
     [navDrawer, setNavDrawer] = useState(false),
-    [panelOpen, setPanelOpen] = useState(false),
+    [panelOpen, setPanelOpen] = useState(true),
+    [panelDrawer, setPanelDrawer] = useState(false),
     [focusMode, setFocusMode] = useState(false);
-  const [inspectorMode, setInspectorMode] = useState<"scene" | "character">(
-      "scene",
-    ),
+  const [inspectorMode, setInspectorMode] = useState<StoryTool>("scene"),
     [selectedCharacter, setSelectedCharacter] = useState<string | null>(null),
     [inspectedScene, setInspectedScene] = useState<string | null>(null);
   const [findOpen, setFindOpen] = useState(false),
@@ -281,6 +280,7 @@ export function ScreenplayEditor({
     return found;
   }, [doc.blocks, activeId]);
   const inspectorSceneId = inspectedScene ?? activeSceneId;
+  const toolsVisible = narrow ? panelDrawer : panelOpen;
   const draft = doc.settings?.draft;
   const matches = useMemo(
     () => findAll(doc.blocks, findText, matchCase),
@@ -456,12 +456,23 @@ export function ScreenplayEditor({
     setSelectedCharacter(name);
     setInspectorMode("character");
     setPanelOpen(true);
+    setPanelDrawer(narrow);
     setNavDrawer(false);
   };
   const inspect = (id: string) => {
     setInspectedScene(id);
     setInspectorMode("scene");
     setPanelOpen(true);
+    setPanelDrawer(narrow);
+  };
+  const closeTools = () => {
+    setPanelOpen(false);
+    setPanelDrawer(false);
+  };
+  const resumeWriting = () => {
+    setView("write");
+    setPanelDrawer(false);
+    if (activeId) jump(activeId, lastOffset.current);
   };
   const showHistory = () => {
     setHistoryKey((n) => n + 1);
@@ -753,6 +764,8 @@ export function ScreenplayEditor({
     if (speaker) setSelectedCharacter(speaker);
   };
   const onBlur = (event: React.FocusEvent<HTMLDivElement>) => {
+    if (!sheetRef.current?.contains(event.relatedTarget as Node))
+      setSuggestions([]);
     const element = blockOf(event.target);
     if (!element || !editable) return;
     lastOffset.current = caretOf(element);
@@ -1050,14 +1063,16 @@ export function ScreenplayEditor({
       onReorder={reorder}
       onCharacter={showCharacter}
       onOutline={() => {
-        setView("outline");
+        setInspectorMode("outline");
+        setPanelOpen(true);
+        setPanelDrawer(narrow);
         setNavDrawer(false);
       }}
       onCollapse={() => (narrow ? setNavDrawer(false) : setNavOpen(false))}
     />
   );
   const inspector = (
-    <WritingInspector
+    <WritingTools
       doc={doc}
       sceneId={inspectorSceneId}
       character={
@@ -1065,13 +1080,41 @@ export function ScreenplayEditor({
       }
       mode={inspectorMode}
       editable={editable}
+      canEditBreakdown={canEditBreakdown && !archived}
       projectId={projectId}
       scriptId={scriptId}
       onMode={setInspectorMode}
       onCharacter={showCharacter}
-      onChange={changeDoc}
-      onJump={(id) => jump(id)}
-      onClose={() => setPanelOpen(false)}
+      onChange={(update) => {
+        if (!editable) return false;
+        const next = update(docRef.current);
+        if (!next) return false;
+        commit(next);
+        return true;
+      }}
+      onJump={(id) => {
+        jump(id);
+        setPanelDrawer(false);
+      }}
+      onClose={closeTools}
+      onInspect={inspect}
+      onSelectScene={setInspectedScene}
+      onFollow={() => setInspectedScene(null)}
+      following={!inspectedScene}
+      onMove={sceneAction}
+      onReorder={reorder}
+      onAddScene={() => {
+        insertScene();
+        setPanelDrawer(false);
+      }}
+      onFullView={(next) => {
+        setView(next);
+        setPanelDrawer(false);
+        setSuggestions([]);
+      }}
+      onResume={resumeWriting}
+      saveFirst={save}
+      compact={narrow}
     />
   );
 
@@ -1119,7 +1162,10 @@ export function ScreenplayEditor({
               key={v.key}
               aria-pressed={view === v.key}
               onClick={() => {
-                setView(v.key);
+                if (v.key === "write") resumeWriting();
+                else setView(v.key);
+                setPanelDrawer(false);
+                setNavDrawer(false);
                 setSuggestions([]);
               }}
             >
@@ -1191,6 +1237,21 @@ export function ScreenplayEditor({
         >
           <PanelLeft size={16} />
         </IconButton>
+        {view === "write" && (
+          <button
+            type="button"
+            className={styles.storyToolsToggle}
+            aria-label={toolsVisible ? "Hide story tools" : "Show story tools"}
+            aria-expanded={toolsVisible}
+            onClick={() => {
+              if (narrow) setPanelDrawer((v) => !v);
+              else setPanelOpen((v) => !v);
+            }}
+          >
+            <PanelRight size={16} />
+            <span>Story tools</span>
+          </button>
+        )}
         <span className={styles.toolDivider} />
         <IconButton
           label="Undo"
@@ -1308,13 +1369,6 @@ export function ScreenplayEditor({
             onJump={(id) => jump(id)}
           />
         )}
-        <IconButton
-          label={panelOpen ? "Hide inspector" : "Show inspector"}
-          active={panelOpen}
-          onClick={() => setPanelOpen((v) => !v)}
-        >
-          <PanelRight size={16} />
-        </IconButton>
         <IconButton
           label={focusMode ? "Leave focus mode" : "Enter focus mode"}
           active={focusMode}
@@ -1552,7 +1606,7 @@ export function ScreenplayEditor({
         className={styles.workspaceBody}
         style={
           {
-            "--writing-columns": `${view === "write" && navOpen && !narrow ? "230px " : ""}minmax(0,1fr)${panelOpen && !narrow && view !== "characters" ? " 280px" : ""}`,
+            "--writing-columns": `${view === "write" && navOpen && !narrow ? "230px " : ""}minmax(0,1fr)${panelOpen && !narrow && view === "write" ? " 316px" : ""}`,
           } as React.CSSProperties
         }
       >
@@ -1584,7 +1638,6 @@ export function ScreenplayEditor({
                       );
                       if (b?.type === "character") {
                         setSelectedCharacter(normalizeCue(b.text));
-                        if (panelOpen) setInspectorMode("character");
                       }
                     }
                   }}
@@ -1598,7 +1651,10 @@ export function ScreenplayEditor({
               doc={doc}
               editable={editable}
               onChange={changeDoc}
-              onInspect={inspect}
+              onInspect={(id) => {
+                jump(id);
+                inspect(id);
+              }}
               onWrite={(id) => jump(id)}
             />
           ) : view === "characters" ? (
@@ -1624,7 +1680,7 @@ export function ScreenplayEditor({
             />
           )}
         </div>
-        {panelOpen && !narrow && view !== "characters" && (
+        {panelOpen && !narrow && view === "write" && (
           <div className={styles.inspectorDock}>{inspector}</div>
         )}
       </div>
@@ -1695,9 +1751,9 @@ export function ScreenplayEditor({
         {nav}
       </Dialog>
       <Dialog
-        open={narrow && panelOpen && view !== "characters"}
-        title="Inspector"
-        onClose={() => setPanelOpen(false)}
+        open={narrow && panelDrawer && view === "write"}
+        title="Story tools"
+        onClose={() => setPanelDrawer(false)}
       >
         {inspector}
       </Dialog>

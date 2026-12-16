@@ -226,6 +226,33 @@
 }
 .inspectorDock {
   border-left: 1px solid #e2e7d9;
+  overflow: hidden;
+}
+.formatBar > .storyToolsToggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: auto;
+  flex: none;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #718165;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.formatBar > .storyToolsToggle:hover,
+.formatBar > .storyToolsToggle[aria-expanded="true"] {
+  background: #edf3e4;
+  border-color: #e1e9d7;
+  color: #4f703b;
+}
+@media (max-width: 800px) {
+  .storyToolsToggle > span {
+    display: none;
+  }
 }
 .viewCanvas {
   min-width: 0;
