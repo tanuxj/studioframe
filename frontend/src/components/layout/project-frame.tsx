@@ -40,7 +40,7 @@ export function ProjectFrame({
     );
   const active = findActive(projectId, pathname);
   const writing = active?.stage.key === "write";
-  const editor = /\/screenplay\/[^/]+$/.test(pathname);
+  const editor = /\/(screenplay|short-form)\/[^/]+$/.test(pathname);
   const tools = writing
     ? projectStages.find((s) => s.key === "write")!.tools
     : (active?.stage.tools ?? []);
