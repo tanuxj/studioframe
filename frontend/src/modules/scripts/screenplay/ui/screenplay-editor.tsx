@@ -38,6 +38,8 @@ import {
   Unlock,
   Upload,
   Users,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import { Banner } from "@/components/feedback/banner";
@@ -125,6 +127,7 @@ import {
 import { TitlePageView } from "./page-view";
 import { useScreenplay, type SaveStatus } from "./use-screenplay";
 import { useCharacterNotebook } from "./use-character-notebook";
+import { useTypewriterSound } from "./use-typewriter-sound";
 import { scriptApi } from "./script-api";
 import styles from "./writing-workspace.module.css";
 
@@ -188,6 +191,7 @@ export function ScreenplayEditor({
 }: Props) {
   const controller = useScreenplay(scriptId, initial);
   const characterNotebook = useCharacterNotebook(scriptId);
+  const typewriter = useTypewriterSound();
   const {
     doc,
     docRef,
@@ -485,6 +489,7 @@ export function ScreenplayEditor({
     if (!element) return;
     const value = readElement(element);
     if (!value) return;
+    if (view === "write") typewriter.input(event.nativeEvent);
     const composing =
       "isComposing" in event.nativeEvent && event.nativeEvent.isComposing;
     const result = composing
@@ -550,6 +555,13 @@ export function ScreenplayEditor({
       lower = event.key.toLowerCase(),
       element = blockOf(event.target);
     if ((event.target as HTMLElement).closest("dialog")) return;
+    if (
+      editable &&
+      view === "write" &&
+      element &&
+      sheetRef.current?.contains(element)
+    )
+      typewriter.keyDown(event.nativeEvent);
     if (mod && !event.altKey && lower === "s") {
       event.preventDefault();
       if (view === "characters") void characterNotebook.flush();
@@ -1246,6 +1258,31 @@ export function ScreenplayEditor({
           </>
         )}
         <span className={styles.formatSpacer} />
+        {view === "write" && (
+          <IconButton
+            label="Typewriter sound"
+            title={
+              typewriter.enabled
+                ? "Turn off typewriter sound"
+                : "Turn on typewriter sound"
+            }
+            active={typewriter.enabled}
+            data-testid="typewriter-toggle"
+            onMouseDown={(event) => {
+              if (sheetRef.current?.contains(document.activeElement))
+                event.preventDefault();
+            }}
+            onClick={() => {
+              if (!typewriter.toggle())
+                toast.show(
+                  "Typewriter sound is not available in this browser.",
+                  "info",
+                );
+            }}
+          >
+            {typewriter.enabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+          </IconButton>
+        )}
         <button
           type="button"
           className={styles.setupLink}
@@ -1290,6 +1327,19 @@ export function ScreenplayEditor({
           trigger={<Ellipsis size={17} />}
           entries={[
             menuLabel("Document"),
+            {
+              kind: "item",
+              label: "Typewriter sound",
+              icon: <Volume2 size={15} />,
+              checked: typewriter.enabled,
+              onSelect: () => {
+                if (!typewriter.toggle())
+                  toast.show(
+                    "Typewriter sound is not available in this browser.",
+                    "info",
+                  );
+              },
+            },
             {
               kind: "item",
               label: "Title page",

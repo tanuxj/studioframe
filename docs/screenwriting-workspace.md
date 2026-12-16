@@ -24,6 +24,12 @@ Enter advances to the next element; Tab and Shift+Tab cycle types. Alt+1–8 sel
 - Elements view uses the existing production breakdown records and permissions. Suggestions require explicit acceptance. Dismissing suggestions affects the current review session and can be reversed with **Review dismissed suggestions**.
 - Draft status, name, revision-color badge, named checkpoints, scene numbering, and authorized whole-script locking. Revision color is draft metadata; it does not implement locked-page revision sheets or per-page color passes.
 
+## Typewriter sound
+
+The speaker toggle in the screenplay toolbar (also available in **Screenplay options**) enables soft mechanical typing sounds. It starts off and remembers the writer's choice in browser storage, independently of the screenplay. Letters, space, deletion, and carriage return have distinct sounds. Only editing the screenplay paper plays audio; search, settings, character profiles, navigation, shortcuts, paste, and read-only views stay quiet.
+
+Web Audio synthesizes the sound locally without audio downloads or microphone access. Audio starts after a user gesture, deduplicates hardware keyboard/input events, supports mobile input and composed-text commits, and suspends immediately when switched off. Leaving the editor closes its audio context. The mouse toggle preserves the writer's caret.
+
 ## Export
 
 Fountain, FDX, and plain-text downloads are generated from the current working document, including during a failed network save. PDF and server print previews use a saved draft. Writing notes, profiles, relationships, and structure-board metadata are excluded from screenplay exports. FDX supports the General element; Fountain has no distinct General element, so its text exports as action.
