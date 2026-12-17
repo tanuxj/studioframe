@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@/components/layout/page-header";
+import { listProjects } from "@/lib/backend/projects";
+import { roleHas } from "@/server/permissions/defaults";
 import { requireActiveOrganization } from "@/lib/backend/session";
 import { AppError } from "@/server/errors";
 import { listContacts } from "@/lib/backend/production";
@@ -9,7 +10,9 @@ import { ContactsTable } from "@/modules/production/ui/contacts-table";
 export const metadata = { title: "Contacts · StudioFrame" };
 
 async function Content() {
-  await requireActiveOrganization();
+  const { org } = await requireActiveOrganization();
+  const canEdit = roleHas(org.role, "people:edit");
+  const projects = canEdit ? await listProjects() : [];
   let contacts;
   try {
     contacts = await listContacts();
@@ -19,8 +22,7 @@ async function Content() {
   }
   return (
     <>
-      <PageHeader title="Contacts" description="Cast and crew from all your projects." />
-      <ContactsTable contacts={contacts} />
+      <ContactsTable contacts={contacts} projects={projects.map(({ id, title }) => ({ id, title }))} canEdit={canEdit} />
     </>
   );
 }
