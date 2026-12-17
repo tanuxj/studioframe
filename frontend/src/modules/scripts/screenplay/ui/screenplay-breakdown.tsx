@@ -61,19 +61,9 @@ export function ScreenplayBreakdown({
   }, [api, saveFirst, attempt]);
   return (
     <section
-      className={styles.authoringView}
+      className={styles.breakdownEmbedded}
       aria-label="Screenplay production breakdown"
     >
-      <header className={styles.viewHeader}>
-        <div>
-          <p className={styles.kicker}>FROM THE PAGE TO PRODUCTION</p>
-          <h2>Every scene. Every detail.</h2>
-          <p>
-            Review suggested elements, connect departments, and prepare the
-            shoot. Suggestions are added only when you accept them.
-          </p>
-        </div>
-      </header>
       {error ? (
         <Banner
           tone="error"
@@ -92,6 +82,7 @@ export function ScreenplayBreakdown({
         </Banner>
       ) : data ? (
         <BreakdownWorkspace
+          embedded
           projectId={projectId}
           scriptId={scriptId}
           initial={data.view}

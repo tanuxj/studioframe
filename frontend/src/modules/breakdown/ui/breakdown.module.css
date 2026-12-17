@@ -319,3 +319,61 @@ a.tab {
     max-width: none;
   }
 }
+
+.tableScroll {
+  width: 100%;
+  overflow-x: auto;
+}
+.catalogue {
+  min-width: 0;
+}
+.catalogue .row > div {
+  min-width: 0;
+  flex: 1 1 150px;
+}
+.catalogue .row input,
+.catalogue .row select {
+  max-width: 100%;
+}
+.catalogueContext {
+  background: #f5f7f0;
+  padding: 16px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.catalogueContext > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.catalogueContext p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 8px 0;
+}
+.catalogueContext > span {
+  display: block;
+  color: var(--color-text-muted);
+  margin: 8px 0;
+}
+.sceneLinks {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.catalogueContext .sceneLinks {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.catalogueContext button {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.catalogue .table {
+  min-width: 640px;
+  font-size: 12px;
+}
+.catalogue .table select {
+  font-size: 12px;
+}
