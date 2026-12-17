@@ -95,9 +95,11 @@ export function ProjectFrame({
               </Link>
             ))}
         </nav>
-        <Link href={`/projects/${projectId}`} className={styles.overview}>
-          Project overview
-        </Link>
+        {pathname !== `/projects/${projectId}` && (
+          <Link href={`/projects/${projectId}`} className={styles.overview}>
+            Project overview
+          </Link>
+        )}
       </div>
       <div className={styles.work}>{children}</div>
     </div>
