@@ -5,7 +5,11 @@ import { Navbar } from "@/modules/marketing/ui/interactive";
 import styles from "@/modules/marketing/ui/marketing.module.css";
 
 /** The public site: sticky navbar on top, multi-column footer below. */
-export default function MarketingLayout({ children }: { children: React.ReactNode }) {
+export default function MarketingLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <div className={styles.page}>
       <Navbar />
@@ -13,8 +17,11 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
       <footer className={styles.footer}>
         <div className={styles.footGrid}>
           <div>
-            <Brand href="/" tone="dark" />
-            <p style={{ marginTop: 12, maxWidth: 280 }}>Production planning for film and video teams: write, break down, visualize, plan and shoot.</p>
+            <Brand href="/" />
+            <p style={{ marginTop: 12, maxWidth: 280 }}>
+              Production planning for film and video teams: write, break down,
+              visualize, plan and shoot.
+            </p>
           </div>
           {FOOTER.map((c) => (
             <nav key={c.title} aria-label={c.title}>

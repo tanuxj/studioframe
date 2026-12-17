@@ -1,27 +1,56 @@
-import { FAQ } from "@/modules/marketing/data";
-import { PricingPlans } from "@/modules/marketing/ui/interactive";
+import Link from "next/link";
+import { questions } from "@/modules/marketing/content";
 import styles from "@/modules/marketing/ui/marketing.module.css";
-
-export const metadata = { title: "Pricing · StudioFrame", description: "Plans for solo writers, production companies and studios." };
-
+export const metadata = {
+  title: "Pricing & access - StudioFrame",
+  description: "Current access and billing information for StudioFrame.",
+};
 export default function Pricing() {
   return (
     <>
       <section className={styles.priceHero}>
-        <h1>Simple plans for every production</h1>
-        <p>Start free. Move up when your team grows.</p>
+        <p className={styles.eyebrow}>Pricing & access</p>
+        <h1>
+          A place for your
+          <br />
+          next production.
+        </h1>
+        <p>You can create an account and explore StudioFrame today.</p>
       </section>
-      <PricingPlans />
-      <section className={styles.faq} id="faq" aria-labelledby="faq-h">
-        <h2 id="faq-h" className={styles.sectionTitle}>
-          Frequently asked questions
-        </h2>
-        {FAQ.map((f) => (
-          <details key={f.q}>
-            <summary>{f.q}</summary>
-            <p>{f.a}</p>
-          </details>
-        ))}
+      <section className={styles.access}>
+        <div>
+          <p className={styles.eyebrow}>Available now</p>
+          <h2>Start with the workspace.</h2>
+          <p>
+            Write scripts, organize your production, and explore the tools with
+            your team.
+          </p>
+          <Link href="/sign-up" className={styles.primary}>
+            Create an account
+          </Link>
+        </div>
+        <div>
+          <h3>About paid plans</h3>
+          <p>
+            Paid subscriptions and final plan details are not available yet.
+            There is currently no checkout or billing flow.
+          </p>
+          <p>
+            We will publish confirmed prices, limits, and billing terms here
+            when subscriptions become available.
+          </p>
+        </div>
+      </section>
+      <section id="faq" className={styles.faq}>
+        <h2>Questions about getting started.</h2>
+        <div>
+          {questions.map((f) => (
+            <details key={f.q}>
+              <summary>{f.q}</summary>
+              <p>{f.a}</p>
+            </details>
+          ))}
+        </div>
       </section>
     </>
   );
