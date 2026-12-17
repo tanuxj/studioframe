@@ -48,6 +48,18 @@ const props = {
   canCreate: true,
   userId: "director",
 };
+const calendarTask = {
+  id: "task-task-one",
+  type: "task" as const,
+  date: "2026-12-18",
+  title: task.title,
+  projectId: project.id,
+  projectTitle: project.title,
+  href: `/projects/${project.id}/tasks`,
+  detail: null,
+  taskId: task.id,
+  canReschedule: true,
+};
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {
     this.setAttribute("open", "");
@@ -62,34 +74,141 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("calendar rescheduling", () => {
+  it("moves an existing task to the dropped date, without changing its other fields", async () => {
+    const save = vi
+      .spyOn(client, "api")
+      .mockResolvedValue({ ...task, dueDate: "2026-12-22" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          data: {
+            ...initial,
+            events: [{ ...calendarTask, date: "2026-12-22" }],
+          },
+        }),
+      }),
+    );
+    render(
+      <CalendarBoard
+        {...props}
+        initial={{ ...initial, events: [calendarTask] }}
+        projectScope={project.id}
+      />,
+    );
+    const row = document.querySelector('[data-event-id="task-task-one"]')!;
+    const target = document.querySelector('[data-date="2026-12-22"]')!;
+    const values = new Map<string, string>();
+    const dataTransfer = {
+      setData: (key: string, value: string) => values.set(key, value),
+      getData: (key: string) => values.get(key),
+      effectAllowed: "",
+      dropEffect: "",
+    };
+    fireEvent.dragStart(row, { dataTransfer });
+    fireEvent.dragOver(target, { dataTransfer });
+    expect(target).toHaveAttribute("data-drop-target", "true");
+    fireEvent.drop(target, { dataTransfer });
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledExactlyOnceWith(
+        "PATCH",
+        `/tasks/${task.id}`,
+        { dueDate: "2026-12-22" },
+      ),
+    );
+    await waitFor(() =>
+      expect(
+        within(target as HTMLElement).getByRole("link", {
+          name: /Review shot list/,
+        }),
+      ).toBeInTheDocument(),
+    );
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining(`projectId=${project.id}`),
+      expect.anything(),
+    );
+  });
+  it("retains the original date after failure and supports retry through the date dialog", async () => {
+    const save = vi
+      .spyOn(client, "api")
+      .mockRejectedValue(new Error("Could not save this date."));
+    render(
+      <CalendarBoard
+        {...props}
+        initial={{ ...initial, events: [calendarTask] }}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Change date for Review shot list" }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Reschedule task" });
+    fireEvent.change(within(dialog).getByLabelText("Due date"), {
+      target: { value: "2026-12-23" },
+    });
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Save date" }),
+    );
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Could not save this date.",
+    );
+    expect(
+      document.querySelector(
+        '[data-date="2026-12-18"] [data-event-id="task-task-one"]',
+      ),
+    ).toBeInTheDocument();
+    expect(save).toHaveBeenCalledExactlyOnceWith("PATCH", `/tasks/${task.id}`, {
+      dueDate: "2026-12-23",
+    });
+    expect(within(dialog).getByLabelText("Due date")).toHaveValue("2026-12-23");
+  });
+  it("does not expose movement controls for a task the user cannot edit", () => {
+    render(
+      <CalendarBoard
+        {...props}
+        canCreate={false}
+        initial={{
+          ...initial,
+          events: [{ ...calendarTask, canReschedule: false }],
+        }}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: /Change date/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      document.querySelector('[data-event-id="task-task-one"]'),
+    ).toHaveAttribute("draggable", "false");
+  });
+});
+
 describe("calendar quick task creation", () => {
   it("creates a task from an empty day using its date and a project with no calendar events", async () => {
     const save = vi.spyOn(client, "api").mockResolvedValue(task);
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockResolvedValue({
-          ok: true,
-          json: async () => ({
-            data: {
-              ...initial,
-              events: [
-                {
-                  id: "task-task-one",
-                  type: "task",
-                  date: task.dueDate,
-                  title: task.title,
-                  projectId: project.id,
-                  projectTitle: project.title,
-                  href: `/projects/${project.id}/tasks`,
-                  detail: null,
-                  mine: false,
-                },
-              ],
-            },
-          }),
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          data: {
+            ...initial,
+            events: [
+              {
+                id: "task-task-one",
+                type: "task",
+                date: task.dueDate,
+                title: task.title,
+                projectId: project.id,
+                projectTitle: project.title,
+                href: `/projects/${project.id}/tasks`,
+                detail: null,
+                mine: false,
+              },
+            ],
+          },
         }),
+      }),
     );
     render(<CalendarBoard {...props} />);
     await userEvent.click(

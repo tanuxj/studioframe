@@ -136,11 +136,12 @@
   display: none;
 }
 /* Revealing the header makes room for it above the project navigation. */
-.shell:has([data-screenplay-view="write"]) {
+.shell {
+  --workspace-header-height: 68px;
   --header-reveal-height: 10px;
   --workspace-header-space: 10px;
 }
-.shell:has([data-screenplay-view="write"]):has(
+.shell:has(
     .headerArea:is(
         :hover,
         :focus-within,
@@ -150,12 +151,14 @@
     .headerArea [aria-expanded="true"],
     .headerArea dialog[open]
   ) {
-  --workspace-header-space: calc(52px + var(--header-reveal-height));
+  --workspace-header-space: calc(
+    var(--workspace-header-height) + var(--header-reveal-height)
+  );
 }
-.shell:has([data-screenplay-view="write"]) .headerArea {
+.shell .headerArea {
   height: var(--workspace-header-space);
 }
-.shell:has([data-screenplay-view="write"]) .headerArea > .topbar {
+.shell .headerArea > .topbar {
   position: absolute;
   inset: 0 0 auto;
   transform: translateY(-100%);
@@ -167,7 +170,7 @@
     transform 180ms ease 180ms,
     opacity 180ms ease 180ms;
 }
-.shell:has([data-screenplay-view="write"]) .headerReveal {
+.shell .headerReveal {
   position: absolute;
   z-index: 21;
   display: grid;
@@ -198,7 +201,7 @@
   width: 45px;
   background: #7d9a67;
 }
-.shell:has([data-screenplay-view="write"])
+.shell
   .headerArea:is(
     :hover,
     :focus-within,
@@ -206,16 +209,14 @@
     [data-hovered="true"]
   )
   > .topbar,
-.shell:has([data-screenplay-view="write"])
-  .headerArea:has([aria-expanded="true"], dialog[open])
-  > .topbar {
+.shell .headerArea:has([aria-expanded="true"], dialog[open]) > .topbar {
   transform: translateY(0);
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
   transition-delay: 0ms;
 }
-.shell:has([data-screenplay-view="write"])
+.shell
   .headerArea:is(
     :hover,
     :focus-within,
@@ -223,30 +224,26 @@
     [data-hovered="true"]
   )
   > .headerReveal,
-.shell:has([data-screenplay-view="write"])
-  .headerArea:has([aria-expanded="true"], dialog[open])
-  > .headerReveal {
-  top: 52px;
+.shell .headerArea:has([aria-expanded="true"], dialog[open]) > .headerReveal {
+  top: var(--workspace-header-height);
   transition-delay: 0ms;
 }
 @media (hover: none), (pointer: coarse) {
-  .shell:has([data-screenplay-view="write"]) {
+  .shell {
     --header-reveal-height: 24px;
     --workspace-header-space: 24px;
   }
-  .shell:has([data-screenplay-view="write"]) .headerReveal {
+  .shell .headerReveal {
     height: 24px;
     top: 0 !important;
   }
-  .shell:has([data-screenplay-view="write"])
-    .headerArea[data-pinned="true"]
-    > .headerReveal {
-    top: 52px !important;
+  .shell .headerArea[data-pinned="true"] > .headerReveal {
+    top: var(--workspace-header-height) !important;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .shell:has([data-screenplay-view="write"]) .headerArea > .topbar,
-  .shell:has([data-screenplay-view="write"]) .headerReveal,
+  .shell .headerArea > .topbar,
+  .shell .headerReveal,
   .headerReveal > span {
     transition: none;
   }
@@ -638,5 +635,14 @@
 @media print {
   .compact .body {
     margin-left: 0;
+  }
+}
+
+.shell.projectMode {
+  --workspace-header-height: 52px;
+}
+@media (max-width: 800px) {
+  .shell:not(.projectMode) {
+    --workspace-header-height: 60px;
   }
 }

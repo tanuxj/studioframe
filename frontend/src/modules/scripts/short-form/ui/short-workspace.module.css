@@ -1,5 +1,8 @@
 .workspace {
-  height: calc(100dvh - 101px);
+  height: calc(
+    100dvh - var(--workspace-header-space, 52px) -
+      var(--project-navigation-height, 49px)
+  );
   min-height: 450px;
   min-width: 0;
   display: flex;
@@ -1187,7 +1190,10 @@
 }
 @media (max-width: 600px) {
   .workspace {
-    height: calc(100dvh - 97px);
+    height: calc(
+      100dvh - var(--workspace-header-space, 52px) -
+        var(--project-navigation-height, 45px)
+    );
     min-height: 490px;
   }
   .documentHeader {

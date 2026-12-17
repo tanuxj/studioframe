@@ -22,7 +22,7 @@ async function Content({ params }: { params: Promise<{ projectId: string }> }) {
   return (
     <>
       <PageHeader title="Tasks" description={project.title} />
-      <TaskBoard projectId={projectId} userId={user.id} tasks={data.tasks} canCreate={data.canCreate} people={people} archived={project.archived} />
+      <TaskBoard projectTitle={project.title} projectId={projectId} userId={user.id} tasks={data.tasks} canCreate={data.canCreate} people={people} archived={project.archived} />
     </>
   );
 }

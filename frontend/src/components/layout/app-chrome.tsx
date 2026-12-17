@@ -238,7 +238,7 @@ export function AppChrome({
             aria-controls="workspace-topbar"
             title={
               headerPinned
-                ? "Let the workspace header hide while writing"
+                ? "Let the workspace header hide"
                 : "Show workspace navigation · click to keep it visible"
             }
             onClick={() => setHeaderPinned((value) => !value)}

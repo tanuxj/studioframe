@@ -26,6 +26,9 @@
   background: white;
   border-bottom: 1px solid #e7eae1;
 }
+.workspace[data-screenplay-view="characters"] .documentHeader {
+  height: 54px;
+}
 .titleGroup {
   display: flex;
   align-items: center;
@@ -1447,6 +1450,10 @@
     grid-template-rows: 44px 42px;
     gap: 0 10px;
     padding: 0 14px 8px;
+  }
+  .workspace[data-screenplay-view="characters"] .documentHeader {
+    height: 84px;
+    grid-template-rows: 40px 36px;
   }
   .titleGroup {
     grid-column: 1;

@@ -72,7 +72,9 @@ export function Textarea({
   className,
   rows = 4,
   ...rest
-}: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  ref?: Ref<HTMLTextAreaElement>;
+}) {
   return (
     <textarea
       className={cn(styles.control, styles.textarea, className)}

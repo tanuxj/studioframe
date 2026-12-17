@@ -44,6 +44,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Menu, menuSeparator } from "@/components/ui/menu";
 import { Dialog } from "@/components/dialogs/dialog";
 import { Field, Input, Select, Textarea } from "@/components/forms/field";
+import { AutoGrowingTextarea } from "@/components/forms/auto-growing-textarea";
 import { uploadFile } from "@/modules/media/ui/upload-client";
 import type { ScreenplayDoc } from "@/modules/scripts/screenplay/model";
 import { normalizeCue } from "@/modules/scripts/screenplay/outline";
@@ -534,7 +535,8 @@ export function CharacterWorkspace({
       <footer>
         <span>
           <span className={styles.connectedDot} />
-          {directory.length} people in this story
+          {directory.length} {directory.length === 1 ? "person" : "people"} in
+          this story
         </span>
         {editable && hidden.length > 0 && (
           <button
@@ -657,41 +659,37 @@ export function CharacterWorkspace({
     >
       {navOpen && !narrow && navigator}
       <main className={styles.main}>
-        <div className={styles.studioBar}>
-          <div>
-            {(!navOpen || narrow) && (
-              <IconButton
-                label="Open character navigator"
-                onClick={() => (narrow ? setNavDrawer(true) : setNavOpen(true))}
-              >
-                <PanelLeftOpen size={17} />
-              </IconButton>
-            )}
-            <span>CHARACTER STUDIO</span>
-            <span className={styles.breadcrumb}>/</span>
-            <span>{active ? humanName(active) : "Your cast"}</span>
+        {!character && (
+          <div className={styles.studioBar}>
+            <div>
+              {(!navOpen || narrow) && (
+                <IconButton
+                  label="Open character navigator"
+                  onClick={() =>
+                    narrow ? setNavDrawer(true) : setNavOpen(true)
+                  }
+                >
+                  <PanelLeftOpen size={17} />
+                </IconButton>
+              )}
+              <span>Characters</span>
+            </div>
           </div>
-          <div>
-            <button
-              type="button"
-              className={styles.textButton}
-              onClick={() => setPrompts(true)}
-            >
-              <Lightbulb size={14} />
-              <span>Writing prompts</span>
-            </button>
-            <IconButton
-              label="Toggle character summary"
-              active={inspector}
-              onClick={() => setInspector((v) => !v)}
-            >
-              <PanelRight size={16} />
-            </IconButton>
-          </div>
-        </div>
+        )}
         {character ? (
           <>
             <header className={styles.profileHeader}>
+              {(!navOpen || narrow) && (
+                <IconButton
+                  label="Open character navigator"
+                  className={styles.navigatorToggle}
+                  onClick={() =>
+                    narrow ? setNavDrawer(true) : setNavOpen(true)
+                  }
+                >
+                  <PanelLeftOpen size={17} />
+                </IconButton>
+              )}
               <button
                 type="button"
                 className={styles.portraitButton}
@@ -712,7 +710,6 @@ export function CharacterWorkspace({
                 )}
               </button>
               <div className={styles.identity}>
-                <p className={styles.eyebrow}>A PERSON IN YOUR STORY</p>
                 <InlineName
                   key={`${character.id}-${active}`}
                   name={active!}
@@ -736,6 +733,21 @@ export function CharacterWorkspace({
                 </div>
               </div>
               <div className={styles.profileActions}>
+                <button
+                  type="button"
+                  className={styles.textButton}
+                  onClick={() => setPrompts(true)}
+                >
+                  <Lightbulb size={15} />
+                  <span>Writing prompts</span>
+                </button>
+                <IconButton
+                  label="Toggle character summary"
+                  active={inspector}
+                  onClick={() => setInspector((v) => !v)}
+                >
+                  <PanelRight size={16} />
+                </IconButton>
                 <button
                   type="button"
                   className={styles.saved}
@@ -858,13 +870,12 @@ export function CharacterWorkspace({
               tabIndex={0}
             >
               {tab === "overview" && (
-                <div className={styles.tabBody}>
+                <div className={`${styles.tabBody} ${styles.overviewBody}`}>
                   <div className={styles.overviewGrid}>
                     <div className={styles.overviewPrimary}>
                       <div className={styles.sectionHeading}>
                         <div>
-                          <p className={styles.eyebrow}>GET TO KNOW THEM</p>
-                          <h2>More than a name on the page.</h2>
+                          <h2>Character details</h2>
                           <p>
                             Start with what makes {humanName(active!)} feel
                             real.
@@ -872,12 +883,17 @@ export function CharacterWorkspace({
                         </div>
                       </div>
                       <div className={styles.descriptionEditor}>
-                        {writingField(
-                          "description",
-                          "Character description",
-                          "Who is this person? What do we notice first, and what takes longer to see?",
-                          7,
-                        )}
+                        <Field label="Character description">
+                          <AutoGrowingTextarea
+                            value={profile.description ?? ""}
+                            maxLength={10000}
+                            disabled={!editable}
+                            placeholder="Who is this person? What do we notice first, and what takes longer to see?"
+                            onChange={(event) =>
+                              patch("description", event.target.value)
+                            }
+                          />
+                        </Field>
                       </div>
                       <div className={styles.fieldGrid}>
                         <Field label="Age range">
@@ -921,56 +937,64 @@ export function CharacterWorkspace({
                         </Field>
                       </div>
                     </div>
-                    <aside className={styles.storySnapshot}>
-                      <div className={styles.snapshotTitle}>
-                        <BookOpen size={16} />
-                        <h3>The story within</h3>
-                      </div>
-                      <p>A little direction goes a long way.</p>
-                      <div>
-                        <span>WANTS</span>
-                        <p>
-                          {profile.want ||
-                            profile.motivation ||
-                            "What are they reaching for?"}
-                        </p>
-                      </div>
-                      <div>
-                        <span>NEEDS</span>
-                        <p>
-                          {profile.need ||
-                            "What would actually change their life?"}
-                        </p>
-                      </div>
-                      <div>
-                        <span>THEIR JOURNEY</span>
-                        <p>
-                          {profile.arc ||
-                            "Who could they become by the final scene?"}
-                        </p>
-                      </div>
-                      <button
-                        className={styles.textButton}
-                        onClick={() => setTab("development")}
+                    <details key={character.id} className={styles.storyGuide}>
+                      <summary>
+                        <BookOpen size={17} />
+                        <div>
+                          <strong>The story within</strong>
+                          <span>Story prompts and first appearance</span>
+                        </div>
+                        <ChevronDown size={16} />
+                      </summary>
+                      <aside
+                        className={styles.storySnapshot}
+                        aria-label="Character story guide"
                       >
-                        Explore their development
-                        <ArrowRight size={14} />
-                      </button>
-                      <div className={styles.firstAppearance}>
-                        <span>FIRST APPEARANCE</span>
-                        {included[0] ? (
-                          <button onClick={() => onWrite(included[0].id)}>
-                            <span>
-                              Scene {included[0].number}
-                              <strong>{included[0].location}</strong>
-                            </span>
-                            <ArrowUpRight size={15} />
-                          </button>
-                        ) : (
-                          <p>Their entrance is still to be written.</p>
-                        )}
-                      </div>
-                    </aside>
+                        <div>
+                          <span>WANTS</span>
+                          <p>
+                            {profile.want ||
+                              profile.motivation ||
+                              "What are they reaching for?"}
+                          </p>
+                        </div>
+                        <div>
+                          <span>NEEDS</span>
+                          <p>
+                            {profile.need ||
+                              "What would actually change their life?"}
+                          </p>
+                        </div>
+                        <div>
+                          <span>THEIR JOURNEY</span>
+                          <p>
+                            {profile.arc ||
+                              "Who could they become by the final scene?"}
+                          </p>
+                        </div>
+                        <button
+                          className={styles.textButton}
+                          onClick={() => setTab("development")}
+                        >
+                          Explore their development
+                          <ArrowRight size={14} />
+                        </button>
+                        <div className={styles.firstAppearance}>
+                          <span>FIRST APPEARANCE</span>
+                          {included[0] ? (
+                            <button onClick={() => onWrite(included[0].id)}>
+                              <span>
+                                Scene {included[0].number}
+                                <strong>{included[0].location}</strong>
+                              </span>
+                              <ArrowUpRight size={15} />
+                            </button>
+                          ) : (
+                            <p>Their entrance is still to be written.</p>
+                          )}
+                        </div>
+                      </aside>
+                    </details>
                   </div>
                   <details className={styles.identityDetails}>
                     <summary>

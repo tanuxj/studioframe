@@ -24,11 +24,11 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "versions", label: "Versions" },
 ];
 
-type Props = { projectId: string; initial: ScheduleView; canEdit: boolean; archived: boolean; initialTab: Tab; today: string };
+type Props = { projectTitle: string; userId: string; canCreateTasks: boolean; projectId: string; initial: ScheduleView; canEdit: boolean; archived: boolean; initialTab: Tab; today: string };
 type Drag = { kind: "scene"; blockId: string } | { kind: "strip"; id: string } | null;
 type Over = { dayId: string; index: number } | "pool" | null;
 
-export function ScheduleBoard({ projectId, initial, canEdit, archived, initialTab, today }: Props) {
+export function ScheduleBoard({ projectTitle, userId, canCreateTasks, projectId, initial, canEdit, archived, initialTab, today }: Props) {
   const api = useMemo(() => scheduleApi(projectId, initial.id), [projectId, initial.id]);
   const toast = useToast();
   const [view, setView] = useState(initial);
@@ -548,7 +548,7 @@ export function ScheduleBoard({ projectId, initial, canEdit, archived, initialTa
         </>
       )}
 
-      {tab === "calendar" && <CalendarView view={view} today={today} editable={editable} onOpenDay={(id) => setDayDialog({ day: view.days.find((d) => d.id === id) })} onAddDay={(date) => setDayDialog({ date })} />}
+      {tab === "calendar" && <CalendarView projectId={projectId} projectTitle={projectTitle} userId={userId} canCreateTasks={canCreateTasks && !archived} view={view} today={today} editable={editable} onOpenDay={(id) => setDayDialog({ day: view.days.find((d) => d.id === id) })} onAddDay={(date) => setDayDialog({ date })} />}
 
       {tab === "availability" && (
         <>

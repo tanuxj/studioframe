@@ -15,7 +15,7 @@ const TABS: Tab[] = ["stripboard", "calendar", "availability", "versions"];
 async function Board({ params, searchParams }: { params: Promise<{ projectId: string; scheduleId: string }>; searchParams: Promise<{ view?: string }> }) {
   const { projectId, scheduleId } = await params;
   const { view } = await searchParams;
-  const { org } = await requireActiveOrganization();
+  const { org, user } = await requireActiveOrganization();
   let project, schedule;
   try {
     [project, schedule] = await Promise.all([getProject(projectId), getSchedule(projectId, scheduleId)]);
@@ -27,7 +27,7 @@ async function Board({ params, searchParams }: { params: Promise<{ projectId: st
   return (
     <>
       <PageHeader title="Stripboard and schedule" description={project.title} />
-      <ScheduleBoard projectId={projectId} initial={schedule} canEdit={roleHas(org.role, "schedule:edit")} archived={project.archived} initialTab={initialTab} today={new Date().toISOString().slice(0, 10)} />
+      <ScheduleBoard projectTitle={project.title} userId={user.id} canCreateTasks={roleHas(org.role, "task:create")} projectId={projectId} initial={schedule} canEdit={roleHas(org.role, "schedule:edit")} archived={project.archived} initialTab={initialTab} today={new Date().toISOString().slice(0, 10)} />
     </>
   );
 }

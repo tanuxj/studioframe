@@ -22,10 +22,12 @@ export type CalendarEvent = {
   /** Tasks only. */
   done?: boolean;
   mine?: boolean;
+  taskId?: string;
+  canReschedule?: boolean;
 };
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use the date format YYYY-MM-DD.").refine((v) => { const t = Date.parse(v + "T00:00:00Z"); return !Number.isNaN(t) && new Date(t).toISOString().startsWith(v); }, "That is not a real date.");
-const querySchema = z.object({ from: isoDate, to: isoDate });
+const querySchema = z.object({ from: isoDate, to: isoDate, projectId: z.string().uuid().optional() });
 const MAX_RANGE_DAYS = 100;
 const MAX_EVENTS = 3000;
 
@@ -39,7 +41,7 @@ export async function listCalendar(userId: string, organizationId: string, input
   const canTasks = roleHas(m.role, "task:view");
   const canSchedule = roleHas(m.role, "schedule:view");
 
-  const projects = await Project.findAll({ where: { organizationId, archivedAt: null }, limit: 1000 });
+  const projects = await Project.findAll({ where: { organizationId, archivedAt: null, ...(q.projectId ? { id: q.projectId } : {}) }, limit: 1000 });
   const title = new Map(projects.map((p) => [p.id, p.title]));
   const ids = projects.map((p) => p.id);
   const events: CalendarEvent[] = [];
@@ -77,7 +79,7 @@ export async function listCalendar(userId: string, organizationId: string, input
     const tasks = await Task.findAll({ where: { organizationId, projectId: { [Op.in]: ids }, dueDate: { [Op.between]: [q.from, q.to] } }, order: [["dueDate", "ASC"]], limit: MAX_EVENTS });
     const mine = new Set((await TaskAssignee.findAll({ where: { organizationId, userId, taskId: { [Op.in]: tasks.map((t) => t.id) } } })).map((a) => a.taskId));
     for (const t of tasks) {
-      events.push({ id: `task-${t.id}`, type: "task", date: t.dueDate!, title: t.title, projectId: t.projectId, projectTitle: title.get(t.projectId) ?? "Project", href: `/projects/${t.projectId}/tasks`, detail: t.priority === "normal" ? null : `${t.priority} priority`, done: t.status === "done", mine: mine.has(t.id) });
+      events.push({ id: `task-${t.id}`, type: "task", date: t.dueDate!, title: t.title, projectId: t.projectId, projectTitle: title.get(t.projectId) ?? "Project", href: `/projects/${t.projectId}/tasks`, detail: t.priority === "normal" ? null : `${t.priority} priority`, done: t.status === "done", mine: mine.has(t.id), taskId: t.id, canReschedule: roleHas(m.role, "task:manage") || t.createdBy === userId });
     }
   }
 

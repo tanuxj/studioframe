@@ -86,6 +86,7 @@ export type WorkspaceData = {
   characters?: Record<string, CharacterProfile>;
   acts?: StoryAct[];
   relationships?: CharacterRelationship[];
+  relationshipLayout?: Record<string, { x: number; y: number }>;
   characterOrder?: string[];
 };
 
@@ -320,6 +321,28 @@ export function validateWorkspace(
         }
       }
       value.relationships.push(relationship);
+    }
+  }
+  if (input.relationshipLayout !== undefined) {
+    if (
+      !object(input.relationshipLayout) ||
+      Object.keys(input.relationshipLayout).length > 500
+    )
+      return bad;
+    value.relationshipLayout = {};
+    for (const [id, point] of Object.entries(input.relationshipLayout)) {
+      if (
+        !safeKey(id) ||
+        !object(point) ||
+        typeof point.x !== "number" ||
+        !Number.isFinite(point.x) ||
+        Math.abs(point.x) > 10000 ||
+        typeof point.y !== "number" ||
+        !Number.isFinite(point.y) ||
+        Math.abs(point.y) > 10000
+      )
+        return bad;
+      value.relationshipLayout[id] = { x: point.x, y: point.y };
     }
   }
   return { ok: true, value };

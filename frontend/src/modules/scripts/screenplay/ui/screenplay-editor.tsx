@@ -1239,21 +1239,6 @@ export function ScreenplayEditor({
         >
           <PanelLeft size={16} />
         </IconButton>
-        {view === "write" && (
-          <button
-            type="button"
-            className={styles.storyToolsToggle}
-            aria-label={toolsVisible ? "Hide story tools" : "Show story tools"}
-            aria-expanded={toolsVisible}
-            onClick={() => {
-              if (narrow) setPanelDrawer((v) => !v);
-              else setPanelOpen((v) => !v);
-            }}
-          >
-            <PanelRight size={16} />
-            <span>Story tools</span>
-          </button>
-        )}
         <span className={styles.toolDivider} />
         <IconButton
           label="Undo"
@@ -1345,6 +1330,21 @@ export function ScreenplayEditor({
           >
             {typewriter.enabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
           </IconButton>
+        )}
+        {view === "write" && (
+          <button
+            type="button"
+            className={styles.storyToolsToggle}
+            aria-label={toolsVisible ? "Hide story tools" : "Show story tools"}
+            aria-expanded={toolsVisible}
+            onClick={() => {
+              if (narrow) setPanelDrawer((v) => !v);
+              else setPanelOpen((v) => !v);
+            }}
+          >
+            <PanelRight size={16} />
+            <span>Story tools</span>
+          </button>
         )}
         <button
           type="button"

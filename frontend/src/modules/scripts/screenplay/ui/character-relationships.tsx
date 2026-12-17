@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { ArrowUpRight, Network, Plus, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/dialogs/dialog";
 import { Field, Input, Select, Textarea } from "@/components/forms/field";
@@ -8,6 +8,7 @@ import { newId, type ScreenplayDoc } from "@/modules/scripts/screenplay/model";
 import type { CharacterRelationship } from "@/modules/scripts/screenplay/workspace-model";
 import { characterDirectory } from "@/modules/scripts/screenplay/characters";
 import { RELATIONSHIP_TYPES } from "./character-fields";
+import { RelationshipCanvas } from "./relationship-canvas";
 import styles from "./character-studio.module.css";
 
 export function CharacterRelationships({
@@ -23,26 +24,43 @@ export function CharacterRelationships({
   onChange: (doc: ScreenplayDoc) => void;
   onSelect: (name: string) => void;
 }) {
+  const latest = useRef(doc);
+  useEffect(() => {
+    latest.current = doc;
+  }, [doc]);
+  const [source, setSource] = useState(name);
+  const [label, setLabel] = useState("");
+  const [inspected, setInspected] = useState<string | null>(null);
+  useEffect(() => {
+    if (inspected)
+      document
+        .getElementById(`relationship-${inspected}`)
+        ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [inspected]);
   const [adding, setAdding] = useState(false),
     [target, setTarget] = useState(""),
     [type, setType] = useState("Friends"),
     [description, setDescription] = useState("");
   const all = doc.workspace?.relationships ?? [],
-    links = all.filter((r) => r.from === name || r.to === name);
-  const characters = characterDirectory(doc),
-    neighbors = [
-      ...new Set(links.map((r) => (r.from === name ? r.to : r.from))),
-    ];
-  const visible = neighbors.slice(0, 10);
-  const points = visible.map((other, index) => ({
-    name: other,
-    x:
-      340 +
-      Math.cos((index / visible.length) * Math.PI * 2 - Math.PI / 2) * 238,
-    y:
-      205 +
-      Math.sin((index / visible.length) * Math.PI * 2 - Math.PI / 2) * 147,
-  }));
+    links = all.filter(
+      (r) => r.from === name || r.to === name || r.id === inspected,
+    );
+  const characters = characterDirectory(doc);
+  const openConnection = (from = name, to = "") => {
+    const existing = all.find(
+      (r) =>
+        (r.from === from && r.to === to) || (r.from === to && r.to === from),
+    );
+    if (existing) {
+      setInspected(existing.id);
+      return;
+    }
+    setSource(from);
+    setTarget(to);
+    setLabel("");
+    setDescription("");
+    setAdding(true);
+  };
   const update = (id: string, patch: Partial<CharacterRelationship>) =>
     onChange({
       ...doc,
@@ -53,11 +71,11 @@ export function CharacterRelationships({
     });
   const duplicate = all.some(
     (r) =>
-      (r.from === name && r.to === target) ||
-      (r.to === name && r.from === target),
+      (r.from === source && r.to === target) ||
+      (r.to === source && r.from === target),
   );
   const create = () => {
-    if (!target || duplicate) return;
+    if (!target || !source || source === target || duplicate) return;
     onChange({
       ...doc,
       workspace: {
@@ -66,9 +84,9 @@ export function CharacterRelationships({
           ...all,
           {
             id: newId(),
-            from: name,
+            from: source,
             to: target,
-            label: type,
+            label: label.trim() || type,
             type,
             description,
           },
@@ -84,126 +102,63 @@ export function CharacterRelationships({
       <div className={styles.sectionHeading}>
         <div>
           <p className={styles.eyebrow}>THE SPACE BETWEEN PEOPLE</p>
-          <h2>Every connection changes them.</h2>
-          <p>One relationship, seen from both sides.</p>
+          <h2>Map the people in your story.</h2>
+          <p>
+            Arrange your cast. Connect characters. Explore what brings them
+            together.
+          </p>
         </div>
         {editable && (
-          <Button onClick={() => setAdding(true)}>
+          <Button onClick={() => openConnection()}>
             <Plus size={15} />
             Add relationship
           </Button>
         )}
       </div>
+      <RelationshipCanvas
+        characters={characters}
+        active={name}
+        relationships={all}
+        layout={doc.workspace?.relationshipLayout ?? {}}
+        editable={editable}
+        onLayout={(id, point) => {
+          const current = latest.current;
+          onChange({
+            ...current,
+            workspace: {
+              ...current.workspace,
+              relationshipLayout: {
+                ...current.workspace?.relationshipLayout,
+                [id]: point,
+              },
+            },
+          });
+        }}
+        onConnect={openConnection}
+        onOpen={onSelect}
+        onEdit={setInspected}
+      />
       {links.length ? (
         <>
-          <div className={styles.mapSurface}>
-            <span className={styles.mapLabel}>
-              <Network size={14} />
-              Relationship map
-            </span>
-            <svg
-              viewBox="0 0 680 410"
-              role="img"
-              aria-label="Character relationships"
-            >
-              {points.map((point) => (
-                <g key={point.name}>
-                  <path
-                    d={`M340 205 Q${point.x} 205 ${point.x} ${point.y}`}
-                    fill="none"
-                    stroke="#ced5c5"
-                    strokeWidth="1.5"
-                  />
-                  <text
-                    x={(340 + point.x) / 2 + 12}
-                    y={(205 + point.y) / 2}
-                    fill="#87956f"
-                    fontSize="10"
-                  >
-                    {(() => {
-                      const link = links.find(
-                        (r) => r.from === point.name || r.to === point.name,
-                      );
-                      return (link?.type || link?.label || "").slice(0, 28);
-                    })()}
-                  </text>
-                  <g
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Open profile for ${point.name}`}
-                    onClick={() => onSelect(point.name)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        onSelect(point.name);
-                      }
-                    }}
-                  >
-                    <rect
-                      x={point.x - 66}
-                      y={point.y - 24}
-                      width="132"
-                      height="48"
-                      rx="8"
-                      fill="white"
-                      stroke="#dce1d5"
-                    />
-                    <text
-                      x={point.x}
-                      y={point.y + 4}
-                      textAnchor="middle"
-                      fill="#384333"
-                      fontSize="12"
-                    >
-                      {point.name.length > 17
-                        ? point.name.slice(0, 16) + "…"
-                        : point.name}
-                    </text>
-                  </g>
-                </g>
-              ))}
-              <circle
-                cx="340"
-                cy="205"
-                r="45"
-                fill="#edf1e5"
-                stroke="#cbd5ba"
-              />
-              <text
-                x="340"
-                y="201"
-                textAnchor="middle"
-                fill="#4e653c"
-                fontSize="20"
-              >
-                {name[0]}
-              </text>
-              <text
-                x="340"
-                y="220"
-                textAnchor="middle"
-                fill="#4e653c"
-                fontSize="9"
-              >
-                {name.length > 15 ? name.slice(0, 14) + "…" : name}
-              </text>
-            </svg>
-            {neighbors.length > 10 && (
-              <p>
-                Showing ten connections. Every relationship is listed below.
-              </p>
-            )}
-          </div>
           <div className={styles.relationships}>
             {links.map((link) => {
               const other = link.from === name ? link.to : link.from;
               return (
-                <details key={link.id} className={styles.relationshipRow}>
+                <details
+                  id={`relationship-${link.id}`}
+                  key={link.id}
+                  open={inspected === link.id || undefined}
+                  className={styles.relationshipRow}
+                >
                   <summary>
                     <span className={styles.smallAvatar}>{other[0]}</span>
-                    <strong>{other}</strong>
+                    <strong>
+                      {link.from === name || link.to === name
+                        ? other
+                        : `${link.from} & ${link.to}`}
+                    </strong>
                     <span className={styles.tag}>
-                      {link.type || link.label}
+                      {link.label || link.type}
                     </span>
                     <ArrowUpRight size={15} />
                   </summary>
@@ -302,17 +257,10 @@ export function CharacterRelationships({
           </div>
         </>
       ) : (
-        <div className={styles.emptyPanel}>
-          <Network size={30} strokeWidth={1.3} />
-          <h3>No one exists in isolation.</h3>
-          <p>Connect {name} to someone who shapes their story.</p>
-          {editable && (
-            <Button onClick={() => setAdding(true)}>
-              <Plus size={14} />
-              Add a relationship
-            </Button>
-          )}
-        </div>
+        <p className={styles.muted}>
+          No connections for {name} yet. Choose a character’s link handle to
+          make the first connection.
+        </p>
       )}
       <Dialog
         open={adding}
@@ -323,7 +271,7 @@ export function CharacterRelationships({
             <Button onClick={() => setAdding(false)}>Cancel</Button>
             <Button
               variant="primary"
-              disabled={!target || duplicate}
+              disabled={!target || !source || source === target || duplicate}
               onClick={create}
             >
               Connect characters
@@ -331,7 +279,22 @@ export function CharacterRelationships({
           </>
         }
       >
-        <Field label="Related character">
+        <Field label="From character">
+          <Select
+            value={source}
+            onChange={(e) => {
+              setSource(e.target.value);
+              if (e.target.value === target) setTarget("");
+            }}
+          >
+            {characters.map((c) => (
+              <option key={c.id} value={c.name}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="To character">
           <Select
             autoFocus
             value={target}
@@ -339,7 +302,7 @@ export function CharacterRelationships({
           >
             <option value="">Choose a character</option>
             {characters
-              .filter((c) => c.name !== name)
+              .filter((c) => c.name !== source)
               .map((c) => (
                 <option key={c.id} value={c.name}>
                   {c.name}
@@ -364,6 +327,14 @@ export function CharacterRelationships({
               <option key={t}>{t}</option>
             ))}
           </Select>
+        </Field>
+        <Field label="Connection label" hint="Optional ? shown on the canvas">
+          <Input
+            value={label}
+            maxLength={500}
+            onChange={(e) => setLabel(e.target.value)}
+            placeholder="e.g. Childhood friends, hidden rivalry"
+          />
         </Field>
         <Field label="Their connection" hint="Optional">
           <Textarea
